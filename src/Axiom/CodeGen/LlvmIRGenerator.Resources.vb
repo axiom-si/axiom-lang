@@ -18,7 +18,7 @@ Namespace CodeGen
         Private ReadOnly _resourceGlobals As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Private _resourceGlobalCounter As Integer
 
-        Friend Function TryInferResourceCall(name As String, expr As CallExprNode, result As AxType) As Boolean
+        Friend Function TryInferResourceCall(name As String, expr As CallExprNode, ByRef result As AxType) As Boolean
             If Not String.Equals(name, "resource_text", StringComparison.Ordinal) Then Return False
             If expr.Arguments.Count <> 1 Then
                 Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "resource_text expects exactly one resource name argument", "usage: (resource_text ""cuda/kernels"")")

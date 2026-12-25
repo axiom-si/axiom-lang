@@ -2640,8 +2640,8 @@ typedef CUresult (*PFN_cuGetErrorString)(CUresult, const char**);
 
 typedef nvrtcResult (*PFN_nvrtcCreateProgram)(nvrtcProgram*, const char*, const char*, int, const char* const*, const char* const*);
 typedef nvrtcResult (*PFN_nvrtcCompileProgram)(nvrtcProgram, int, const char* const*);
-typedef nvrtcResult (*PFN_nvrtcGetPTXSize)(nvrtcProgram, size_t*);
-typedef nvrtcResult (*PFN_nvrtcGetPTX)(nvrtcProgram, char*);
+typedef nvrtcResult (*PFN_nvrtcGetCUBINSize)(nvrtcProgram, size_t*);
+typedef nvrtcResult (*PFN_nvrtcGetCUBIN)(nvrtcProgram, char*);
 typedef nvrtcResult (*PFN_nvrtcGetProgramLogSize)(nvrtcProgram, size_t*);
 typedef nvrtcResult (*PFN_nvrtcGetProgramLog)(nvrtcProgram, char*);
 typedef nvrtcResult (*PFN_nvrtcGetErrorString)(nvrtcResult, const char**);
@@ -2668,8 +2668,8 @@ typedef struct {
     PFN_cuGetErrorString cuGetErrorString;
     PFN_nvrtcCreateProgram nvrtcCreateProgram;
     PFN_nvrtcCompileProgram nvrtcCompileProgram;
-    PFN_nvrtcGetPTXSize nvrtcGetPTXSize;
-    PFN_nvrtcGetPTX nvrtcGetPTX;
+    PFN_nvrtcGetCUBINSize nvrtcGetCUBINSize;
+    PFN_nvrtcGetCUBIN nvrtcGetCUBIN;
     PFN_nvrtcGetProgramLogSize nvrtcGetProgramLogSize;
     PFN_nvrtcGetProgramLog nvrtcGetProgramLog;
     PFN_nvrtcGetErrorString nvrtcGetErrorString;
@@ -2836,8 +2836,8 @@ static int cuda_ensure(void) {
     }
     CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcCreateProgram, "nvrtcCreateProgram");
     CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcCompileProgram, "nvrtcCompileProgram");
-    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetPTXSize, "nvrtcGetPTXSize");
-    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetPTX, "nvrtcGetPTX");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetCUBINSize, "nvrtcGetCUBINSize");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetCUBIN, "nvrtcGetCUBIN");
     CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetProgramLogSize, "nvrtcGetProgramLogSize");
     CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetProgramLog, "nvrtcGetProgramLog");
     CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetErrorString, "nvrtcGetErrorString");
@@ -2884,13 +2884,16 @@ unavailable:
 }
 #undef CUDA_LOAD
 
-AXM_EXPORT const char* axm_cuda_probe(void) {
+const char* axm_cuda_probe(void) {
     cuda_ensure();
     return g_cuda_status;
 }
 
-AXM_EXPORT const char* axm_cuda_error(void) {
-    return g_cuda_error;
+const char* axm_cuda_error(void) {
+    size_t n = strlen(g_cuda_error);
+    char* copy = (char*)axm_alloc((int64_t)n + 1);
+    memcpy(copy, g_cuda_error, n + 1);
+    return copy;
 }
 
 static uint64_t cuda_hash_source(const char* name, const char* source) {
@@ -2902,7 +2905,7 @@ static uint64_t cuda_hash_source(const char* name, const char* source) {
     return h ? h : 1;
 }
 
-AXM_EXPORT int64_t axm_cuda_compile(const char* name, const char* source) {
+int64_t axm_cuda_compile(const char* name, const char* source) {
     cuda_clear_error();
     if (!cuda_ensure()) return 0;
     if (!source) { cuda_set_error("CUDA compile: embedded source is null"); return 0; }
@@ -2920,7 +2923,7 @@ AXM_EXPORT int64_t axm_cuda_compile(const char* name, const char* source) {
     nvrtcResult nrc = g_cuda.nvrtcCreateProgram(&program, source, name && name[0] ? name : "axiom_kernel.cu", 0, NULL, NULL);
     if (nrc != NVRTC_SUCCESS) { cuda_nvrtc_error(nrc, "nvrtcCreateProgram"); return 0; }
     char archOption[64];
-    snprintf(archOption, sizeof(archOption), "--gpu-architecture=compute_%d%d", g_cuda.major, g_cuda.minor);
+    snprintf(archOption, sizeof(archOption), "--gpu-architecture=sm_%d%d", g_cuda.major, g_cuda.minor);
     const char* options[2];
     options[0] = archOption;
     options[1] = "--fmad=false";
@@ -2944,13 +2947,13 @@ AXM_EXPORT int64_t axm_cuda_compile(const char* name, const char* source) {
         return 0;
     }
     size_t ptxSize = 0;
-    nrc = g_cuda.nvrtcGetPTXSize(program, &ptxSize);
-    if (nrc != NVRTC_SUCCESS || ptxSize == 0) { cuda_nvrtc_error(nrc, "nvrtcGetPTXSize"); g_cuda.nvrtcDestroyProgram(&program); return 0; }
+    nrc = g_cuda.nvrtcGetCUBINSize(program, &ptxSize);
+    if (nrc != NVRTC_SUCCESS || ptxSize == 0) { cuda_nvrtc_error(nrc, "nvrtcGetCUBINSize"); g_cuda.nvrtcDestroyProgram(&program); return 0; }
     char* ptx = (char*)malloc(ptxSize + 1);
-    if (!ptx) { cuda_set_error("CUDA compile: out of memory for PTX"); g_cuda.nvrtcDestroyProgram(&program); return 0; }
-    nrc = g_cuda.nvrtcGetPTX(program, ptx);
+    if (!ptx) { cuda_set_error("CUDA compile: out of memory for CUBIN"); g_cuda.nvrtcDestroyProgram(&program); return 0; }
+    nrc = g_cuda.nvrtcGetCUBIN(program, ptx);
     g_cuda.nvrtcDestroyProgram(&program);
-    if (nrc != NVRTC_SUCCESS) { cuda_nvrtc_error(nrc, "nvrtcGetPTX"); free(ptx); return 0; }
+    if (nrc != NVRTC_SUCCESS) { cuda_nvrtc_error(nrc, "nvrtcGetCUBIN"); free(ptx); return 0; }
     ptx[ptxSize] = 0;
     CUmodule module = NULL;
     CUresult rc = g_cuda.cuModuleLoadData(&module, ptx);
@@ -3001,7 +3004,7 @@ static int cuda_unpack_host(const void* src, int64_t count, int dtype, int64_t* 
     return 0;
 }
 
-AXM_EXPORT int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
+int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
     int64_t gx, int64_t gy, int64_t gz, int64_t bx, int64_t by, int64_t bz, int64_t sharedBytes,
     int64_t dtype, const AxVec* inputs, const AxVec* inputLengths, AxVec* output, const AxVec* outputLengths,
     const AxVec* intArgs, const AxVec* floatArgs) {

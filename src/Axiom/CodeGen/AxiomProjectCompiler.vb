@@ -381,8 +381,10 @@ Namespace CodeGen
             Return res
         End Function
 
-        Private Shared Function IsReferenceStale(refProject As AxiomProject, libFile As String) As Boolean
+        Private Shared Function IsReferenceStale(refProject As AxiomProject, libFile As String, Optional visited As HashSet(Of String) = Nothing) As Boolean
             Try
+                If visited Is Nothing Then visited = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                If Not visited.Add(Path.GetFullPath(refProject.ProjectFile)) Then Return False
                 Dim libTime = File.GetLastWriteTimeUtc(libFile)
                 If File.GetLastWriteTimeUtc(refProject.ProjectFile) > libTime Then Return True
                 Dim bag As New DiagnosticBag(refProject.ProjectFile)
@@ -392,6 +394,18 @@ Namespace CodeGen
                 Next
                 For Each resource In refProject.Resources
                     If File.GetLastWriteTimeUtc(resource.FullPath) > libTime Then Return True
+                Next
+                ' Referenced archives are folded into the current archive, so a changed
+                ' dependency (including its embedded resources) makes this library stale.
+                For Each refEntry In refProject.References
+                    Dim depPath = refProject.ResolveProjectPath(refEntry)
+                    Dim depLoad = AxiomProjectLoader.LoadProject(depPath)
+                    If Not depLoad.Success Then Return True
+                    Dim depProject = depLoad.Project
+                    Dim depLib = Path.Combine(depProject.ResolveOutputDirectory(), depProject.OutputName & ".lib")
+                    If Not File.Exists(depLib) Then Return True
+                    If File.GetLastWriteTimeUtc(depLib) > libTime Then Return True
+                    If IsReferenceStale(depProject, depLib, visited) Then Return True
                 Next
             Catch
                 Return True

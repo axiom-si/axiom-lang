@@ -245,6 +245,7 @@ Public Module CLI
         End If
 
         Dim sourcePaths As New List(Of String)()
+        Dim auditResources As New List(Of AxiomProjectResource)()
         Try
             If String.Equals(Path.GetExtension(file), ".axproj", StringComparison.OrdinalIgnoreCase) Then
                 Dim loadResult = AxiomProjectLoader.LoadProject(file)
@@ -253,7 +254,7 @@ Public Module CLI
                     Return 1
                 End If
                 Dim refDiags As New List(Of AxiomDiagnostic)()
-                CollectAuditProjectSources(loadResult.Project, sourcePaths, New HashSet(Of String)(StringComparer.OrdinalIgnoreCase), refDiags)
+                CollectAuditProjectSources(loadResult.Project, sourcePaths, auditResources, New HashSet(Of String)(StringComparer.OrdinalIgnoreCase), refDiags)
                 If refDiags.Count > 0 Then
                     WriteDiagnosticsList(cliArgs.OutputFormat, file, refDiags, ok:=False)
                     Return 1
@@ -319,7 +320,7 @@ Public Module CLI
             outPath = Path.Combine(Path.GetDirectoryName(fullFile), Path.GetFileNameWithoutExtension(fullFile) & ".audit.exe")
         End If
         Dim irOut = cliArgs.GetOption("irout")
-        Dim build = AxiomLLVMCompiler.CompileToExecutable(allUnits, file, outPath, irOut, Nothing, defines)
+        Dim build = AxiomLLVMCompiler.CompileToExecutable(allUnits, file, outPath, irOut, Nothing, defines, auditResources)
         If Not build.Success Then
             WriteBuildFailure(cliArgs.OutputFormat, file, build, "audit")
             Return 1
@@ -354,6 +355,7 @@ Public Module CLI
 
     ''' <summary>Recursively collects the .axm sources of an audit project and its referenced BCL projects.</summary>
     Private Sub CollectAuditProjectSources(project As AxiomProject, sourcePaths As List(Of String),
+                                           resources As List(Of AxiomProjectResource),
                                            visited As HashSet(Of String), diagnostics As List(Of AxiomDiagnostic))
         Dim key = Path.GetFullPath(project.ProjectFile)
         If Not visited.Add(key) Then Return
@@ -363,6 +365,23 @@ Public Module CLI
             diagnostics.AddRange(bag.Items)
             Return
         End If
+        For Each resource In project.Resources
+            Dim existing As AxiomProjectResource = Nothing
+            For Each r In resources
+                If String.Equals(r.Name, resource.Name, StringComparison.Ordinal) Then
+                    existing = r
+                    Exit For
+                End If
+            Next
+            If existing Is Nothing Then
+                resources.Add(resource)
+            ElseIf Not String.Equals(existing.FullPath, resource.FullPath, StringComparison.OrdinalIgnoreCase) Then
+                diagnostics.Add(New AxiomDiagnostic(project.ProjectFile, DiagnosticCodes.ProjectMetadataInvalid, "error",
+                                                    New SourceSpan(New SourcePosition(1, 1, 0), New SourcePosition(1, 1, 0)),
+                                                    "audit combines projects that declare the same resource name '" & resource.Name & "'",
+                                                    "rename one of the embedded resources"))
+            End If
+        Next
         For Each sf In sourceFiles
             Dim full = Path.GetFullPath(sf.FullPath)
             If Not ContainsPath(sourcePaths, full) Then sourcePaths.Add(full)
@@ -383,7 +402,7 @@ Public Module CLI
                 diagnostics.AddRange(refLoad.Diagnostics)
                 Continue For
             End If
-            CollectAuditProjectSources(refLoad.Project, sourcePaths, visited, diagnostics)
+            CollectAuditProjectSources(refLoad.Project, sourcePaths, resources, visited, diagnostics)
         Next
     End Sub
 

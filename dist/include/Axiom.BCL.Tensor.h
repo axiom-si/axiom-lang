@@ -21,6 +21,12 @@
 extern "C" {
 #endif
 
+/* AXIOM API: tensor_backend (symbol axm_fn_tensor_backend) */
+const char* axm_fn_tensor_backend(void);
+
+/* AXIOM API: tensor_set_backend (symbol axm_fn_tensor_set_backend) */
+void axm_fn_tensor_set_backend(const char* mode);
+
 /* AXIOM API: tensor_f64_new (symbol axm_fn_tensor_f64_new) */
 void* axm_fn_tensor_f64_new(void* shape, void* values);
 

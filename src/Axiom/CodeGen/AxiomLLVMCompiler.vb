@@ -82,7 +82,7 @@ Namespace CodeGen
                 exBag.AddError(ex.Code, ex.Span, ex.Message, ex.Hint)
                 Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, exBag.Items), Nothing, Nothing, Nothing, annotations)
             Catch ex As Exception
-                bag.AddError(DiagnosticCodes.IRCompileFailure, DummySpan(), "LLVM IR generation failed: " & ex.ToString(),
+                bag.AddError(DiagnosticCodes.IRCompileFailure, DummySpan(), "LLVM IR generation failed: " & ex.Message,
                              "this is an internal LLVM backend error; inspect --ast output and report the unsupported construct")
                 Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, bag.Items), Nothing, Nothing, Nothing, annotations)
             End Try
@@ -109,7 +109,8 @@ Namespace CodeGen
         Public Shared Function CompileToExecutable(units As IEnumerable(Of AxiomSourceUnit), fallbackFileName As String,
                                                    outputFile As String, Optional irFile As String = Nothing,
                                                    Optional llvmBinDir As String = Nothing,
-                                                   Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomBuildResult
+                                                   Optional defineSymbols As IEnumerable(Of String) = Nothing,
+                                                   Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing) As AxiomBuildResult
             Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
             Dim fileForPaths = If(String.IsNullOrWhiteSpace(fallbackFileName), "axiom_program", fallbackFileName)
             If String.IsNullOrWhiteSpace(outputFile) Then
@@ -125,7 +126,7 @@ Namespace CodeGen
 
             Dim moduleName = Path.GetFileNameWithoutExtension(fileForPaths)
             If String.IsNullOrWhiteSpace(moduleName) Then moduleName = "axiom_program"
-            Dim irResult = EmitIR(unitList, fileForPaths, moduleName, AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols)
+            Dim irResult = EmitIR(unitList, fileForPaths, moduleName, AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols, resources)
             If Not irResult.Success Then
                 Return New AxiomBuildResult(irResult, False, outputFile, irFile, irResult.Diagnostics, -1, "IR generation failed")
             End If

@@ -1221,6 +1221,43 @@ try {
     if (Test-Path $fmtTmp) { Remove-Item $fmtTmp -Recurse -Force }
 }
 
+# 18b. Optional CUDA BCL, embedded CUDA resources and Tensor backend
+$cudaTmp = Join-Path $here "_tmp_cuda"
+New-Item -ItemType Directory -Force -Path $cudaTmp | Out-Null
+try {
+    $repoRootCuda = Split-Path -Parent $here
+    $cudaProj = Join-Path $repoRootCuda "bcl\src\Cuda\Cuda.axproj"
+    $tensorProj = Join-Path $repoRootCuda "bcl\src\Tensor\Tensor.axproj"
+    $cudaAuditProj = Join-Path $here "Valid\CudaGpuAudit\CudaGpuAudit.axproj"
+
+    foreach ($p in @($cudaProj, $tensorProj)) {
+        $pn = [System.IO.Path]::GetFileNameWithoutExtension($p)
+        $b = Invoke-Axc @("build", $p, "--diags=json")
+        Check "$pn BCL library builds" ($b.ExitCode -eq 0)
+        if ($b.ExitCode -eq 0) {
+            $bj = $b.StdOut | ConvertFrom-Json
+            Check "$pn build ok" ($bj.ok -eq $true)
+            Check "$pn static library exists" (Test-Path $bj.outputs.staticLibrary)
+            Check "$pn header exists" (Test-Path $bj.outputs.header)
+        }
+    }
+
+    $cudaReport = Join-Path $cudaTmp "cuda_audit.json"
+    $cudaAudit = Invoke-Axc @("audit", $cudaAuditProj, "--report", $cudaReport, "--out", (Join-Path $cudaTmp "cuda_audit.exe"))
+    Check "CUDA DebugAudit suite exits 0 (skips cleanly without CUDA)" ($cudaAudit.ExitCode -eq 0)
+    Check "CUDA DebugAudit suite has 0 failures" ($cudaAudit.StdOut -like "*DebugAudit: * 0 failure(s)*")
+    if (Test-Path $cudaReport) {
+        $cr = [System.IO.File]::ReadAllText($cudaReport) | ConvertFrom-Json
+        Check "CUDA audit failureCount 0" ($cr.failureCount -eq 0)
+        $cudaTitles = @($cr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
+        Check "CUDA audit ran all four tests" (@($cudaTitles | Where-Object { $_ -like "*cuda:*" }).Count -ge 1 -and @($cudaTitles | Where-Object { $_ -like "*tensor:*" }).Count -ge 3)
+    } else {
+        Check "CUDA audit report exists" $false
+    }
+} finally {
+    if (Test-Path $cudaTmp) { Remove-Item -Path $cudaTmp -Recurse -Force }
+}
+
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
 if ($script:failures -gt 0) {
     exit 1
