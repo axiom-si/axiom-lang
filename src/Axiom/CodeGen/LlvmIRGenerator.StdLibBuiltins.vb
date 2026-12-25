@@ -22,6 +22,20 @@ Namespace CodeGen
         ' -----------------------------------------------------------------
 
         Friend Function TryInferStdCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
+            If name.StartsWith("__cuda_", StringComparison.Ordinal) Then
+                Dim cudaType As AxType = Nothing
+                If TryInferCudaCall(name, expr, scope, cudaType) Then
+                    result = cudaType
+                    Return True
+                End If
+            End If
+            If name = "resource_text" Then
+                Dim resourceType As AxType = Nothing
+                If TryInferResourceCall(name, expr, resourceType) Then
+                    result = resourceType
+                    Return True
+                End If
+            End If
             If TryInferPreludeStdCall(name, expr, scope, result) Then Return True
             If TryInferStrIoStdCall(name, expr, scope, result) Then Return True
             If TryInferCollStdCall(name, expr, scope, result) Then Return True
@@ -59,6 +73,21 @@ Namespace CodeGen
 
         Friend Function TryEmitStdCall(ctx As FunctionContext, name As String, callExpr As CallExprNode, ByRef value As IRValue, ByRef handled As Boolean) As Boolean
             handled = False
+            If name.StartsWith("__cuda_", StringComparison.Ordinal) Then
+                Dim cudaValue As IRValue = Nothing
+                If TryEmitCudaCall(ctx, name, callExpr, cudaValue, handled) Then
+                    value = cudaValue
+                    Return True
+                End If
+            End If
+            If name = "resource_text" Then
+                Dim resourceValue As IRValue = Nothing
+                If TryEmitResourceCall(ctx, name, callExpr, resourceValue) Then
+                    value = resourceValue
+                    handled = True
+                    Return True
+                End If
+            End If
             If TryEmitPreludeStdCall(ctx, name, callExpr, value) Then
                 handled = True
                 Return True

@@ -37,6 +37,7 @@ Namespace CodeGen
         Public Property Excludes As New List(Of String)()
         Public Property Exports As New List(Of String)()
         Public Property References As New List(Of String)()
+        Public Property Resources As New List(Of AxiomProjectResource)()
 
         Public ReadOnly Property IsStaticLibrary As Boolean
             Get
@@ -73,6 +74,14 @@ Namespace CodeGen
         Public Function GetDllFileName() As String
             Return OutputName & ".dll"
         End Function
+    End Class
+
+    ''' <summary>A named UTF-8 text file embedded in the compiled project output.</summary>
+    Public NotInheritable Class AxiomProjectResource
+        Public Property Name As String = String.Empty
+        Public Property RelativePath As String = String.Empty
+        Public Property FullPath As String = String.Empty
+        Public Property Content As Byte() = Array.Empty(Of Byte)()
     End Class
 
     Public NotInheritable Class AxiomProjectLoadResult
@@ -296,6 +305,65 @@ Namespace CodeGen
                 For Each item In refValues
                     Dim v = If(item, String.Empty).Trim()
                     If v.Length > 0 Then project.References.Add(v)
+                Next
+            End If
+
+            ' Embedded UTF-8 text resources: resource name -> project-relative file.
+            Dim resourcesEl As JsonElement
+            If TryGetProp(root, "resources", resourcesEl) Then
+                If resourcesEl.ValueKind <> JsonValueKind.Object Then
+                    ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "'resources' must be an object mapping resource names to project-relative files",
+                                 "example: ""resources"": { ""cuda/kernels"": ""kernels/kernels.cu"" }")
+                End If
+                Dim seenNames As New HashSet(Of String)(StringComparer.Ordinal)
+                For Each entry In resourcesEl.EnumerateObject()
+                    Dim resourceName = If(entry.Name, String.Empty)
+                    If Not Regex.IsMatch(resourceName, "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$") OrElse
+                       resourceName.Split("/"c).Any(Function(segment) segment = "." OrElse segment = "..") Then
+                        ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "invalid resource name '" & resourceName & "'",
+                                     "use slash-separated segments of letters, digits, '_', '-' and '.', without '.' or '..' segments")
+                    End If
+                    If Not seenNames.Add(resourceName) Then
+                        ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "duplicate resource name '" & resourceName & "'", "every resource name must be unique")
+                    End If
+                    If entry.Value.ValueKind <> JsonValueKind.String Then
+                        ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "resource '" & resourceName & "' must map to a file path string", "example: ""kernels/kernels.cu""")
+                    End If
+                    Dim valuePath = If(entry.Value.GetString(), String.Empty)
+                    If String.IsNullOrWhiteSpace(valuePath) OrElse Path.IsPathRooted(valuePath) Then
+                        ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "resource '" & resourceName & "' must use a project-relative file path", "place the file under the .axproj directory")
+                    End If
+                    Dim resourceFull As String
+                    Dim resourceRelative As String
+                    Try
+                        resourceFull = Path.GetFullPath(Path.Combine(projectDir, valuePath))
+                        resourceRelative = Path.GetRelativePath(projectDir, resourceFull)
+                    Catch ex As Exception
+                        ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "invalid path for resource '" & resourceName & "': " & ex.Message, "use a valid project-relative path")
+                        Continue For
+                    End Try
+                    If Path.IsPathRooted(resourceRelative) OrElse resourceRelative = ".." OrElse resourceRelative.StartsWith(".." & Path.DirectorySeparatorChar) OrElse resourceRelative.StartsWith(".." & Path.AltDirectorySeparatorChar) Then
+                        ProjectError(DiagnosticCodes.ProjectMetadataInvalid, "resource '" & resourceName & "' escapes the project directory", "resources must be files inside the .axproj directory")
+                    End If
+                    If Not File.Exists(resourceFull) Then
+                        ProjectError(DiagnosticCodes.ProjectIoFailure, "resource '" & resourceName & "' file not found: " & valuePath, "check the resources entry in the .axproj file")
+                    End If
+                    Dim content As Byte()
+                    Try
+                        content = File.ReadAllBytes(resourceFull)
+                        Dim strictUtf8 As New UTF8Encoding(False, True)
+                        Dim text = strictUtf8.GetString(content)
+                        If text.IndexOf(ChrW(0)) >= 0 Then Throw New DecoderFallbackException("resource contains a NUL character")
+                    Catch ex As Exception
+                        ProjectError(DiagnosticCodes.ProjectIoFailure, "resource '" & resourceName & "' is not readable UTF-8 text: " & ex.Message, "embedded resources are UTF-8 text files")
+                        Continue For
+                    End Try
+                    project.Resources.Add(New AxiomProjectResource With {
+                        .Name = resourceName,
+                        .RelativePath = resourceRelative.Replace("\"c, "/"c),
+                        .FullPath = resourceFull,
+                        .Content = content
+                    })
                 Next
             End If
 

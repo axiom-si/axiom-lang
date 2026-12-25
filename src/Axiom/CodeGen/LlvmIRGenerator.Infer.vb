@@ -40,6 +40,7 @@ Namespace CodeGen
         Private ReadOnly _moduleKind As AxiomModuleKind
         Private ReadOnly _exportFilter As List(Of String)
         Private ReadOnly _externalFunctions As IReadOnlyList(Of AxiomExternalFunction)
+        Private ReadOnly _resources As IReadOnlyDictionary(Of String, AxiomProjectResource)
 
         Private _module As IRModule
         Private ReadOnly _forms As New List(Of AstNode)()
@@ -72,7 +73,7 @@ Namespace CodeGen
             }, bag, moduleName, AxiomModuleKind.Executable, Nothing)
         End Sub
 
-        Public Sub New(units As IList(Of KeyValuePair(Of String, ProgramNode)), bag As DiagnosticBag, moduleName As String, moduleKind As AxiomModuleKind, Optional exportNames As IEnumerable(Of String) = Nothing, Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing)
+        Public Sub New(units As IList(Of KeyValuePair(Of String, ProgramNode)), bag As DiagnosticBag, moduleName As String, moduleKind As AxiomModuleKind, Optional exportNames As IEnumerable(Of String) = Nothing, Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing, Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing)
             Me._unitList = units
             Me._program = If(units IsNot Nothing AndAlso units.Count > 0, units(0).Value, Nothing)
             Me._bag = bag
@@ -85,6 +86,9 @@ Namespace CodeGen
             End If
             If externalFunctions IsNot Nothing Then
                 Me._externalFunctions = externalFunctions.ToList()
+            End If
+            If resources IsNot Nothing Then
+                Me._resources = resources.ToDictionary(Function(r) r.Name, Function(r) r, StringComparer.Ordinal)
             End If
         End Sub
 

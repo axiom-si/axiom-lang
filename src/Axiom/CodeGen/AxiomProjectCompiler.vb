@@ -152,7 +152,7 @@ Namespace CodeGen
             Dim exportsFilter As IEnumerable(Of String) = Nothing
             If project.Exports.Count > 0 Then exportsFilter = project.Exports
             Dim moduleKind = If(project.IsStaticLibrary, AxiomModuleKind.StaticLibrary, AxiomModuleKind.Library)
-            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols)
+            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols, project.Resources)
             If irResult IsNot Nothing AndAlso irResult.Diagnostics IsNot Nothing Then allDiags.AddRange(irResult.Diagnostics)
             If Not irResult.Success Then
                 Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult)
@@ -389,6 +389,9 @@ Namespace CodeGen
                 Dim sources = AxiomProjectLoader.DiscoverSources(refProject, bag)
                 For Each sf In sources
                     If File.GetLastWriteTimeUtc(sf.FullPath) > libTime Then Return True
+                Next
+                For Each resource In refProject.Resources
+                    If File.GetLastWriteTimeUtc(resource.FullPath) > libTime Then Return True
                 Next
             Catch
                 Return True

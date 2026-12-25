@@ -35,7 +35,8 @@ Namespace CodeGen
                                       Optional moduleKind As AxiomModuleKind = AxiomModuleKind.Executable,
                                       Optional exportNames As IEnumerable(Of String) = Nothing,
                                       Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing,
-                                      Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomIrResult
+                                      Optional defineSymbols As IEnumerable(Of String) = Nothing,
+                                      Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing) As AxiomIrResult
             Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
             If unitList.Count = 0 Then
                 Dim pos As New SourcePosition(1, 1, 0)
@@ -71,7 +72,7 @@ Namespace CodeGen
 
             Dim bag As New DiagnosticBag(firstFile)
             Try
-                Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions)
+                Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions, resources)
                 Dim irModule = generator.Generate()
                 Dim irText = "; AXIOM annotations: " & AnnotationCollector.ManifestJson(annotations) & vbLf & irModule.ToString()
                 Return New AxiomIrResult(True, firstProgram, Combine(parseDiagnostics, bag.Items), irModule, irText, generator.ExportedFunctions, annotations)
@@ -81,7 +82,7 @@ Namespace CodeGen
                 exBag.AddError(ex.Code, ex.Span, ex.Message, ex.Hint)
                 Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, exBag.Items), Nothing, Nothing, Nothing, annotations)
             Catch ex As Exception
-                bag.AddError(DiagnosticCodes.IRCompileFailure, DummySpan(), "LLVM IR generation failed: " & ex.Message,
+                bag.AddError(DiagnosticCodes.IRCompileFailure, DummySpan(), "LLVM IR generation failed: " & ex.ToString(),
                              "this is an internal LLVM backend error; inspect --ast output and report the unsupported construct")
                 Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, bag.Items), Nothing, Nothing, Nothing, annotations)
             End Try
