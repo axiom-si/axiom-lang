@@ -28,6 +28,7 @@ Namespace Syntax
         FieldAccessor
         QualifiedName
         Keyword
+        Annotation
     End Enum
 
     Public NotInheritable Class NumberTokenInfo

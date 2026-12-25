@@ -5,7 +5,8 @@
 |---|---|---|---|
 | Value | `[a-z_][a-zA-Z0-9_']*!?` | Functions, variables | `x`, `push!`, `read_int` |
 | Type/constructor | `[A-Z][a-zA-Z0-9_']*` | Types, ADT constructors | `Int`, `Vec`, `Some` |
-| Symbolic | `[!$%&*+\-./<=>?@^|~]+` | Operator functions | `+`, `<=`, `*` |
+| Symbolic | `[!$%&*+\-./<=>?^|~]+` | Operator functions | `+`, `<=`, `*` |
+| Annotation name | `@[a-zA-Z_][a-zA-Z0-9_']*` | `@name` inside `[@name ...]` | `[@test "case"]` |
 | Field accessor | `.` + value identifier | Auto-generated | `.x`, `.lhs` |
 | Qualified name | `module::name` | Module qualification | `str::join`, `algo::dsu_find` |
 - **Lowercase = value, uppercase = type/constructor, lowercase type variable = type parameter.**
@@ -19,3 +20,4 @@
   - Booleans `true`/`false`; characters `#\a`, `#\newline`, `#\u{1F600}`; strings `"..."`.
   - Unit `()`.
 - **Numeric literals are overloaded** (the only implicit polymorphism permitted): integers ∈ `{Int, I64, F64, Rat}`, decimals ∈ `{F64, Rat}`. When unconstrained, **integers default to `Int`, decimals default to `F64`**.
+- **Custom annotations are metadata, not comments**: `[@name "optional content data"]` is a real form that attaches to the immediately following symbol, parameter, binding or field, and is emitted into the AST/annotation manifest. `@` is reserved for annotation names (no longer a symbolic-operator character). See Section 5.5 and `docs/specification/02-lexical-structure.md` §2.5.

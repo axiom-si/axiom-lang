@@ -251,6 +251,7 @@ Namespace Syntax
         Public Const InvalidNumericSuffix As String = "L0007"
         Public Const InvalidQualifiedName As String = "L0008"
         Public Const InvalidNumberRange As String = "L0009"
+        Public Const InvalidAnnotationName As String = "L0010"
 
         ' Reader / parser diagnostics
         Public Const UnclosedDelimiter As String = "P0101"
@@ -261,6 +262,8 @@ Namespace Syntax
         Public Const InvalidType As String = "P0106"
         Public Const InvalidExpression As String = "P0107"
         Public Const InvalidDefinition As String = "P0108"
+        Public Const InvalidAnnotationPlacement As String = "P0109"
+        Public Const InvalidAnnotationTarget As String = "P0110"
 
         ' LLVM IR backend diagnostics
         Public Const IRUnsupported As String = "G0001"

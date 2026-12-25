@@ -34,6 +34,7 @@
 | `pi`, `inf`, `nan` | `F64` constants | Not functions; reference directly. |
 | `nan?` | `(-> F64 Bool)` | True iff NaN. |
 | `total_cmp` | `(-> F64 F64 Ordering)` | IEEE total order. |
+| `now_ms` | `(-> Int)` | Monotonic clock in milliseconds (used by `Axiom.BCL.DebugAudit` for `Watch` scopes). |
 | `wrap+`, `wrap-`, `wrap*` | `(-> T T T)` | Fixed-width T only; wrapping two's-complement arithmetic (no trap). |
 | `panic` | `(-> Str T)` | Traps with the canonical string message; polymorphic return type. |
 | Fixed-width conversions | `toI8 toI16 toI32 toI64 toU8 toU16 toU32 toU64 : (-> T T')` | `T` is `Int` or any fixed-width integer; out-of-range value traps; `toX` from the same type is identity. |

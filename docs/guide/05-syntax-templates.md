@@ -112,3 +112,32 @@
 | `Ordering` / user `data` | `Lt` / `Eq` / `Gt`; `(Ctor f1 f2 ...)` fields in declaration order |
 | opaque handle | `#<Dsu>`, `#<Heap>`, `#<Deque>`, `#<SegTree>`, `#<Fenwick>`, `#<Graph>`, `#<Rng>` |
 Function values are not printable (`str`/`print` on a function is a compile error).
+
+### 5.8 Custom Annotations (`[@name ...]`)
+Custom annotations are **not comments**: they are structured symbol metadata, stored in the AST, exported by `axc --annotations`, and optionally acted upon by the compiler. Stack multiple annotations immediately before the target symbol; inside parameter/binding/field lists they may also appear before the name.
+
+```lisp
+[@test "addition identity"]
+[@tag "algebra" "fast"]
+(defn add_id_test -> Bool (= (+ 1 2) 3) true)
+
+[@conditional "DEBUG"]
+(defn debug_check (flag Bool) -> Unit (when (not flag) (panic "failed")))
+
+; Caller-info annotations on trailing parameters (Compiler fills omitted arguments at each call site)
+(defn audit_test
+  (flag Bool) ([@caller_arg "flag"] expr Str) ([@caller_file] sourceFile Str)
+  ([@caller_line] line Int) ([@caller_member] member Str) -> Bool
+  flag)
+(audit_test (= 1 1))  ; expr="(= 1 1)", sourceFile=..., line=..., member="<top-level>"
+```
+
+| Annotation | Meaning |
+|---|---|
+| `[@conditional "SYM"]` | `defn` must return `Unit`; when `SYM` is not defined via `axc --define SYM`, all direct calls (and their argument evaluation) are removed. Default compilation defines no symbols (Release semantics). |
+| `[@caller_arg "p"]` | Injects the source text of the argument for parameter `p` into a trailing `Str` parameter; fallback `"<unknown>"`. |
+| `[@caller_file]` | Injects call-site file path into a trailing `Str` parameter; fallback `"<unknown>"`. |
+| `[@caller_line]` | Injects call-site 1-based line into a trailing `Int` parameter; fallback `-1`. |
+| `[@caller_member]` | Injects enclosing `defn` name into a trailing `Str` parameter; fallback `"<unknown>"`. |
+
+Caller-info annotations must be on trailing parameters and match the parameter types; violations are `P0110`. An annotation with no target symbol or in expression position is `P0109`. See `bcl/skill/debug-audit.md` for the DebugAudit annotation conventions (`[@test]`, `[@audit_setup]`, etc.).

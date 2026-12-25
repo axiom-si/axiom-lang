@@ -19,7 +19,8 @@ Public Module GrammarProvider
         Dim rules As New Dictionary(Of String, String) From {
             {"program", "form*"},
             {"form", "def | expr"},
-            {"def", "(defn ident param* -> type expr+) | (def ident type expr) | (data Uident (ident*) ctor*) | (use modid ([ident*] | *)) | (module modid form*)"},
+            {"def", "annotation* ((defn ident param* -> type expr+) | (def ident type expr) | (data Uident (ident*) ctor*) | (use modid ([ident*] | *)) | (module modid form*))"},
+            {"annotation", "[""@"" ident literal*]  ; attaches to the immediately following symbol, parameter, binding or field"},
             {"param", "(ident type)"},
             {"fparam", "ident | (ident type)"},
             {"ctor", "Uident | (Uident field*)"},
@@ -38,6 +39,7 @@ Public Module GrammarProvider
             {"type_identifier", "[A-Z][a-zA-Z0-9_']*"},
             {"symbolic_identifier", "[!$%&*+-./<=>?@^|~]+"},
             {"field_accessor", ".[a-zA-Z_][a-zA-Z0-9_']*"},
+            {"annotation", "@[a-zA-Z_][a-zA-Z0-9_']* (only as the first element of [@name ...])"},
             {"qualified_name", "ident::ident"},
             {"whitespace", "spaces, tabs, LF, CR are insignificant"},
             {"line_comment", "; to end of line"},

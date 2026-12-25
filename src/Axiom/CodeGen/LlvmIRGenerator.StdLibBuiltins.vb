@@ -118,6 +118,9 @@ Namespace CodeGen
                     Dim t = InferExpr(expr.Arguments(0), scope)
                     If Not (t.IsFloat) Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires an F32/F64 argument", Nothing)
                     result = t
+                Case "now_ms"
+                    RequireStdArgCount(name, expr, 0, 0)
+                    result = AxType.IntegerType(IRType.I64)
                 Case "nan?"
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim t = InferExpr(expr.Arguments(0), scope)
@@ -240,6 +243,9 @@ Namespace CodeGen
                     Dim d = ToDoubleValue(ctx, args(0), t)
                     Dim r = CallRuntime(ctx, "axm_" & name & "_f64", IRType.Double, d)
                     value = FromDoubleValue(ctx, r, t)
+                Case "now_ms"
+                    RequireStdArgCount(name, callExpr, 0, 0)
+                    value = CallRuntime(ctx, "axm_now_ms", IRType.I64)
                 Case "nan?"
                     args = EvalArgs(ctx, callExpr)
                     Dim t = TypeOfExpr(callExpr.Arguments(0))

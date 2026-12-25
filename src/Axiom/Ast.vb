@@ -8,11 +8,35 @@ Imports System.Numerics
 
 Namespace Syntax
 
+    ''' <summary>A custom annotation written as [@name content...] before a symbol object.</summary>
+    Public NotInheritable Class AnnotationNode
+        Inherits AstNode
+
+        ''' <summary>Annotation name without the leading '@'.</summary>
+        Public ReadOnly Property Name As String
+        ''' <summary>Normalized JSON-compatible annotation content values.</summary>
+        Public ReadOnly Property Arguments As List(Of Object)
+
+        Public Sub New(name As String, arguments As List(Of Object), span As SourceSpan)
+            MyBase.New(span)
+            Me.Name = name
+            Me.Arguments = arguments
+        End Sub
+    End Class
+
     Public MustInherit Class AstNode
         Public ReadOnly Property Span As SourceSpan
+        Public Property Annotations As List(Of AnnotationNode) = New List(Of AnnotationNode)()
 
         Protected Sub New(span As SourceSpan)
             Me.Span = span
+        End Sub
+
+        Public Sub AttachAnnotations(items As IEnumerable(Of AnnotationNode))
+            If items Is Nothing Then Return
+            For Each item In items
+                If item IsNot Nothing Then Annotations.Add(item)
+            Next
         End Sub
     End Class
 
@@ -20,6 +44,8 @@ Namespace Syntax
         Inherits AstNode
 
         Public ReadOnly Property Forms As List(Of AstNode)
+        ''' <summary>Original source text of this unit; used to capture call-site expression text.</summary>
+        Public Property SourceText As String
 
         Public Sub New(forms As List(Of AstNode), span As SourceSpan)
             MyBase.New(span)
@@ -57,7 +83,7 @@ Namespace Syntax
 
         Public ReadOnly Property Name As String
         Public ReadOnly Property TypeAnnotation As TypeNode
-        Public ReadOnly Property Value As ExprNode
+        Public Property Value As ExprNode
 
         Public Sub New(name As String, typeNode As TypeNode, value As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -89,7 +115,7 @@ Namespace Syntax
 
         Public ReadOnly Property Name As String
         Public ReadOnly Property TypeAnnotation As TypeNode
-        Public ReadOnly Property Value As ExprNode
+        Public Property Value As ExprNode
 
         Public Sub New(name As String, typeNode As TypeNode, value As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -333,7 +359,7 @@ Namespace Syntax
         Inherits PatternNode
 
         Public ReadOnly Property Pattern As PatternNode
-        Public ReadOnly Property Condition As ExprNode
+        Public Property Condition As ExprNode
 
         Public Sub New(pattern As PatternNode, condition As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -484,7 +510,7 @@ Namespace Syntax
     Public NotInheritable Class CallExprNode
         Inherits ExprNode
 
-        Public ReadOnly Property Callee As ExprNode
+        Public Property Callee As ExprNode
         Public ReadOnly Property Arguments As List(Of ExprNode)
 
         Public Sub New(callee As ExprNode, arguments As List(Of ExprNode), span As SourceSpan)
@@ -509,9 +535,9 @@ Namespace Syntax
     Public NotInheritable Class IfExprNode
         Inherits ExprNode
 
-        Public ReadOnly Property Condition As ExprNode
-        Public ReadOnly Property ThenBranch As ExprNode
-        Public ReadOnly Property ElseBranch As ExprNode
+        Public Property Condition As ExprNode
+        Public Property ThenBranch As ExprNode
+        Public Property ElseBranch As ExprNode
 
         Public Sub New(condition As ExprNode, thenBranch As ExprNode, elseBranch As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -524,7 +550,7 @@ Namespace Syntax
     Public NotInheritable Class WhenExprNode
         Inherits ExprNode
 
-        Public ReadOnly Property Condition As ExprNode
+        Public Property Condition As ExprNode
         Public ReadOnly Property Body As List(Of ExprNode)
 
         Public Sub New(condition As ExprNode, body As List(Of ExprNode), span As SourceSpan)
@@ -591,7 +617,7 @@ Namespace Syntax
         Inherits ExprNode
 
         Public ReadOnly Property Pattern As PatternNode
-        Public ReadOnly Property Collection As ExprNode
+        Public Property Collection As ExprNode
         Public ReadOnly Property Body As List(Of ExprNode)
 
         Public Sub New(pattern As PatternNode, collection As ExprNode, body As List(Of ExprNode), span As SourceSpan)
@@ -606,8 +632,8 @@ Namespace Syntax
         Inherits ExprNode
 
         Public ReadOnly Property Pattern As PatternNode
-        Public ReadOnly Property Collection As ExprNode
-        Public ReadOnly Property Body As ExprNode
+        Public Property Collection As ExprNode
+        Public Property Body As ExprNode
 
         Public Sub New(pattern As PatternNode, collection As ExprNode, body As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -620,7 +646,7 @@ Namespace Syntax
     Public NotInheritable Class WhileExprNode
         Inherits ExprNode
 
-        Public ReadOnly Property Condition As ExprNode
+        Public Property Condition As ExprNode
         Public ReadOnly Property Body As List(Of ExprNode)
 
         Public Sub New(condition As ExprNode, body As List(Of ExprNode), span As SourceSpan)
@@ -646,7 +672,7 @@ Namespace Syntax
     Public NotInheritable Class MatchExprNode
         Inherits ExprNode
 
-        Public ReadOnly Property Scrutinee As ExprNode
+        Public Property Scrutinee As ExprNode
         Public ReadOnly Property Clauses As List(Of MatchClauseNode)
 
         Public Sub New(scrutinee As ExprNode, clauses As List(Of MatchClauseNode), span As SourceSpan)
@@ -659,8 +685,8 @@ Namespace Syntax
     Public NotInheritable Class CondClauseNode
         Inherits AstNode
 
-        Public ReadOnly Property Condition As ExprNode
-        Public ReadOnly Property Result As ExprNode
+        Public Property Condition As ExprNode
+        Public Property Result As ExprNode
 
         Public Sub New(condition As ExprNode, result As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -673,7 +699,7 @@ Namespace Syntax
         Inherits ExprNode
 
         Public ReadOnly Property Clauses As List(Of CondClauseNode)
-        Public ReadOnly Property ElseBody As ExprNode
+        Public Property ElseBody As ExprNode
 
         Public Sub New(clauses As List(Of CondClauseNode), elseBody As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -722,8 +748,8 @@ Namespace Syntax
     Public NotInheritable Class SetExprNode
         Inherits ExprNode
 
-        Public ReadOnly Property Target As PlaceNode
-        Public ReadOnly Property Value As ExprNode
+        Public Property Target As PlaceNode
+        Public Property Value As ExprNode
 
         Public Sub New(target As PlaceNode, value As ExprNode, span As SourceSpan)
             MyBase.New(span)
@@ -746,8 +772,8 @@ Namespace Syntax
     Public NotInheritable Class MapEntryNode
         Inherits AstNode
 
-        Public ReadOnly Property Key As ExprNode
-        Public ReadOnly Property Value As ExprNode
+        Public Property Key As ExprNode
+        Public Property Value As ExprNode
 
         Public Sub New(key As ExprNode, value As ExprNode, span As SourceSpan)
             MyBase.New(span)

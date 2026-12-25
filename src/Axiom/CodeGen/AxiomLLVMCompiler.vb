@@ -21,8 +21,10 @@ Namespace CodeGen
     Public NotInheritable Class AxiomLLVMCompiler
 
         ''' <summary>Parse AXIOM source and lower the AST to the managed LLVM IR object model.</summary>
-        Public Shared Function EmitIR(source As String, fileName As String, Optional moduleName As String = "axiom_module") As AxiomIrResult
-            Return EmitIR(New AxiomSourceUnit() {New AxiomSourceUnit(fileName, source)}, fileName, moduleName, AxiomModuleKind.Executable, Nothing)
+        Public Shared Function EmitIR(source As String, fileName As String, Optional moduleName As String = "axiom_module",
+                                      Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomIrResult
+            Return EmitIR(New AxiomSourceUnit() {New AxiomSourceUnit(fileName, source)}, fileName, moduleName,
+                          AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols)
         End Function
 
         ''' <summary>
@@ -32,7 +34,8 @@ Namespace CodeGen
         Public Shared Function EmitIR(units As IEnumerable(Of AxiomSourceUnit), fallbackFileName As String, Optional moduleName As String = "axiom_module",
                                       Optional moduleKind As AxiomModuleKind = AxiomModuleKind.Executable,
                                       Optional exportNames As IEnumerable(Of String) = Nothing,
-                                      Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing) As AxiomIrResult
+                                      Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing,
+                                      Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomIrResult
             Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
             If unitList.Count = 0 Then
                 Dim pos As New SourcePosition(1, 1, 0)
@@ -53,26 +56,34 @@ Namespace CodeGen
             Next
 
             Dim firstProgram = parsedUnits(0).Value
+            Dim firstFile = parsedUnits(0).Key
+            Dim annotationBag As New DiagnosticBag(firstFile)
+            Dim annotations = AnnotationCollector.Collect(parsedUnits)
+            If AnnotationRewriter.Process(parsedUnits, defineSymbols, annotationBag) Then
+                parseDiagnostics.AddRange(annotationBag.Items)
+            Else
+                parseFailed = True
+                parseDiagnostics.AddRange(annotationBag.Items)
+            End If
             If parseFailed Then
-                Return New AxiomIrResult(False, firstProgram, parseDiagnostics, Nothing, Nothing)
+                Return New AxiomIrResult(False, firstProgram, parseDiagnostics, Nothing, Nothing, Nothing, annotations)
             End If
 
-            Dim firstFile = parsedUnits(0).Key
             Dim bag As New DiagnosticBag(firstFile)
             Try
                 Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions)
                 Dim irModule = generator.Generate()
-                Dim irText = irModule.ToString()
-                Return New AxiomIrResult(True, firstProgram, Combine(parseDiagnostics, bag.Items), irModule, irText, generator.ExportedFunctions)
+                Dim irText = "; AXIOM annotations: " & AnnotationCollector.ManifestJson(annotations) & vbLf & irModule.ToString()
+                Return New AxiomIrResult(True, firstProgram, Combine(parseDiagnostics, bag.Items), irModule, irText, generator.ExportedFunctions, annotations)
             Catch ex As AxiomCompileException
                 Dim fileForDiag = If(String.IsNullOrWhiteSpace(ex.FileName), firstFile, ex.FileName)
                 Dim exBag As New DiagnosticBag(fileForDiag)
                 exBag.AddError(ex.Code, ex.Span, ex.Message, ex.Hint)
-                Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, exBag.Items), Nothing, Nothing)
+                Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, exBag.Items), Nothing, Nothing, Nothing, annotations)
             Catch ex As Exception
                 bag.AddError(DiagnosticCodes.IRCompileFailure, DummySpan(), "LLVM IR generation failed: " & ex.Message,
                              "this is an internal LLVM backend error; inspect --ast output and report the unsupported construct")
-                Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, bag.Items), Nothing, Nothing)
+                Return New AxiomIrResult(False, firstProgram, Combine(parseDiagnostics, bag.Items), Nothing, Nothing, Nothing, annotations)
             End Try
         End Function
 
@@ -87,9 +98,21 @@ Namespace CodeGen
         ''' <param name="llvmBinDir">Optional LLVM bin directory override (contains LLVM-C.dll and clang.exe).</param>
         Public Shared Function CompileToExecutable(source As String, fileName As String, outputFile As String,
                                                    Optional irFile As String = Nothing,
-                                                   Optional llvmBinDir As String = Nothing) As AxiomBuildResult
+                                                   Optional llvmBinDir As String = Nothing,
+                                                   Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomBuildResult
+            Return CompileToExecutable(New AxiomSourceUnit() {New AxiomSourceUnit(fileName, source)},
+                                       fileName, outputFile, irFile, llvmBinDir, defineSymbols)
+        End Function
+
+        ''' <summary>Compiles multiple AXIOM source units into one native x64 executable.</summary>
+        Public Shared Function CompileToExecutable(units As IEnumerable(Of AxiomSourceUnit), fallbackFileName As String,
+                                                   outputFile As String, Optional irFile As String = Nothing,
+                                                   Optional llvmBinDir As String = Nothing,
+                                                   Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomBuildResult
+            Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
+            Dim fileForPaths = If(String.IsNullOrWhiteSpace(fallbackFileName), "axiom_program", fallbackFileName)
             If String.IsNullOrWhiteSpace(outputFile) Then
-                outputFile = Path.ChangeExtension(Path.GetFullPath(fileName), ".exe")
+                outputFile = Path.ChangeExtension(Path.GetFullPath(fileForPaths), ".exe")
             Else
                 outputFile = Path.GetFullPath(outputFile)
             End If
@@ -99,18 +122,18 @@ Namespace CodeGen
                 irFile = Path.GetFullPath(irFile)
             End If
 
-            Dim moduleName = Path.GetFileNameWithoutExtension(If(String.IsNullOrWhiteSpace(fileName), "axiom_program", fileName))
+            Dim moduleName = Path.GetFileNameWithoutExtension(fileForPaths)
             If String.IsNullOrWhiteSpace(moduleName) Then moduleName = "axiom_program"
-            Dim irResult = EmitIR(source, fileName, moduleName)
+            Dim irResult = EmitIR(unitList, fileForPaths, moduleName, AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols)
             If Not irResult.Success Then
                 Return New AxiomBuildResult(irResult, False, outputFile, irFile, irResult.Diagnostics, -1, "IR generation failed")
             End If
 
             Try
                 EnsureParentDirectory(irFile)
-                irResult.IRModule.Save(irFile)
+                File.WriteAllText(irFile, irResult.IRText, New UTF8Encoding(False))
             Catch ex As Exception
-                Dim diags = AppendDiagnostic(irResult.Diagnostics, fileName, DiagnosticCodes.LLVMCompileFailure,
+                Dim diags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                              "unable to write LLVM IR file '" & irFile & "': " & ex.Message,
                                              "check the output path and write permissions")
                 Return New AxiomBuildResult(irResult, False, outputFile, irFile, diags, -1, ex.Message)
@@ -135,7 +158,7 @@ Namespace CodeGen
                     Dim detailObj = If(String.IsNullOrWhiteSpace(objTool.ErrorMessage), objTool.StandardError, objTool.ErrorMessage)
                     If String.IsNullOrWhiteSpace(detailObj) Then detailObj = objTool.StandardOutput
                     If String.IsNullOrWhiteSpace(detailObj) Then detailObj = "LLVM object emission failed without diagnostics"
-                    Dim failedObjDiags = AppendDiagnostic(irResult.Diagnostics, fileName, DiagnosticCodes.LLVMCompileFailure,
+                    Dim failedObjDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                                           "LLVM object emission failed (exit " & objTool.ExitCode & "): " & detailObj.Trim(),
                                                           "verify that LLVM-C.dll and clang.exe in " & binDir & " match the process architecture")
                     Return New AxiomBuildResult(irResult, False, outputFile, irFile, failedObjDiags, objTool.ExitCode, detailObj.Trim())
@@ -144,7 +167,7 @@ Namespace CodeGen
                 Dim rtError As String = Nothing
                 Dim runtimeObject = AxiomRuntime.EnsureRuntimeObject(binDir, options.TimeoutMs, rtError)
                 If runtimeObject Is Nothing Then
-                    Dim rtDiags = AppendDiagnostic(irResult.Diagnostics, fileName, DiagnosticCodes.LLVMCompileFailure,
+                    Dim rtDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                                    rtError, "verify that clang.exe can compile the embedded AXIOM standard-library runtime")
                     Return New AxiomBuildResult(irResult, False, outputFile, irFile, rtDiags, -1, If(rtError, "runtime compile failed"))
                 End If
@@ -160,12 +183,12 @@ Namespace CodeGen
                 If String.IsNullOrWhiteSpace(detail) Then detail = link.StdOut
                 If String.IsNullOrWhiteSpace(detail) Then detail = "LLVM compilation failed without diagnostics"
                 detail = detail.Trim()
-                Dim failedDiags = AppendDiagnostic(irResult.Diagnostics, fileName, DiagnosticCodes.LLVMCompileFailure,
+                Dim failedDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                                    "LLVM compilation/link failed (exit " & link.ExitCode & "): " & detail,
                                                    "verify that LLVM-C.dll and clang.exe in " & LLVMConfig.ResolveBinDir() & " match the process architecture")
                 Return New AxiomBuildResult(irResult, False, outputFile, irFile, failedDiags, link.ExitCode, detail)
             Catch ex As Exception
-                Dim diags = AppendDiagnostic(irResult.Diagnostics, fileName, DiagnosticCodes.LLVMCompileFailure,
+                Dim diags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                              "LLVM compilation failed: " & ex.Message,
                                              "set LLVM_BIN_DIR or llvmBinDir to a matching x64 LLVM installation")
                 Return New AxiomBuildResult(irResult, False, outputFile, irFile, diags, -1, ex.Message)

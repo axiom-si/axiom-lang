@@ -51,7 +51,7 @@ Namespace Syntax
             {"space", " "}
         }
 
-        Private Const SymbolicCharacters As String = "!$%&*+-./<=>?@^|~"
+        Private Const SymbolicCharacters As String = "!$%&*+-./<=>?^|~"
 
         Private ReadOnly _source As String
         Private ReadOnly _diagnostics As DiagnosticBag
@@ -117,6 +117,8 @@ Namespace Syntax
                         tokens.Add(MakeToken(TokenKind.RightBrace, startPos))
                     Case "#"c
                         ScanHash(tokens, startPos)
+                    Case "@"c
+                        ScanAnnotation(tokens, startPos)
                     Case """"c
                         ScanString(tokens, startPos)
                     Case Else
@@ -727,6 +729,26 @@ Namespace Syntax
             Dim text = sb.ToString()
             Dim kind = If(text = "->", TokenKind.Keyword, TokenKind.SymbolicIdentifier)
             tokens.Add(MakeToken(kind, startPos, text))
+        End Sub
+
+        ''' <summary>Scans an '@name' annotation prefix (used inside [@name ...] forms).</summary>
+        Private Sub ScanAnnotation(tokens As List(Of Token), startPos As SourcePosition)
+            Dim sb As New StringBuilder()
+            sb.Append(AdvanceChar()) ' '@'
+
+            If _pos >= _source.Length OrElse Not (IsAsciiLetter(Peek(0)) OrElse Peek(0) = "_"c) Then
+                Dim span = New SourceSpan(startPos, CurrentPosition())
+                _diagnostics.AddError(DiagnosticCodes.InvalidAnnotationName, span,
+                                      "invalid annotation name after '@'",
+                                      "write [@name ...] with an ASCII identifier after @, e.g. [@test ""case""]")
+                Return
+            End If
+
+            sb.Append(AdvanceChar())
+            While _pos < _source.Length AndAlso IsIdentifierPart(Peek(0))
+                sb.Append(AdvanceChar())
+            End While
+            tokens.Add(MakeToken(TokenKind.Annotation, startPos, sb.ToString()))
         End Sub
 
         Private Function IsNegativeLiteralStart() As Boolean

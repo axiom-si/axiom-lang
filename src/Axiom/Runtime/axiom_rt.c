@@ -519,6 +519,24 @@ AXM_EXPORT void axm_print_str(const char* s) { if (s) fputs(s, stdout); }
 AXM_EXPORT void axm_eprint_str(const char* s) { if (s) fputs(s, stderr); }
 AXM_EXPORT void axm_flush(void) { fflush(NULL); }
 
+#if defined(_WIN32)
+#include <windows.h>
+AXM_EXPORT int64_t axm_now_ms(void) {
+    static LARGE_INTEGER freq = {0};
+    LARGE_INTEGER counter;
+    if (freq.QuadPart == 0) QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&counter);
+    return (int64_t)(counter.QuadPart * 1000 / freq.QuadPart);
+}
+#else
+#include <time.h>
+AXM_EXPORT int64_t axm_now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+#endif
+
 AXM_EXPORT void* axm_read_line_opt(void) {
     int64_t cap = 64, len = 0;
     char* buf = (char*)axm_alloc(cap);

@@ -1,0 +1,187 @@
+; DebugAudit test suite for Axiom.BCL.Xml, Axiom.BCL.Html and Axiom.BCL.Yaml.
+; Run with:
+;   axc audit test/Valid/BclFormatsAudit/BclFormatsAudit.axproj --report report.json
+
+; ---------------------------------------------------------------------
+; XML tests
+; ---------------------------------------------------------------------
+
+[@test "xml: parse element, attributes, text and entities"]
+(defn xml_parse_basic -> Bool
+  (let ((doc (xml_parse "<catalog><book id=\"b1\" lang=\"en\">A &amp; B</book><empty/></catalog>")))
+    (let ((book (match (xml_find doc 0 "book") ((Some i) i) (None -1)))
+          (empty (match (xml_find doc 0 "empty") ((Some i) i) (None -1))))
+      (debug_audit_test (= (xml_kind doc 0) "document"))
+      (debug_audit_are_equal (xml_name doc book) "book")
+      (debug_audit_are_equal (match (xml_attr doc book "id") ((Some s) s) (None "?")) "b1")
+      (debug_audit_are_equal (match (xml_attr doc book "lang") ((Some s) s) (None "?")) "en")
+      (debug_audit_are_equal (xml_inner_text doc book) "A & B")
+      (debug_audit_test (= (xml_name doc empty) "empty"))
+      (debug_audit_test (= (xml_child_count doc empty) 0))
+      (debug_audit_test (match (xml_attr doc book "missing") ((Some _s) false) (None true)))
+      true)))
+
+[@test "xml: comments, CDATA and processing instructions"]
+(defn xml_parse_comment_cdata -> Bool
+  (let ((doc (xml_parse "<?xml version=\"1.0\"?><!--note--><root><![CDATA[<raw> & stuff]]></root>")))
+    (debug_audit_test (= (xml_kind doc 1) "comment"))
+    (debug_audit_are_equal (xml_text doc 1) "note")
+    (debug_audit_test (= (xml_kind doc 2) "element"))
+    (debug_audit_test (= (xml_kind doc 3) "cdata"))
+    (debug_audit_are_equal (xml_text doc 3) "<raw> & stuff")
+    (debug_audit_are_equal (xml_inner_text doc 2) "")
+    (debug_audit_are_equal (xml_serialize doc) "<!--note--><root><![CDATA[<raw> & stuff]]></root>")
+    true))
+
+[@test "xml: numeric entities and escaping roundtrip"]
+(defn xml_entities_roundtrip -> Bool
+  (let ((doc (xml_parse "<p a='&#65;'>&#66;&lt;&gt;</p>"))
+        (p (match (xml_find doc 0 "p") ((Some i) i) (None -1))))
+    (debug_audit_are_equal (match (xml_attr doc p "a") ((Some s) s) (None "?")) "A")
+    (debug_audit_are_equal (xml_inner_text doc p) "B<>")
+    (let ((out (xml_serialize doc))
+          (again (xml_serialize (xml_parse out))))
+      (debug_audit_are_equal again out)
+      (debug_audit_are_equal out "<p a=\"A\">B&lt;&gt;</p>"))
+    true))
+
+[@test "xml: pretty printer emits indented tree"]
+(defn xml_pretty_output -> Bool
+  (let ((doc (xml_parse "<root><child>v</child><empty/></root>"))
+        (pretty (xml_pretty doc)))
+    (debug_audit_test (starts_with? pretty "<root>\n  <child>\n    v\n  </child>\n  <empty/>"))
+    (debug_audit_test (= (xml_serialize (xml_parse (xml_serialize doc))) (xml_serialize doc)))
+    true))
+
+[@test "xml: builders and escaping"]
+(defn xml_builders -> Bool
+  (debug_audit_are_equal (xml_escape "<a & b>") "&lt;a &amp; b&gt;")
+  (debug_audit_are_equal (xml_document (xml_element "p" "class=\"x\"" "hi"))
+                         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<p class=\"x\">hi</p>")
+  (let ((doc (xml_parse (xml_element "list" "" "<item>1</item>"))))
+    (debug_audit_are_equal (xml_serialize doc) "<list><item>1</item></list>"))
+  true)
+
+; ---------------------------------------------------------------------
+; HTML tests
+; ---------------------------------------------------------------------
+
+[@test "html: DOCTYPE and lowercase tag names"]
+(defn html_doctype_case -> Bool
+  (let ((doc (html_parse "<!DOCTYPE html><HTML><Body><P>Hello</P></Body></HTML>")))
+    (debug_audit_test (= (html_kind doc 1) "doctype"))
+    (debug_audit_are_equal (html_text doc 1) "html")
+    (debug_audit_test (match (html_find doc 0 "html") ((Some _i) true) (None false)))
+    (debug_audit_test (match (html_find doc 0 "body") ((Some _i) true) (None false)))
+    (debug_audit_test (match (html_find doc 0 "p") ((Some _i) true) (None false)))
+    (debug_audit_are_equal (html_serialize doc) "<!DOCTYPE html><html><body><p>Hello</p></body></html>")
+    true))
+
+[@test "html: void elements and unquoted attributes"]
+(defn html_void_attrs -> Bool
+  (let ((doc (html_parse "<div class=box><img src=logo.png><br><p>text</p></div>"))
+        (div (match (html_find doc 0 "div") ((Some i) i) (None -1)))
+        (img (match (html_find doc 0 "img") ((Some i) i) (None -1))))
+    (debug_audit_are_equal (match (html_attr doc div "class") ((Some s) s) (None "?")) "box")
+    (debug_audit_are_equal (match (html_attr doc img "src") ((Some s) s) (None "?")) "logo.png")
+    (debug_audit_test (= (html_child_count doc div) 3))
+    (debug_audit_are_equal (html_inner_text doc div) "text")
+    (debug_audit_are_equal (html_serialize doc) "<div class=\"box\"><img src=\"logo.png\"><br><p>text</p></div>")
+    true))
+
+[@test "html: entities, comments and roundtrip"]
+(defn html_entities_roundtrip -> Bool
+  (let ((doc (html_parse "<!--top--><p>a &amp; b &lt; c</p>"))
+        (out (html_serialize doc)))
+    (debug_audit_test (= (html_kind doc 1) "comment"))
+    (debug_audit_are_equal (html_text doc 1) "top")
+    (debug_audit_are_equal (html_serialize (html_parse out)) out)
+    (debug_audit_are_equal out "<!--top--><p>a &amp; b &lt; c</p>")
+    true))
+
+[@test "html: builders and escaping"]
+(defn html_builders -> Bool
+  (debug_audit_are_equal (html_escape "<a>&") "&lt;a&gt;&amp;")
+  (debug_audit_are_equal (html_element "br" "" "") "<br>")
+  (debug_audit_are_equal (html_element "p" "id=\"x\"" "hi") "<p id=\"x\">hi</p>")
+  (debug_audit_are_equal (html_document "<p>hi</p>") "<!DOCTYPE html>\n<p>hi</p>")
+  true)
+
+; ---------------------------------------------------------------------
+; YAML tests
+; ---------------------------------------------------------------------
+
+[@test "yaml: block mapping and scalar typing"]
+(defn yaml_mapping_scalars -> Bool
+  (let ((doc (yaml_parse "name: Axiom\nversion: 2\nactive: true\ndisabled: false\nmissing: null\n"))
+        (nameIdx (match (yaml_get doc 0 "name") ((Some i) i) (None -1)))
+        (verIdx (match (yaml_get doc 0 "version") ((Some i) i) (None -1)))
+        (actIdx (match (yaml_get doc 0 "active") ((Some i) i) (None -1)))
+        (missIdx (match (yaml_get doc 0 "missing") ((Some i) i) (None -1))))
+    (debug_audit_are_equal (yaml_kind doc nameIdx) "string")
+    (debug_audit_are_equal (match (yaml_value_str doc nameIdx) ((Some s) s) (None "?")) "Axiom")
+    (debug_audit_are_equal (yaml_kind doc verIdx) "number")
+    (debug_audit_test (= (match (yaml_value_int doc verIdx) ((Some n) n) (None -1)) 2))
+    (debug_audit_test (= (match (yaml_value_bool doc actIdx) ((Some b) b) (None false)) true))
+    (debug_audit_are_equal (yaml_kind doc missIdx) "null")
+    true))
+
+[@test "yaml: sequences, nested blocks and compact mappings"]
+(defn yaml_sequences -> Bool
+  (let ((text (join "\n" ["items:" "  - alpha" "  - beta" "  - name: nested" "    score: 3.5" "count: 2"]))
+        (doc (yaml_parse text))
+        (items (match (yaml_get doc 0 "items") ((Some i) i) (None -1))))
+    (debug_audit_are_equal (yaml_kind doc items) "array")
+    (debug_audit_test (= (yaml_child_count doc items) 3))
+    (let ((first (match (yaml_child_at doc items 0) ((Some i) i) (None -1)))
+          (second (match (yaml_child_at doc items 1) ((Some i) i) (None -1)))
+          (third (match (yaml_child_at doc items 2) ((Some i) i) (None -1))))
+      (debug_audit_are_equal (yaml_text doc first) "alpha")
+      (debug_audit_are_equal (yaml_text doc second) "beta")
+      (debug_audit_are_equal (yaml_kind doc third) "object")
+      (let ((nestedName (match (yaml_get doc third "name") ((Some i) i) (None -1)))
+            (score (match (yaml_get doc third "score") ((Some i) i) (None -1))))
+        (debug_audit_are_equal (yaml_text doc nestedName) "nested")
+        (debug_audit_test (= (match (yaml_value_f64 doc score) ((Some f) f) (None -1.0)) 3.5)))
+      true)))
+
+[@test "yaml: flow collections and quoted strings"]
+(defn yaml_flow_collections -> Bool
+  (let ((doc (yaml_parse "flow: [1, 2, 3]\nmeta: {author: bcl, tag: \"a b\"}\nquoted: 'it''s ok'\n"))
+        (flow (match (yaml_get doc 0 "flow") ((Some i) i) (None -1)))
+        (meta (match (yaml_get doc 0 "meta") ((Some i) i) (None -1)))
+        (quoted (match (yaml_get doc 0 "quoted") ((Some i) i) (None -1))))
+    (debug_audit_are_equal (yaml_kind doc flow) "array")
+    (debug_audit_test (= (yaml_child_count doc flow) 3))
+    (debug_audit_test (= (match (yaml_value_int doc (match (yaml_child_at doc flow 2) ((Some i) i) (None -1))) ((Some n) n) (None -1)) 3))
+    (debug_audit_are_equal (yaml_kind doc meta) "object")
+    (debug_audit_are_equal (yaml_text doc (match (yaml_get doc meta "author") ((Some i) i) (None -1))) "bcl")
+    (debug_audit_are_equal (yaml_text doc (match (yaml_get doc meta "tag") ((Some i) i) (None -1))) "a b")
+    (debug_audit_are_equal (yaml_text doc quoted) "it's ok")
+    true))
+
+[@test "yaml: comments, empty values and serialize roundtrip"]
+(defn yaml_comments_roundtrip -> Bool
+  (let ((text (join "\n" ["# leading comment" "title: demo" "empty:" "" "list:" "  - one" "  - two"]))
+        (doc (yaml_parse text))
+        (out (yaml_stringify doc)))
+    (debug_audit_are_equal (yaml_text doc (match (yaml_get doc 0 "title") ((Some i) i) (None -1))) "demo")
+    (debug_audit_are_equal (yaml_kind doc (match (yaml_get doc 0 "empty") ((Some i) i) (None -1))) "null")
+    (debug_audit_are_equal (yaml_stringify (yaml_parse out)) out)
+    (debug_audit_are_equal out (join "\n" ["title: demo" "empty: null" "list:" "  - one" "  - two"]))
+    true))
+
+[@test "yaml: builders and parsing generated documents"]
+(defn yaml_builders -> Bool
+  (let ((built (yaml_object_from_pairs [(tuple "name" "x") (tuple "list" (yaml_array ["a" "b"]))]))
+        (doc (yaml_parse built)))
+    (debug_audit_are_equal (yaml_text doc (match (yaml_get doc 0 "name") ((Some i) i) (None -1))) "x")
+    (let ((listIdx (match (yaml_get doc 0 "list") ((Some i) i) (None -1))))
+      (debug_audit_test (= (yaml_child_count doc listIdx) 2))
+      (debug_audit_are_equal (yaml_text doc (match (yaml_child_at doc listIdx 1) ((Some i) i) (None -1))) "b"))
+    true))
+
+[@test "skipped: intentionally failing placeholder"]
+[@audit_skip "demonstrates that @audit_skip excludes a test from axc audit"]
+(defn xml_skipped_failure -> Bool
+  false)

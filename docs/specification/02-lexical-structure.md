@@ -4,12 +4,14 @@ Source files are UTF-8, but the **syntax uses only ASCII**; non-ASCII characters
 - Whitespace (spaces, tabs, LF, CR) is **completely insignificant**.
 - Line comments: `;` to end of line.
 - Block comments: `#| ... |#`, non-nesting.
+- **Custom annotations** are *not* comments: `[@name "optional content data"]` is a real syntax form that produces symbol metadata in the AST and compiler manifest (Section 2.5).
 ### 2.2 Identifiers (Three Non-Conflicting Namespaces)
 | Category | Rule | Purpose | Examples |
 |---|---|---|---|
 | Value identifiers | `[a-z_][a-zA-Z0-9_']*!?` | Functions, variables | `x`, `push!`, `read_int` |
 | Types / constructors | `[A-Z][a-zA-Z0-9_']*` | Types, ADT constructors | `Int`, `Vec`, `Some` |
-| Symbolic identifiers | `[!$%&*+\-./<=>?@^|~]+` | Operator functions | `+`, `<=`, `*` |
+| Symbolic identifiers | `[!$%&*+\-./<=>?^|~]+` | Operator functions | `+`, `<=`, `*` |
+| Annotation names | `@[a-zA-Z_][a-zA-Z0-9_']*` | First element of `[@name ...]` | `[@test "case"]` |
 | Field accessors | `.[a-zA-Z_][a-zA-Z0-9_']*` | Auto-generated record field access | `.x`, `.lhs` |
 | Qualified names | `ident::ident` | Module qualification | `algo::dijkstra` |
 
@@ -38,3 +40,29 @@ def defn data use module if when guard let fn loop recur for for_collect while m
 ```
 
 `_` is the wildcard, `at` is the sole indexing/access form, `->` is used only for types and signatures, and `guard` is the sole pattern-guard form (so `when` is never ambiguous). Reserved words cannot be used as identifiers.
+
+### 2.5 Custom Annotations (`[@name ...]`)
+Custom annotations are modeled on .NET custom attributes and R# function annotations (`[@app "rawdata"]`). They are written as square-bracket forms whose first element is `@name`, followed by optional content data (strings, numbers, booleans, identifiers or nested lists). Multiple annotations may be stacked before the same symbol. `@` is **not** a symbolic-identifier character; it is reserved exclusively for `@name` inside annotation forms (`L0010` otherwise).
+
+```lisp
+[@test "addition identity"]
+[@tag "algebra" "fast"]
+(defn add_id_test -> Bool (= (+ 1 2) 3) true)
+
+(defn audit_test
+  (flag Bool) ([@caller_arg "flag"] expr Str) ([@caller_file] sourceFile Str)
+  ([@caller_line] line Int) ([@caller_member] member Str) -> Bool
+  flag)
+```
+Annotations may be attached to `defn`, parameter, `def` (module variable), `let`/`loop` binding (local variable), `fn` parameter, `data` type, constructor, field, `module` and `use` forms. An annotation in an expression position or with no following symbol is `P0109` (canonical formatting preserves them verbatim).
+**Compile-time annotation attributes** (mirroring the five .NET attributes used by `DebugAudit.vb`):
+
+| Annotation | Target | Compiler behavior |
+|---|---|---|
+| `[@conditional "SYM"]` | `defn` returning `Unit` (`P0110` otherwise) | When `SYM` is not defined via `axc --define SYM`, every direct call site is removed **including argument evaluation**; the `defn` itself remains callable. Equivalent to `<Conditional("DEBUG")>` on a `Sub`. |
+| `[@caller_arg "p"]` | trailing `Str` parameter | Injects the source text of the argument passed to parameter `p` at the call site, defaulting to `"<unknown>"`. Equivalent to `<CallerArgumentExpression>`. |
+| `[@caller_file]` | trailing `Str` parameter | Injects the call-site source file path (or `"<unknown>"`). Equivalent to `<CallerFilePath>`. |
+| `[@caller_line]` | trailing `Int` parameter | Injects the call-site 1-based line number (or `-1`). Equivalent to `<CallerLineNumber>`. |
+| `[@caller_member]` | trailing `Str` parameter | Injects the name of the enclosing `defn` (or `"<top-level>"`). Equivalent to `<CallerMemberName>`. |
+
+The four caller-info annotations must occupy trailing parameters; when a direct call supplies fewer arguments than the declared parameter count, the compiler fills the omitted trailing arguments with literals computed at the call site. Explicit arguments are never overwritten.

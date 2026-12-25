@@ -27,6 +27,7 @@ Namespace CodeGen
         Public Property DllFile As String
         Public Property InteropFile As String
         Public Property HeaderFile As String = String.Empty
+        Public Property AnnotationManifestFile As String = String.Empty
         Public Property ExportedFunctions As IReadOnlyList(Of AxiomApiFunction)
         Public Property LlvmExitCode As Integer
         Public Property LlvmErrorText As String
@@ -40,11 +41,11 @@ Namespace CodeGen
     ''' </summary>
     Public NotInheritable Class AxiomProjectCompiler
 
-        Public Shared Function CompileProject(projectFile As String) As AxiomProjectBuildResult
-            Return CompileProjectCore(projectFile, New HashSet(Of String)(StringComparer.OrdinalIgnoreCase))
+        Public Shared Function CompileProject(projectFile As String, Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomProjectBuildResult
+            Return CompileProjectCore(projectFile, New HashSet(Of String)(StringComparer.OrdinalIgnoreCase), defineSymbols)
         End Function
 
-        Private Shared Function CompileProjectCore(projectFile As String, stack As HashSet(Of String)) As AxiomProjectBuildResult
+        Private Shared Function CompileProjectCore(projectFile As String, stack As HashSet(Of String), defineSymbols As IEnumerable(Of String)) As AxiomProjectBuildResult
             Dim loadResult = AxiomProjectLoader.LoadProject(projectFile)
             If Not loadResult.Success Then
                 Return New AxiomProjectBuildResult With {
@@ -68,13 +69,14 @@ Namespace CodeGen
             End If
             stack.Add(projectKey)
             Try
-                Return CompileProjectInner(project, stack, allDiags)
+                Return CompileProjectInner(project, stack, allDiags, defineSymbols)
             Finally
                 stack.Remove(projectKey)
             End Try
         End Function
 
-        Private Shared Function CompileProjectInner(project As AxiomProject, stack As HashSet(Of String), allDiags As List(Of AxiomDiagnostic)) As AxiomProjectBuildResult
+        Private Shared Function CompileProjectInner(project As AxiomProject, stack As HashSet(Of String), allDiags As List(Of AxiomDiagnostic),
+                                                    defineSymbols As IEnumerable(Of String)) As AxiomProjectBuildResult
             If Not String.Equals(project.TargetTriple, "x86_64-pc-windows-msvc", StringComparison.OrdinalIgnoreCase) Then
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.ProjectMetadataInvalid,
                                       "targetTriple '" & project.TargetTriple & "' is not supported by the current LLVM backend",
@@ -106,6 +108,7 @@ Namespace CodeGen
             Dim referenceLibraries As New List(Of String)()
             Dim externalFunctions As New List(Of AxiomExternalFunction)()
             Dim externalNames As New HashSet(Of String)(StringComparer.Ordinal)
+            Dim visitedRefs As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             For Each refEntry In project.References
                 Dim refFull As String
                 Try
@@ -129,7 +132,7 @@ Namespace CodeGen
                     Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
                 End If
 
-                Dim refBuild = EnsureReferenceBuilt(refProject, stack, allDiags)
+                Dim refBuild = EnsureReferenceBuilt(refProject, stack, allDiags, defineSymbols)
                 If refBuild Is Nothing OrElse Not refBuild.Success Then
                     If refBuild IsNot Nothing AndAlso refBuild.Diagnostics IsNot Nothing Then
                         For Each d In refBuild.Diagnostics
@@ -139,17 +142,17 @@ Namespace CodeGen
                     Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
                 End If
                 referenceLibraries.Add(Path.Combine(refProject.ResolveOutputDirectory(), refProject.OutputName & ".lib"))
-                Dim visitedRefs As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-                visitedRefs.Add(Path.GetFullPath(refFull))
-                If Not CollectReferenceFunctions(refProject, externalFunctions, externalNames, allDiags, visitedRefs, True) Then
-                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
+                If visitedRefs.Add(Path.GetFullPath(refFull)) Then
+                    If Not CollectReferenceFunctions(refProject, externalFunctions, externalNames, allDiags, visitedRefs, True) Then
+                        Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
+                    End If
                 End If
             Next
 
             Dim exportsFilter As IEnumerable(Of String) = Nothing
             If project.Exports.Count > 0 Then exportsFilter = project.Exports
             Dim moduleKind = If(project.IsStaticLibrary, AxiomModuleKind.StaticLibrary, AxiomModuleKind.Library)
-            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions)
+            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols)
             If irResult IsNot Nothing AndAlso irResult.Diagnostics IsNot Nothing Then allDiags.AddRange(irResult.Diagnostics)
             If Not irResult.Success Then
                 Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult)
@@ -175,8 +178,10 @@ Namespace CodeGen
             Dim headerFile As String = Nothing
             If project.GenerateHeader AndAlso project.IsLibrary Then headerFile = project.ResolveHeaderFile()
 
+            Dim annotationManifestFile = Path.Combine(outDir, baseName & ".annotations.json")
             Try
-                irResult.IRModule.Save(irFile)
+                File.WriteAllText(irFile, irResult.IRText, New UTF8Encoding(False))
+                File.WriteAllText(annotationManifestFile, AnnotationCollector.ManifestJson(irResult.Annotations), New UTF8Encoding(False))
             Catch ex As Exception
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.ProjectIoFailure,
                                       "unable to write LLVM IR file '" & irFile & "': " & ex.Message, "check the output path and permissions"))
@@ -254,6 +259,7 @@ Namespace CodeGen
                     .DllFile = String.Empty,
                     .InteropFile = String.Empty,
                     .HeaderFile = If(headerFile, String.Empty),
+                    .AnnotationManifestFile = annotationManifestFile,
                     .ExportedFunctions = irResult.ExportedFunctions,
                     .LlvmExitCode = 0,
                     .LlvmErrorText = String.Empty
@@ -335,6 +341,7 @@ Namespace CodeGen
                 .DllFile = dllFile,
                 .InteropFile = If(interopFile, String.Empty),
                 .HeaderFile = If(headerFile, String.Empty),
+                .AnnotationManifestFile = annotationManifestFile,
                 .ExportedFunctions = irResult.ExportedFunctions,
                 .LlvmExitCode = 0,
                 .LlvmErrorText = String.Empty
@@ -354,7 +361,8 @@ Namespace CodeGen
             End Try
         End Function
 
-        Private Shared Function EnsureReferenceBuilt(refProject As AxiomProject, stack As HashSet(Of String), allDiags As List(Of AxiomDiagnostic)) As AxiomProjectBuildResult
+        Private Shared Function EnsureReferenceBuilt(refProject As AxiomProject, stack As HashSet(Of String), allDiags As List(Of AxiomDiagnostic),
+                                                     defineSymbols As IEnumerable(Of String)) As AxiomProjectBuildResult
             Dim libFile = Path.Combine(refProject.ResolveOutputDirectory(), refProject.OutputName & ".lib")
             If File.Exists(libFile) AndAlso Not IsReferenceStale(refProject, libFile) Then
                 Return New AxiomProjectBuildResult With {
@@ -364,7 +372,7 @@ Namespace CodeGen
                     .Diagnostics = New List(Of AxiomDiagnostic)()
                 }
             End If
-            Dim res = CompileProjectCore(refProject.ProjectFile, stack)
+            Dim res = CompileProjectCore(refProject.ProjectFile, stack, defineSymbols)
             If res IsNot Nothing AndAlso res.Diagnostics IsNot Nothing Then
                 For Each d In res.Diagnostics
                     If Not allDiags.Contains(d) Then allDiags.Add(d)

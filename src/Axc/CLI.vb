@@ -188,6 +188,227 @@ Public Module CLI
         Return GrammarCommand(args)
     End Function
 
+    ''' <summary>Emit the JSON manifest of custom annotations ([@name ...]) found in an AXIOM source file.</summary>
+    ''' <param name="args">Framework command line container.</param>
+    ''' <returns>0 on success; 1 on errors.</returns>
+    <ExportAPI("--annotations")>
+    <Description("Parse an AXIOM file and output a JSON manifest of all custom annotations.")>
+    <Usage("axc --annotations &lt;file.axm&gt; [--out &lt;manifest.json&gt;]")>
+    Public Function AnnotationsCommand(args As CommandLine) As Integer
+        Dim cliArgs = CliArgumentParser.Parse(args, "json", allowLeadingFormat:=True)
+        Dim file = cliArgs.FirstFile()
+        If String.IsNullOrWhiteSpace(file) Then
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file", "usage: axc --annotations <file.axm> [--out <manifest.json>]")
+        End If
+
+        Dim source As String = Nothing
+        Dim readError As String = Nothing
+        If Not TryReadSource(file, source, readError) Then
+            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+        End If
+
+        Dim parsed = AxiomParser.Parse(source, file)
+        If parsed.HasErrors Then
+            WriteDiagnosticsList(cliArgs.OutputFormat, file, parsed.Diagnostics, ok:=False)
+            Return 1
+        End If
+
+        Dim records = AnnotationCollector.Collect(New KeyValuePair(Of String, ProgramNode)() {
+            New KeyValuePair(Of String, ProgramNode)(file, parsed.Program)
+        })
+        Dim json = AnnotationCollector.ManifestJson(records)
+        Dim outPath = cliArgs.GetOption("out")
+        If Not String.IsNullOrEmpty(outPath) Then
+            Try
+                System.IO.File.WriteAllText(outPath, json, New UTF8Encoding(False))
+            Catch ex As Exception
+                Return EmitCliError("text", outPath, "A0002", "unable to write manifest file: " & ex.Message, "check the output path and permissions")
+            End Try
+        Else
+            Console.WriteLine(json)
+        End If
+        Return 0
+    End Function
+
+    ''' <summary>Discover [@test] annotations, synthesize a DebugAudit runner, compile and execute it.</summary>
+    ''' <param name="args">Framework command line container.</param>
+    ''' <returns>Exit code of the audit runner (0 = all tests passed, 1 = failures).</returns>
+    <ExportAPI("audit")>
+    <Description("Discover [@test]/[@audit_setup]/[@audit_teardown] annotations, generate a DebugAudit runner, compile and execute it.")>
+    <Usage("axc audit &lt;file.axm|file.axproj&gt; [--report &lt;report.json&gt;] [--out &lt;exe&gt;] [--emit-runner &lt;runner.axm&gt;] [--release] [--define SYM]")>
+    Public Function AuditCommand(args As CommandLine) As Integer
+        Dim cliArgs = CliArgumentParser.Parse(args, "text", allowLeadingFormat:=False)
+        Dim file = cliArgs.FirstFile()
+        If String.IsNullOrWhiteSpace(file) Then
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file",
+                                "usage: axc audit <file.axm|file.axproj> [--report <report.json>]")
+        End If
+
+        Dim sourcePaths As New List(Of String)()
+        Try
+            If String.Equals(Path.GetExtension(file), ".axproj", StringComparison.OrdinalIgnoreCase) Then
+                Dim loadResult = AxiomProjectLoader.LoadProject(file)
+                If Not loadResult.Success Then
+                    WriteDiagnosticsList(cliArgs.OutputFormat, file, loadResult.Diagnostics, ok:=False)
+                    Return 1
+                End If
+                Dim refDiags As New List(Of AxiomDiagnostic)()
+                CollectAuditProjectSources(loadResult.Project, sourcePaths, New HashSet(Of String)(StringComparer.OrdinalIgnoreCase), refDiags)
+                If refDiags.Count > 0 Then
+                    WriteDiagnosticsList(cliArgs.OutputFormat, file, refDiags, ok:=False)
+                    Return 1
+                End If
+                If sourcePaths.Count = 0 Then
+                    Return EmitCliError(cliArgs.OutputFormat, file, "J0003", "no AXIOM source files found", "adjust sources.include/exclude in the .axproj file")
+                End If
+            Else
+                sourcePaths.Add(Path.GetFullPath(file))
+            End If
+        Catch ex As Exception
+            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input: " & ex.Message, "check the path and permissions")
+        End Try
+
+        Dim bclJson = ResolveBclSource(Path.Combine("bcl", "src", "Json", "json.axm"))
+        Dim bclAudit = ResolveBclSource(Path.Combine("bcl", "src", "DebugAudit", "debug_audit.axm"))
+        If bclJson Is Nothing OrElse bclAudit Is Nothing Then
+            Return EmitCliError(cliArgs.OutputFormat, file, "A0003",
+                                "cannot locate AXIOM BCL sources (bcl/src/Json/json.axm and bcl/src/DebugAudit/debug_audit.axm)",
+                                "run axc audit from inside the axiom-lang repository or set AXIOM_BCL_DIR")
+        End If
+        For Each candidate In New String() {bclJson, bclAudit}
+            Dim full = Path.GetFullPath(candidate)
+            If Not ContainsPath(sourcePaths, full) Then sourcePaths.Add(full)
+        Next
+
+        Dim units As New List(Of AxiomSourceUnit)()
+        Dim parsedUnits As New List(Of KeyValuePair(Of String, ProgramNode))()
+        Dim parseDiags As New List(Of AxiomDiagnostic)()
+        For Each sourcePath In sourcePaths
+            Dim text = System.IO.File.ReadAllText(sourcePath, Encoding.UTF8)
+            Dim unitName = Path.GetFileName(sourcePath)
+            units.Add(New AxiomSourceUnit(unitName, text))
+            Dim parsed = AxiomParser.Parse(text, unitName)
+            parseDiags.AddRange(parsed.Diagnostics)
+            parsedUnits.Add(New KeyValuePair(Of String, ProgramNode)(unitName, parsed.Program))
+        Next
+        If parseDiags.Count > 0 Then
+            WriteDiagnosticsList(cliArgs.OutputFormat, file, parseDiags, ok:=False)
+            Return 1
+        End If
+
+        Dim annotations = AnnotationCollector.Collect(parsedUnits)
+        Dim runnerSource = AuditRunner.Generate(annotations, cliArgs.GetOption("report"))
+        Dim emitRunner = cliArgs.GetOption("emitrunner")
+        If Not String.IsNullOrEmpty(emitRunner) Then
+            Try
+                System.IO.File.WriteAllText(emitRunner, runnerSource, New UTF8Encoding(False))
+            Catch ex As Exception
+                Return EmitCliError("text", emitRunner, "A0002", "unable to write runner: " & ex.Message, "check the output path and permissions")
+            End Try
+        End If
+
+        Dim allUnits As New List(Of AxiomSourceUnit)(units)
+        allUnits.Add(New AxiomSourceUnit("__axc_audit_runner.axm", runnerSource))
+
+        Dim defines As New List(Of String)(cliArgs.Defines)
+        If Not cliArgs.HasFlag("--release") Then defines.Add("DEBUG")
+
+        Dim outPath = cliArgs.GetOption("out")
+        If String.IsNullOrEmpty(outPath) Then
+            Dim fullFile = Path.GetFullPath(file)
+            outPath = Path.Combine(Path.GetDirectoryName(fullFile), Path.GetFileNameWithoutExtension(fullFile) & ".audit.exe")
+        End If
+        Dim irOut = cliArgs.GetOption("irout")
+        Dim build = AxiomLLVMCompiler.CompileToExecutable(allUnits, file, outPath, irOut, Nothing, defines)
+        If Not build.Success Then
+            WriteBuildFailure(cliArgs.OutputFormat, file, build, "audit")
+            Return 1
+        End If
+
+        Try
+            Dim psi As New ProcessStartInfo With {
+                .FileName = build.OutputFile,
+                .UseShellExecute = False
+            }
+            Using proc As Process = Process.Start(psi)
+                If proc Is Nothing Then Throw New InvalidOperationException("Process.Start returned no process")
+                proc.WaitForExit()
+                Return proc.ExitCode
+            End Using
+        Catch ex As Exception
+            Dim pos As New SourcePosition(1, 1, 0)
+            Dim diag As New AxiomDiagnostic(file, "R0001", "error", New SourceSpan(pos, pos),
+                                            "failed to start audit runner '" & build.OutputFile & "': " & ex.Message,
+                                            "check that the output executable exists and is runnable")
+            WriteDiagnosticsList(cliArgs.OutputFormat, file, New List(Of AxiomDiagnostic)() From {diag}, ok:=False)
+            Return 1
+        End Try
+    End Function
+
+    Private Function ContainsPath(paths As List(Of String), fullPath As String) As Boolean
+        For Each p In paths
+            If String.Equals(Path.GetFullPath(p), fullPath, StringComparison.OrdinalIgnoreCase) Then Return True
+        Next
+        Return False
+    End Function
+
+    ''' <summary>Recursively collects the .axm sources of an audit project and its referenced BCL projects.</summary>
+    Private Sub CollectAuditProjectSources(project As AxiomProject, sourcePaths As List(Of String),
+                                           visited As HashSet(Of String), diagnostics As List(Of AxiomDiagnostic))
+        Dim key = Path.GetFullPath(project.ProjectFile)
+        If Not visited.Add(key) Then Return
+        Dim bag As New DiagnosticBag(project.ProjectFile)
+        Dim sourceFiles = AxiomProjectLoader.DiscoverSources(project, bag)
+        If bag.HasErrors Then
+            diagnostics.AddRange(bag.Items)
+            Return
+        End If
+        For Each sf In sourceFiles
+            Dim full = Path.GetFullPath(sf.FullPath)
+            If Not ContainsPath(sourcePaths, full) Then sourcePaths.Add(full)
+        Next
+        For Each refEntry In project.References
+            Dim refFull As String
+            Try
+                refFull = project.ResolveProjectPath(refEntry)
+            Catch ex As Exception
+                diagnostics.Add(New AxiomDiagnostic(project.ProjectFile, DiagnosticCodes.ProjectMetadataInvalid, "error",
+                                                    New SourceSpan(New SourcePosition(1, 1, 0), New SourcePosition(1, 1, 0)),
+                                                    "invalid reference path '" & refEntry & "': " & ex.Message,
+                                                    "use a path relative to the .axproj file"))
+                Continue For
+            End Try
+            Dim refLoad = AxiomProjectLoader.LoadProject(refFull)
+            If Not refLoad.Success Then
+                diagnostics.AddRange(refLoad.Diagnostics)
+                Continue For
+            End If
+            CollectAuditProjectSources(refLoad.Project, sourcePaths, visited, diagnostics)
+        Next
+    End Sub
+
+    Private Function ResolveBclSource(relative As String) As String
+        Dim envDir = Environment.GetEnvironmentVariable("AXIOM_BCL_DIR")
+        If Not String.IsNullOrWhiteSpace(envDir) Then
+            Dim candidate = Path.Combine(envDir, relative)
+            If System.IO.File.Exists(candidate) Then Return candidate
+        End If
+        Dim roots As New List(Of String)()
+        roots.Add(Directory.GetCurrentDirectory())
+        roots.Add(AppContext.BaseDirectory)
+        For Each root In roots
+            Dim current = root
+            While Not String.IsNullOrEmpty(current)
+                Dim candidate = Path.Combine(current, relative)
+                If System.IO.File.Exists(candidate) Then Return candidate
+                Dim parent = Directory.GetParent(current)
+                If parent Is Nothing Then Exit While
+                current = parent.FullName
+            End While
+        Next
+        Return Nothing
+    End Function
+
     ''' <summary>Explain a diagnostic code and print its repair plan.</summary>
     ''' <param name="args">Framework command line container.</param>
     ''' <returns>0 if the code is known; 1 otherwise.</returns>
@@ -302,7 +523,7 @@ Public Module CLI
 
         Dim moduleName = Path.GetFileNameWithoutExtension(file)
         If String.IsNullOrWhiteSpace(moduleName) Then moduleName = "axiom_module"
-        Dim irResult = AxiomLLVMCompiler.EmitIR(source, file, moduleName)
+        Dim irResult = AxiomLLVMCompiler.EmitIR(source, file, moduleName, cliArgs.Defines)
         If Not irResult.Success Then
             If String.Equals(cliArgs.OutputFormat, "json", StringComparison.OrdinalIgnoreCase) Then
                 Console.WriteLine(JsonDebug.Envelope(False, file, irResult.Diagnostics))
@@ -368,7 +589,7 @@ Public Module CLI
     <Description("Print the axc version and current compiler stage.")>
     <Usage("axc --version")>
     Public Function VersionCommand(args As CommandLine) As Integer
-        Console.WriteLine("axc 0.3.0 (AXIOM parser + LLVM x64 backend + axproj library projects/VB interop)")
+        Console.WriteLine("axc 0.4.0 (AXIOM parser + LLVM x64 backend + axproj library projects/VB interop + custom annotations/DebugAudit)")
         Return 0
     End Function
 
@@ -499,7 +720,7 @@ Public Module CLI
         End If
         Dim irOut = cliArgs.GetOption("irout")
 
-        Dim buildResult = AxiomLLVMCompiler.CompileToExecutable(source, file, outPath, irOut)
+        Dim buildResult = AxiomLLVMCompiler.CompileToExecutable(source, file, outPath, irOut, Nothing, cliArgs.Defines)
         If Not buildResult.Success Then
             WriteBuildFailure(cliArgs.OutputFormat, file, buildResult, mode)
             Return 1
@@ -555,7 +776,7 @@ Public Module CLI
     End Function
 
     Private Function RunProjectLibraryBuild(cliArgs As CliArgumentSet, projectFile As String) As Integer
-        Dim result = AxiomProjectCompiler.CompileProject(projectFile)
+        Dim result = AxiomProjectCompiler.CompileProject(projectFile, cliArgs.Defines)
         If String.Equals(cliArgs.OutputFormat, "json", StringComparison.OrdinalIgnoreCase) Then
             Console.WriteLine(BuildProjectJson(result))
         ElseIf result.Success Then
@@ -570,6 +791,7 @@ Public Module CLI
             Console.WriteLine("  ir:      " & result.IrFile)
             If Not String.IsNullOrEmpty(result.InteropFile) Then Console.WriteLine("  interop: " & result.InteropFile)
             If Not String.IsNullOrEmpty(result.HeaderFile) Then Console.WriteLine("  header:  " & result.HeaderFile)
+            If Not String.IsNullOrEmpty(result.AnnotationManifestFile) Then Console.WriteLine("  annotations: " & result.AnnotationManifestFile)
         Else
             For Each d In result.Diagnostics
                 Console.Error.WriteLine(d.ToString())
@@ -609,7 +831,8 @@ Public Module CLI
         sb.Append("""staticLibrary"":").Append(JsonDebug.Quote(If(result.StaticLibraryFile, ""))).Append(",")
         sb.Append("""dll"":").Append(JsonDebug.Quote(If(result.DllFile, ""))).Append(",")
         sb.Append("""interopModule"":").Append(JsonDebug.Quote(If(result.InteropFile, ""))).Append(",")
-        sb.Append("""header"":").Append(JsonDebug.Quote(If(result.HeaderFile, "")))
+        sb.Append("""header"":").Append(JsonDebug.Quote(If(result.HeaderFile, ""))).Append(",")
+        sb.Append("""annotations"":").Append(JsonDebug.Quote(If(result.AnnotationManifestFile, "")))
         sb.Append("}")
         sb.Append(",""exports"":[")
         If result.ExportedFunctions IsNot Nothing Then

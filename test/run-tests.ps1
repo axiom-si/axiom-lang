@@ -400,7 +400,7 @@ Check "slash diags ok true" ($j.ok -eq $true)
 
 $r = Invoke-Axc @("--version")
 Check "version exit 0" ($r.ExitCode -eq 0)
-Check "version text" ($r.StdOut -like "*axc 0.3.0*")
+Check "version text" ($r.StdOut -like "*axc 0.4.0*")
 
 # 12. AXIOM project files (*.axproj): multi-file library build, static lib, DLL, VB interop.
 $mathProjDir = Join-Path $here "ProjectSamples\MathLib"
@@ -1175,8 +1175,142 @@ try {
     if (Test-Path $mlpSimdTemp) { Remove-Item $mlpSimdTemp -Recurse -Force }
 }
 
+
+# 18. BCL document libraries (Xml, Html, Yaml) and their DebugAudit test suite
+$fmtTmp = Join-Path $here "_tmp_formats"
+New-Item -ItemType Directory -Force -Path $fmtTmp | Out-Null
+try {
+    $repoRoot2 = Split-Path -Parent $here
+    $xmlProj = Join-Path $repoRoot2 "bcl\src\Xml\Xml.axproj"
+    $htmlProj = Join-Path $repoRoot2 "bcl\src\Html\Html.axproj"
+    $yamlProj = Join-Path $repoRoot2 "bcl\src\Yaml\Yaml.axproj"
+    $fmtAuditProj = Join-Path $here "Valid\BclFormatsAudit\BclFormatsAudit.axproj"
+
+    foreach ($p in @($xmlProj, $htmlProj, $yamlProj)) {
+        $pn = [System.IO.Path]::GetFileNameWithoutExtension($p)
+        $b = Invoke-Axc @("build", $p, "--diags=json")
+        Check "$pn BCL library builds" ($b.ExitCode -eq 0)
+        if ($b.ExitCode -eq 0) {
+            $bj = $b.StdOut | ConvertFrom-Json
+            Check "$pn build ok" ($bj.ok -eq $true)
+            Check "$pn static library exists" (Test-Path $bj.outputs.staticLibrary)
+            Check "$pn header exists" (Test-Path $bj.outputs.header)
+        }
+    }
+
+    $fmtReport = Join-Path $fmtTmp "formats_audit.json"
+    $fmtAudit = Invoke-Axc @("audit", $fmtAuditProj, "--report", $fmtReport, "--out", (Join-Path $fmtTmp "formats_audit.exe"))
+    Check "BCL formats DebugAudit suite exits 0" ($fmtAudit.ExitCode -eq 0)
+    Check "BCL formats DebugAudit dump shows 0 failures" ($fmtAudit.StdOut -like "*DebugAudit: 0 capture(s), 0 failure(s)*")
+    if (Test-Path $fmtReport) {
+        $fr = [System.IO.File]::ReadAllText($fmtReport) | ConvertFrom-Json
+        Check "BCL formats audit failureCount 0" ($fr.failureCount -eq 0)
+        Check "BCL formats audit records >= 26" (@($fr.records).Count -ge 26)
+        $titles = @($fr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
+        Check "BCL formats audit ran XML tests" (@($titles | Where-Object { $_ -like "*xml:*" }).Count -ge 5)
+        Check "BCL formats audit ran HTML tests" (@($titles | Where-Object { $_ -like "*html:*" }).Count -ge 4)
+        Check "BCL formats audit ran YAML tests" (@($titles | Where-Object { $_ -like "*yaml:*" }).Count -ge 5)
+        Check "BCL formats audit honored @audit_skip" (@($titles | Where-Object { $_ -like "*skipped*" }).Count -eq 0)
+    } else {
+        Check "BCL formats audit report exists" $false
+    }
+
+    $fmtRelease = Invoke-Axc @("audit", $fmtAuditProj, "--release", "--out", (Join-Path $fmtTmp "formats_audit_release.exe"))
+    Check "BCL formats DebugAudit suite passes in --release" ($fmtRelease.ExitCode -eq 0)
+} finally {
+    if (Test-Path $fmtTmp) { Remove-Item $fmtTmp -Recurse -Force }
+}
+
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
 if ($script:failures -gt 0) {
     exit 1
 }
 exit 0
+
+# 17. Custom annotations ( [@name ...] ), JSON BCL and DebugAudit
+$repoRoot = Split-Path -Parent $here
+$annTmp = Join-Path $here "_tmp_annotations"
+New-Item -ItemType Directory -Force -Path $annTmp | Out-Null
+try {
+    $annotationFixture = Join-Path $here "Valid\debug_audit_selfcheck.axm"
+    $annotationInvalid = Join-Path $here "Invalid\annotation_misplaced.axm"
+    $jsonProj = Join-Path $repoRoot "bcl\src\Json\Json.axproj"
+    $auditProj = Join-Path $repoRoot "bcl\src\DebugAudit\DebugAudit.axproj"
+    $jsonSrc = Join-Path $repoRoot "bcl\src\Json\json.axm"
+    $jsonFixture = Join-Path $here "Valid\json_roundtrip.axm"
+
+    $annList = Invoke-Axc @("--annotations", $annotationFixture)
+    Check "annotations manifest succeeds" ($annList.ExitCode -eq 0)
+    if ($annList.ExitCode -eq 0) {
+        $annJson = $annList.StdOut | ConvertFrom-Json
+        Check "annotations manifest count" ($annJson.count -ge 4)
+        Check "annotations manifest contains @test" (@($annJson.annotations | Where-Object { $_.name -eq "test" }).Count -ge 1)
+        Check "annotations manifest contains @audit_setup" (@($annJson.annotations | Where-Object { $_.name -eq "audit_setup" }).Count -ge 1)
+    }
+    $annFmt = Invoke-Axc @("--fmt", $annotationFixture)
+    Check "canonical fmt preserves annotations" ($annFmt.ExitCode -eq 0 -and $annFmt.StdOut -like '*[@test "check passes in DEBUG build"]*')
+    $annBad = Invoke-Axc @("--diags=json", $annotationInvalid)
+    Check "misplaced annotation reports P0109" ($annBad.ExitCode -ne 0 -and $annBad.StdOut -like '*P0109*')
+    foreach ($code in @("L0010", "P0109", "P0110")) {
+        $explain = Invoke-Axc @("explain", $code)
+        Check "explain $code" ($explain.ExitCode -eq 0)
+    }
+
+    $jsonBuild = Invoke-Axc @("build", $jsonProj, "--diags=json")
+    Check "JSON BCL static library builds" ($jsonBuild.ExitCode -eq 0)
+    if ($jsonBuild.ExitCode -eq 0) {
+        $jb = $jsonBuild.StdOut | ConvertFrom-Json
+        Check "JSON BCL build ok" ($jb.ok -eq $true)
+        Check "JSON BCL emits annotation manifest" ((Test-Path $jb.outputs.annotations))
+    }
+    $jsonCombined = Join-Path $annTmp "json_combined.axm"
+    $jsonCombinedText = [System.IO.File]::ReadAllText($jsonSrc) + "`n" +
+                        [System.IO.File]::ReadAllText($jsonFixture) + "`n" +
+                        "(defn main -> Int (if (json_roundtrip_selfcheck) 0 1))`n"
+    [System.IO.File]::WriteAllText($jsonCombined, $jsonCombinedText, (New-Object System.Text.UTF8Encoding($false)))
+    $jsonRun = Invoke-Axc @("run", $jsonCombined, "--out", (Join-Path $annTmp "json_combined.exe"))
+    Check "JSON BCL roundtrip selfcheck passes" ($jsonRun.ExitCode -eq 0)
+
+    $auditBuild = Invoke-Axc @("build", $auditProj, "--diags=json")
+    Check "DebugAudit BCL static library builds" ($auditBuild.ExitCode -eq 0)
+
+    $auditReport = Join-Path $annTmp "audit_report.json"
+    $auditRun = Invoke-Axc @("audit", $annotationFixture, "--report", $auditReport, "--out", (Join-Path $annTmp "selfcheck.audit.exe"))
+    Check "axc audit selfcheck exits 0" ($auditRun.ExitCode -eq 0)
+    Check "axc audit prints dump" ($auditRun.StdOut -like '*DebugAudit: 1 capture(s), 0 failure(s)*')
+    if (Test-Path $auditReport) {
+        $ar = [System.IO.File]::ReadAllText($auditReport) | ConvertFrom-Json
+        Check "axc audit report failureCount 0" ($ar.failureCount -eq 0)
+        Check "axc audit report has records" (@($ar.records).Count -ge 4)
+        Check "axc audit report captures expression text" ($ar.captures.PSObject.Properties.Name -contains "(str value)")
+    } else {
+        Check "axc audit report file exists" $false
+    }
+
+    $failFixture = Join-Path $annTmp "failing_audit.axm"
+    [System.IO.File]::WriteAllText($failFixture, "[@test `"intentional failure`"]`n(defn failing_test -> Bool (debug_audit_test (= 1 2)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $failReport = Join-Path $annTmp "failing_report.json"
+    $failRun = Invoke-Axc @("audit", $failFixture, "--report", $failReport, "--out", (Join-Path $annTmp "failing.audit.exe"))
+    Check "axc audit failing test exits 1" ($failRun.ExitCode -eq 1)
+    if (Test-Path $failReport) {
+        $fr = [System.IO.File]::ReadAllText($failReport) | ConvertFrom-Json
+        Check "axc audit failing report failureCount >= 1" ($fr.failureCount -ge 1)
+        $assertion = @($fr.records | Where-Object { $_.kind -eq "Assertion" })[0]
+        Check "axc audit assertion injects expression" ($assertion.expression -eq "(= 1 2)")
+        Check "axc audit assertion injects member" ($assertion.member -eq "failing_test")
+        Check "axc audit assertion injects line" ($assertion.line -ge 2)
+    } else {
+        Check "axc audit failing report file exists" $false
+    }
+
+    $condFixture = Join-Path $annTmp "conditional_check.axm"
+    [System.IO.File]::WriteAllText($condFixture,
+        "[@conditional `"DEBUG`"]`n(defn guarded (flag Bool) ([@caller_arg `"flag`"] expr Str) ([@caller_file] sourceFile Str) ([@caller_line] line Int) ([@caller_member] member Str) -> Unit (if (= flag true) () (panic expr)))`n(defn main -> Int (guarded false) 0)`n",
+        (New-Object System.Text.UTF8Encoding($false)))
+    $condRelease = Invoke-Axc @("run", $condFixture, "--out", (Join-Path $annTmp "cond_release.exe"))
+    Check "conditional call elided in Release" ($condRelease.ExitCode -eq 0)
+    $condDebug = Invoke-Axc @("run", $condFixture, "--define", "DEBUG", "--out", (Join-Path $annTmp "cond_debug.exe"))
+    Check "conditional call active with --define DEBUG" ($condDebug.ExitCode -ne 0)
+} finally {
+    if (Test-Path $annTmp) { Remove-Item $annTmp -Recurse -Force }
+}

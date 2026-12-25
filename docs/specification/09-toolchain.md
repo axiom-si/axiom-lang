@@ -271,3 +271,45 @@ The `axiom-bcl` repository submodule (`bcl/`) hosts AXIOM-language BCL projects 
   dotnet build demo/VbMlpTensorDemo/VbMlpTensorDemo.vbproj
   demo/VbMlpTensorDemo/bin/Debug/net10.0/VbMlpTensorDemo.exe
   ```
+
+### 9.15 AXIOM BCL — Json and DebugAudit
+`bcl/src/Json/Json.axproj` (`Axiom.BCL.Json`, `outputType: "staticLibrary"`) provides RFC 8259 JSON
+parsing, DOM queries, compact/pretty serialization and document builders in pure AXIOM. A document is
+a flat node table `(Vec (Tuple Str Str Str Int))` of `(kind text key parent)` with root index 0.
+API: `json_parse`, `json_stringify`, `json_pretty`, `json_node_count`, `json_kind`, `json_text`,
+`json_key`, `json_parent`, `json_child_count`, `json_child_at`, `json_get`, `json_value_str/int/f64/bool`,
+`json_quote`, `json_string`, `json_int`, `json_f64`, `json_bool`, `json_null`, `json_array`,
+`json_object`, `json_object_from_pairs`.
+
+`bcl/src/DebugAudit/DebugAudit.axproj` (`Axiom.BCL.DebugAudit`, `references: ["../Json/Json.axproj"]`)
+mirrors scibASIC `DebugAudit.vb`: variable captures, conditional checks, assertions, timing scopes,
+marks, bounded event buffer, `Dump` and JSON reports. Its API is annotated with the five compiler-active
+annotations `[@conditional "DEBUG"]`, `[@caller_arg]`, `[@caller_file]`, `[@caller_line]`,
+`[@caller_member]` (see Section 2.5 for lexical rules and `bcl/skill/debug-audit.md` for usage).
+`axc audit` discovers `[@test]` / `[@audit_setup]` / `[@audit_teardown]` / `[@audit_skip]` annotations
+at compile time, synthesizes a runner, defines `DEBUG` by default, compiles the user sources together
+with `json.axm` and `debug_audit.axm`, and executes the audit suite:
+```bash
+axc build bcl/src/Json/Json.axproj
+axc build bcl/src/DebugAudit/DebugAudit.axproj
+axc --annotations test/Valid/debug_audit_selfcheck.axm
+axc audit test/Valid/debug_audit_selfcheck.axm --report report.json
+```
+
+### 9.16 AXIOM BCL — XML, HTML and YAML document libraries
+`bcl/src/Xml/Xml.axproj` (`Axiom.BCL.Xml`), `bcl/src/Html/Html.axproj` (`Axiom.BCL.Html`) and
+`bcl/src/Yaml/Yaml.axproj` (`Axiom.BCL.Yaml`, referencing `../Json/Json.axproj`) provide pure-AXIOM
+document parsing, DOM queries, serialization and document builders; all three are static libraries
+(`outputType: "staticLibrary"`).
+
+- **XML** (`xml_parse`, `xml_serialize`, `xml_pretty`, `xml_escape`, `xml_escape_attr`, `xml_element`, `xml_document`, `xml_node_count`, `xml_kind`, `xml_name`, `xml_text`, `xml_attrs`, `xml_parent`, `xml_child_count`, `xml_child_at`, `xml_attr`, `xml_find`, `xml_inner_text`): flat node table `(Vec (Tuple Str Str Str Str Int))` = `(kind name text attrs parent)`, root 0 is a document node; supports elements, self-closing tags, quoted attributes, comments, CDATA, numeric/predefined entities and skips processing instructions.
+- **HTML** (`html_parse`, `html_serialize`, `html_pretty`, `html_escape`, `html_escape_attr`, `html_element`, `html_document`, `html_node_count`, `html_kind`, `html_tag`, `html_text`, `html_attrs`, `html_parent`, `html_child_count`, `html_child_at`, `html_attr`, `html_find`, `html_inner_text`): tolerant HTML5 parsing with lowercase tag/attribute names, DOCTYPE, comments, void elements (`br`, `img`, `input`, ...), boolean/unquoted attributes, entities and unbalanced closing tags.
+- **YAML** (`yaml_parse`, `yaml_stringify`, `yaml_pretty`, `yaml_node_count`, `yaml_kind`, `yaml_text`, `yaml_key`, `yaml_parent`, `yaml_child_count`, `yaml_child_at`, `yaml_get`, `yaml_value_str/int/f64/bool`, `yaml_quote`, `yaml_string`, `yaml_int`, `yaml_f64`, `yaml_bool`, `yaml_null`, `yaml_array`, `yaml_object`, `yaml_object_from_pairs`): same flat node table as Json, root 0 is the root value; supports indentation-based mappings/sequences, compact `- key: value` items, quoted/plain scalars with null/bool/number typing, `#` comment lines and JSON-subset flow collections `[...]` / `{...}`.
+- **Build and DebugAudit tests**:
+  ```bash
+  axc build bcl/src/Xml/Xml.axproj
+  axc build bcl/src/Html/Html.axproj
+  axc build bcl/src/Yaml/Yaml.axproj
+  axc audit test/Valid/BclFormatsAudit/BclFormatsAudit.axproj --report report.json
+  ```
+  `axc audit` on a `.axproj` recursively includes the `.axm` sources of its `references` (deduplicated with the Json/DebugAudit BCL sources), so a single test project can exercise several referenced BCL static libraries with `[@test]` functions and produce a DebugAudit JSON report.

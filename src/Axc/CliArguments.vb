@@ -13,6 +13,8 @@ Public NotInheritable Class CliArgumentSet
     Public ReadOnly Property Files As New List(Of String)()
     Public ReadOnly Property Flags As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
     Public ReadOnly Property Options As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+    ''' <summary>Compilation symbols defined via --define &lt;SYMBOL&gt; (used by [@conditional]).</summary>
+    Public ReadOnly Property Defines As New List(Of String)()
 
     Public Function FirstFile() As String
         For Each item In Files
@@ -95,6 +97,21 @@ Public Module CliArgumentParser
                     Case "--code", "/code", "--explain-code"
                         If i + 1 < tokens.Length Then
                             result.Options("code") = tokens(i + 1)
+                            i += 1
+                        End If
+                    Case "--define", "/define", "-D", "--define-symbol"
+                        If i + 1 < tokens.Length Then
+                            result.Defines.Add(tokens(i + 1))
+                            i += 1
+                        End If
+                    Case "--report", "/report"
+                        If i + 1 < tokens.Length Then
+                            result.Options("report") = tokens(i + 1)
+                            i += 1
+                        End If
+                    Case "--emit-runner", "/emit-runner"
+                        If i + 1 < tokens.Length Then
+                            result.Options("emitrunner") = tokens(i + 1)
                             i += 1
                         End If
                     Case Else

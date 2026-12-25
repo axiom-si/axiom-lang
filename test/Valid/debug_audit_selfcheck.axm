@@ -1,0 +1,33 @@
+; AXIOM DebugAudit self-check fixture (run with: axc audit test/Valid/debug_audit_selfcheck.axm [--report out.json]).
+; Demonstrates [@test], [@audit_setup], [@audit_teardown], [@audit_skip] and the 5 compiler-active annotations.
+
+[@audit_setup]
+(defn audit_selfcheck_setup -> Unit
+  (debug_audit_mark "suite" "debug_audit_selfcheck"))
+
+[@audit_teardown]
+(defn audit_selfcheck_teardown -> Unit
+  (debug_audit_mark "suite" "done"))
+
+[@test "check passes in DEBUG build"]
+(defn audit_test_check_pass -> Bool
+  (debug_audit_check (> 2 1))
+  true)
+
+[@test "are_equal succeeds on matching strings"]
+(defn audit_test_equal_pass -> Bool
+  (debug_audit_are_equal "abc" "abc"))
+
+[@test "capture stores expression text and watch records scope"]
+(defn audit_test_capture_watch -> Bool
+  (let ((value 42))
+    (debug_audit_capture (str value))
+    (debug_audit_watch_begin "capture_phase")
+    (debug_audit_mark "step" "done")
+    (debug_audit_watch_end))
+  (= (at (debug_audit_captures) "(str value)") "\"42\""))
+
+[@test "skipped failing test"]
+[@audit_skip "demonstration of @audit_skip"]
+(defn audit_test_skipped -> Bool
+  false)

@@ -186,6 +186,11 @@ Public Module JsonDebug
             Catch ex As Exception
                 value = Nothing
             End Try
+            Dim annotations = TryCast(value, List(Of AnnotationNode))
+            If annotations IsNot Nothing AndAlso annotations.Count = 0 Then
+                sb.Append("[]")
+                Continue For
+            End If
             AppendValue(value, sb)
         Next
 

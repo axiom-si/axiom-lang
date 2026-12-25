@@ -1,16 +1,17 @@
 ## 3. Syntax (EBNF)
 ```ebnf
 program ::= form*
-form ::= def | expr
+form ::= annotation* def | expr
+annotation ::= "[" "@" ident literal* "]"                ; just before a symbol; content values may also be nested lists
 def ::= "(" "defn" ident param* "->" type expr+ ")"     ; parameters must be annotated; zero params allowed
       | "(" "def" ident type expr ")"
       | "(" "data" Uident "(" ident* ")" ctor* ")"       ; type variable list is mandatory
       | "(" "use" modid ( "[" ident* "]" | "*" ) ")"     ; canonical import form
       | "(" "module" modid form* ")"                     ; module declaration (formerly `mod`)
-param ::= "(" ident type ")"                             ; defn: annotation required
+param ::= "(" annotation* ident type ")"                 ; defn: annotation required
 fparam ::= ident | "(" ident type ")"                    ; fn: annotation optional
 ctor ::= Uident | "(" Uident field* ")"
-field ::= type | "(" ident type ")"                      ; named fields generate a .name accessor
+field ::= annotation* (type | "(" annotation* ident type ")") ; named fields generate a .name accessor
 type ::= Uident                                          ; Int / user types
       | "(" ")"                                          ; Unit
       | "(" "->" type* type ")"                          ; function type, last one is return type; (-> R) is zero-arg
@@ -38,7 +39,7 @@ expr ::= literal | ident | qualid
       | "[" expr* "]"                                    ; Vec literal
       | "{" expr* "}"                                    ; Map literal (keys and values alternate)
       | "#{" expr* "}"                                   ; Set literal
-binding ::= "(" ident expr ")" | "(" ident type expr ")"
+binding ::= "(" annotation* ident expr ")" | "(" annotation* ident type expr ")"
 clause ::= "(" pattern expr+ ")"
 pattern ::= "_" | ident | literal
          | Uident                                        ; nullary constructor pattern (e.g. None, Nil)
@@ -53,3 +54,4 @@ place ::= "(" "at" expr+ ")"                             ; the only assignable p
 - The `pattern` of `for`/`for_collect` must be irrefutable (a variable, `_`, tuple pattern of irrefutable patterns, or `as` pattern of an irrefutable pattern); constructor and literal patterns are compile errors.
 - `match` clauses must cover all values of the scrutinee type (Section 5.5); `guard` clauses do not contribute to coverage.
 - `recur` may only appear in a tail position of its directly enclosing `loop` (Section 5.1).
+- Annotations (`[@name ...]`) may only prefix symbol declarations; an annotation with no target or an annotation in expression position is `P0109`. The five compiler-active annotations and their `--define` semantics are specified in Section 2.5.

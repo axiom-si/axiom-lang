@@ -429,3 +429,4 @@ FodyWeavers.xsd
 #*.lscache
 *.exe
 *.lib
+/.build-tmp

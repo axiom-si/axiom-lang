@@ -68,17 +68,39 @@ Namespace Syntax
                 programSpan = New SourceSpan(forms(0).Span.Start, forms(forms.Count - 1).Span.EndPosition)
             End If
 
-            Dim program As New ProgramNode(forms, programSpan)
+            Dim program As New ProgramNode(forms, programSpan) With {
+                .SourceText = If(source, String.Empty)
+            }
             Return New ParseResult(program, bag.Items, tokens)
         End Function
 
         Private Function ParseProgramForms() As List(Of AstNode)
             Dim forms As New List(Of AstNode)()
-            For Each item In _data
-                forms.Add(ParseTopForm(item))
-            Next
+            ParseAnnotatedForms(_data, forms)
             Return forms
         End Function
+
+        ''' <summary>Parses a sequence of forms, attaching leading [@name ...] annotations to the next symbol.</summary>
+        Private Sub ParseAnnotatedForms(items As List(Of SExpr), target As List(Of AstNode))
+            Dim pending As New List(Of AnnotationNode)()
+            For Each item In items
+                If IsAnnotationForm(item) Then
+                    pending.Add(ParseAnnotation(DirectCast(item, SVector)))
+                    Continue For
+                End If
+                Dim node = ParseTopForm(item)
+                If pending.Count > 0 Then
+                    node.AttachAnnotations(pending)
+                    pending.Clear()
+                End If
+                target.Add(node)
+            Next
+            If pending.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pending(0).Span,
+                       "annotation has no target symbol",
+                       "place [@name ...] immediately before a defn, def, data, module or use form")
+            End If
+        End Sub
 
         ' -----------------------------------------------------------------
         ' Top-level definitions
@@ -120,12 +142,28 @@ Namespace Syntax
             End If
 
             Dim parameters As New List(Of ParameterNode)()
+            Dim pendingParams As New List(Of AnnotationNode)()
             Dim i As Integer = 2
             While i < items.Count AndAlso Not IsKeywordNode(items(i), "->")
-                Dim p = ParseDefnParameter(items(i))
-                If p IsNot Nothing Then parameters.Add(p)
+                If IsAnnotationForm(items(i)) Then
+                    pendingParams.Add(ParseAnnotation(DirectCast(items(i), SVector)))
+                Else
+                    Dim p = ParseDefnParameter(items(i))
+                    If p IsNot Nothing Then
+                        If pendingParams.Count > 0 Then
+                            p.AttachAnnotations(pendingParams)
+                            pendingParams.Clear()
+                        End If
+                        parameters.Add(p)
+                    End If
+                End If
                 i += 1
             End While
+            If pendingParams.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pendingParams(0).Span,
+                       "annotation has no parameter target",
+                       "place [@name ...] immediately before a (name Type) parameter")
+            End If
 
             If i >= items.Count OrElse Not IsKeywordNode(items(i), "->") Then
                 Report(DiagnosticCodes.MalformedForm, list.Span, "defn requires '->' after the parameter list", "template: (defn name (p T) -> R body...)")
@@ -157,17 +195,29 @@ Namespace Syntax
 
         Private Function ParseDefnParameter(node As SExpr) As ParameterNode
             Dim list = TryCast(node, SList)
-            If list Is Nothing OrElse list.Items.Count <> 2 Then
+            If list Is Nothing Then
                 Report(DiagnosticCodes.MalformedForm, node.Span, "defn parameter must be written (name Type)", "example: (n Int)")
                 Return Nothing
             End If
-            Dim nameTok = TryValueIdentifier(list.Items(0))
-            If nameTok Is Nothing Then
-                Report(DiagnosticCodes.MalformedForm, list.Items(0).Span, "parameter name must be a lowercase value identifier", "example: (n Int)")
+            Dim pending As New List(Of AnnotationNode)()
+            Dim idx As Integer = 0
+            While idx < list.Items.Count AndAlso IsAnnotationForm(list.Items(idx))
+                pending.Add(ParseAnnotation(DirectCast(list.Items(idx), SVector)))
+                idx += 1
+            End While
+            If list.Items.Count - idx <> 2 Then
+                Report(DiagnosticCodes.MalformedForm, node.Span, "defn parameter must be written (name Type) with optional [@name ...] annotations", "example: (n Int) or ([@caller_line] line Int)")
                 Return Nothing
             End If
-            Dim typeNode = ParseType(list.Items(1))
-            Return New ParameterNode(nameTok.Text, typeNode, list.Span)
+            Dim nameTok = TryValueIdentifier(list.Items(idx))
+            If nameTok Is Nothing Then
+                Report(DiagnosticCodes.MalformedForm, list.Items(idx).Span, "parameter name must be a lowercase value identifier", "example: (n Int)")
+                Return Nothing
+            End If
+            Dim typeNode = ParseType(list.Items(idx + 1))
+            Dim result As New ParameterNode(nameTok.Text, typeNode, list.Span)
+            If pending.Count > 0 Then result.AttachAnnotations(pending)
+            Return result
         End Function
 
         Private Function ParseDef(list As SList) As AstNode
@@ -216,10 +266,26 @@ Namespace Syntax
             Next
 
             Dim constructors As New List(Of ConstructorDeclaration)()
+            Dim pendingCtors As New List(Of AnnotationNode)()
             For i As Integer = 3 To items.Count - 1
+                If IsAnnotationForm(items(i)) Then
+                    pendingCtors.Add(ParseAnnotation(DirectCast(items(i), SVector)))
+                    Continue For
+                End If
                 Dim ctor = ParseConstructorDeclaration(items(i))
-                If ctor IsNot Nothing Then constructors.Add(ctor)
+                If ctor IsNot Nothing Then
+                    If pendingCtors.Count > 0 Then
+                        ctor.AttachAnnotations(pendingCtors)
+                        pendingCtors.Clear()
+                    End If
+                    constructors.Add(ctor)
+                End If
             Next
+            If pendingCtors.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pendingCtors(0).Span,
+                       "annotation has no constructor target",
+                       "place [@name ...] immediately before a data constructor")
+            End If
 
             Return New DataDeclaration(nameAtom.Token.Text, typeParams, constructors, list.Span)
         End Function
@@ -247,9 +313,24 @@ Namespace Syntax
             End If
 
             Dim fields As New List(Of FieldDeclaration)()
+            Dim pendingFields As New List(Of AnnotationNode)()
             For i As Integer = 1 To list.Items.Count - 1
-                fields.Add(ParseFieldDeclaration(list.Items(i)))
+                If IsAnnotationForm(list.Items(i)) Then
+                    pendingFields.Add(ParseAnnotation(DirectCast(list.Items(i), SVector)))
+                    Continue For
+                End If
+                Dim field = ParseFieldDeclaration(list.Items(i))
+                If pendingFields.Count > 0 Then
+                    field.AttachAnnotations(pendingFields)
+                    pendingFields.Clear()
+                End If
+                fields.Add(field)
             Next
+            If pendingFields.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pendingFields(0).Span,
+                       "annotation has no field target",
+                       "place [@name ...] immediately before a data field")
+            End If
             Return New ConstructorDeclaration(headAtom.Token.Text, fields, list.Span)
         End Function
 
@@ -330,9 +411,11 @@ Namespace Syntax
                 Return New ErrorExprNode("invalid module name", list.Span)
             End If
             Dim forms As New List(Of AstNode)()
+            Dim inner As New List(Of SExpr)()
             For i As Integer = 2 To items.Count - 1
-                forms.Add(ParseTopForm(items(i)))
+                inner.Add(items(i))
             Next
+            ParseAnnotatedForms(inner, forms)
             Return New ModuleDeclaration(nameTok.Text, forms, list.Span)
         End Function
 
@@ -345,7 +428,15 @@ Namespace Syntax
             If atom IsNot Nothing Then Return ParseAtomExpr(atom)
 
             Dim vec = TryCast(node, SVector)
-            If vec IsNot Nothing Then Return ParseVectorLiteral(vec)
+            If vec IsNot Nothing Then
+                If IsAnnotationForm(vec) Then
+                    Report(DiagnosticCodes.InvalidAnnotationPlacement, vec.Span,
+                           "annotation is only valid immediately before a symbol declaration",
+                           "place [@name ...] before defn, def, data, use, module, a parameter, a binding or a data field")
+                    Return New ErrorExprNode("misplaced annotation", vec.Span)
+                End If
+                Return ParseVectorLiteral(vec)
+            End If
 
             Dim map = TryCast(node, SMap)
             If map IsNot Nothing Then Return ParseMapLiteral(map)
@@ -507,7 +598,12 @@ Namespace Syntax
 
         Private Function ParseBindingList(bindingList As SList) As List(Of BindingNode)
             Dim result As New List(Of BindingNode)()
+            Dim pending As New List(Of AnnotationNode)()
             For Each item In bindingList.Items
+                If IsAnnotationForm(item) Then
+                    pending.Add(ParseAnnotation(DirectCast(item, SVector)))
+                    Continue For
+                End If
                 Dim b = TryCast(item, SList)
                 If b Is Nothing OrElse (b.Items.Count <> 2 AndAlso b.Items.Count <> 3) Then
                     Report(DiagnosticCodes.MalformedForm, item.Span, "binding must be (name value) or (name Type value)", "example: (x 1) or (x Int 1)")
@@ -518,14 +614,25 @@ Namespace Syntax
                     Report(DiagnosticCodes.MalformedForm, b.Items(0).Span, "binding name must be a lowercase value identifier", "example: (x 1)")
                     Continue For
                 End If
+                Dim binding As BindingNode
                 If b.Items.Count = 2 Then
-                    result.Add(New BindingNode(nameTok.Text, Nothing, ParseExpr(b.Items(1)), b.Span))
+                    binding = New BindingNode(nameTok.Text, Nothing, ParseExpr(b.Items(1)), b.Span)
                 Else
                     Dim typeNode = ParseType(b.Items(1))
                     Dim value = ParseExpr(b.Items(2))
-                    result.Add(New BindingNode(nameTok.Text, typeNode, value, b.Span))
+                    binding = New BindingNode(nameTok.Text, typeNode, value, b.Span)
                 End If
+                If pending.Count > 0 Then
+                    binding.AttachAnnotations(pending)
+                    pending.Clear()
+                End If
+                result.Add(binding)
             Next
+            If pending.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pending(0).Span,
+                       "annotation has no binding target",
+                       "place [@name ...] immediately before a (name value) binding")
+            End If
             Return result
         End Function
 
@@ -569,30 +676,57 @@ Namespace Syntax
 
         Private Function ParseFnParameters(paramList As SList) As List(Of ParameterNode)
             Dim result As New List(Of ParameterNode)()
+            Dim pending As New List(Of AnnotationNode)()
             For Each item In paramList.Items
+                If IsAnnotationForm(item) Then
+                    pending.Add(ParseAnnotation(DirectCast(item, SVector)))
+                    Continue For
+                End If
+                Dim pNode As ParameterNode = Nothing
                 Dim atom = TryCast(item, SAtom)
                 If atom IsNot Nothing Then
                     If atom.Token.Kind = TokenKind.ValueIdentifier Then
-                        result.Add(New ParameterNode(atom.Token.Text, Nothing, atom.Span))
+                        pNode = New ParameterNode(atom.Token.Text, Nothing, atom.Span)
                     Else
                         Report(DiagnosticCodes.MalformedForm, atom.Span, "fn parameter must be a lowercase identifier or (name Type)", "example: (x) or ((x Int))")
                     End If
-                    Continue For
+                Else
+                    Dim p = TryCast(item, SList)
+                    If p Is Nothing Then
+                        Report(DiagnosticCodes.MalformedForm, item.Span, "annotated fn parameter must be written (name Type)", "example: (fn ((x Int)) -> Int x)")
+                    Else
+                        Dim innerPending As New List(Of AnnotationNode)()
+                        Dim idx As Integer = 0
+                        While idx < p.Items.Count AndAlso IsAnnotationForm(p.Items(idx))
+                            innerPending.Add(ParseAnnotation(DirectCast(p.Items(idx), SVector)))
+                            idx += 1
+                        End While
+                        If p.Items.Count - idx <> 2 Then
+                            Report(DiagnosticCodes.MalformedForm, p.Span, "annotated fn parameter must be written (name Type)", "example: (fn ((x Int)) -> Int x)")
+                        Else
+                            Dim nameTok = TryValueIdentifier(p.Items(idx))
+                            If nameTok Is Nothing Then
+                                Report(DiagnosticCodes.MalformedForm, p.Items(idx).Span, "parameter name must be a lowercase value identifier", "example: (x Int)")
+                            Else
+                                pNode = New ParameterNode(nameTok.Text, ParseType(p.Items(idx + 1)), p.Span)
+                                If innerPending.Count > 0 Then pNode.AttachAnnotations(innerPending)
+                            End If
+                        End If
+                    End If
                 End If
-
-                Dim p = TryCast(item, SList)
-                If p Is Nothing OrElse p.Items.Count <> 2 Then
-                    Report(DiagnosticCodes.MalformedForm, item.Span, "annotated fn parameter must be written (name Type)", "example: (fn ((x Int)) -> Int x)")
-                    Continue For
+                If pNode IsNot Nothing Then
+                    If pending.Count > 0 Then
+                        pNode.AttachAnnotations(pending)
+                        pending.Clear()
+                    End If
+                    result.Add(pNode)
                 End If
-
-                Dim nameTok = TryValueIdentifier(p.Items(0))
-                If nameTok Is Nothing Then
-                    Report(DiagnosticCodes.MalformedForm, p.Items(0).Span, "parameter name must be a lowercase value identifier", "example: (x Int)")
-                    Continue For
-                End If
-                result.Add(New ParameterNode(nameTok.Text, ParseType(p.Items(1)), p.Span))
             Next
+            If pending.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pending(0).Span,
+                       "annotation has no parameter target",
+                       "place [@name ...] immediately before a fn parameter")
+            End If
             Return result
         End Function
 
@@ -1031,6 +1165,82 @@ Namespace Syntax
         Private Shared Function IsSymbolicAtom(node As SExpr, text As String) As Boolean
             Dim tok = AtomToken(node)
             Return tok IsNot Nothing AndAlso tok.Kind = TokenKind.SymbolicIdentifier AndAlso String.Equals(tok.Text, text, StringComparison.Ordinal)
+        End Function
+
+        ' -----------------------------------------------------------------
+        ' Annotations: [@name content...]
+        ' -----------------------------------------------------------------
+
+        Private Shared Function IsAnnotationForm(node As SExpr) As Boolean
+            Dim vec = TryCast(node, SVector)
+            If vec Is Nothing OrElse vec.Items.Count = 0 Then Return False
+            Dim head = AtomToken(vec.Items(0))
+            Return head IsNot Nothing AndAlso head.Kind = TokenKind.Annotation
+        End Function
+
+        Private Function ParseAnnotation(vec As SVector) As AnnotationNode
+            Dim head = AtomToken(vec.Items(0))
+            Dim name = head.Text.Substring(1)
+            Dim args As New List(Of Object)()
+            For i As Integer = 1 To vec.Items.Count - 1
+                args.Add(NormalizeAnnotationValue(vec.Items(i)))
+            Next
+            Return New AnnotationNode(name, args, vec.Span)
+        End Function
+
+        Private Shared Function NormalizeAnnotationValue(node As SExpr) As Object
+            Dim atom = TryCast(node, SAtom)
+            If atom IsNot Nothing Then
+                Dim tok = atom.Token
+                Select Case tok.Kind
+                    Case TokenKind.StringLiteral
+                        Return If(tok.StringValue, String.Empty)
+                    Case TokenKind.BoolLiteral
+                        Return String.Equals(tok.Text, "true", StringComparison.Ordinal)
+                    Case TokenKind.Number
+                        If tok.Number IsNot Nothing Then
+                            If tok.Number.HasIntegerValue Then Return tok.Number.IntegerValue
+                            If tok.Number.HasFloatValue Then Return tok.Number.FloatValue
+                        End If
+                        Return tok.Text
+                    Case TokenKind.CharLiteral
+                        Return If(tok.CharValue, String.Empty)
+                    Case Else
+                        Return tok.Text
+                End Select
+            End If
+
+            Dim items As List(Of SExpr) = Nothing
+            Dim vec = TryCast(node, SVector)
+            If vec IsNot Nothing Then
+                items = vec.Items
+            Else
+                Dim list = TryCast(node, SList)
+                If list IsNot Nothing Then
+                    items = list.Items
+                Else
+                    Dim map = TryCast(node, SMap)
+                    If map IsNot Nothing Then items = map.Items
+                End If
+            End If
+            If items IsNot Nothing Then
+                Dim values As New List(Of Object)()
+                For Each item In items
+                    values.Add(NormalizeAnnotationValue(item))
+                Next
+                Return values
+            End If
+
+            Dim setNode = TryCast(node, SSet)
+            If setNode IsNot Nothing Then
+                Dim values As New List(Of Object)()
+                For Each item In setNode.Items
+                    values.Add(NormalizeAnnotationValue(item))
+                Next
+                Return values
+            End If
+
+            Return node.Span.ToString()
         End Function
 
         Private Shared Function IsIrrefutablePattern(pattern As PatternNode) As Boolean
