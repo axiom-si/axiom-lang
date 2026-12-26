@@ -10,6 +10,8 @@
 #include <math.h>
 #include <float.h>
 #include <limits.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #define AXM_EXPORT __declspec(dllexport)
 
@@ -2557,6 +2559,14 @@ AXM_EXPORT int64_t axm_f64_to_i64(double x) {
 /* File I/O helpers (UTF-8 path / text content)                        */
 /* ------------------------------------------------------------------ */
 
+AXM_EXPORT const char* axm_resource_text(const char* data, int64_t len) {
+    if (!data || len < 0) axm_trap("resource_text: invalid embedded resource");
+    char* buf = (char*)axm_alloc(len + 1);
+    if (len > 0) memcpy(buf, data, (size_t)len);
+    buf[len] = 0;
+    return buf;
+}
+
 AXM_EXPORT const char* axm_read_file(const char* path) {
     if (!path) axm_trap("read_file: null path");
     FILE* f = fopen(path, "rb");
@@ -2589,4 +2599,493 @@ AXM_EXPORT int64_t axm_file_exists(const char* path) {
     if (!f) return 0;
     fclose(f);
     return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Optional CUDA bridge: dynamic driver + NVRTC, no CUDA link imports  */
+/* ------------------------------------------------------------------ */
+
+typedef int CUresult;
+typedef int CUdevice;
+typedef void* CUcontext;
+typedef void* CUmodule;
+typedef void* CUfunction;
+typedef unsigned long long CUdeviceptr;
+typedef int nvrtcResult;
+typedef void* nvrtcProgram;
+
+#define CUDA_SUCCESS 0
+#define NVRTC_SUCCESS 0
+#define CUDA_DTYPE_F64 0
+#define CUDA_DTYPE_F32 1
+#define CUDA_MAX_SEGMENTS 64
+
+typedef CUresult (*PFN_cuInit)(unsigned int);
+typedef CUresult (*PFN_cuDeviceGetCount)(int*);
+typedef CUresult (*PFN_cuDeviceGet)(CUdevice*, int);
+typedef CUresult (*PFN_cuDeviceGetName)(char*, int, CUdevice);
+typedef CUresult (*PFN_cuDeviceGetAttribute)(int*, int, CUdevice);
+typedef CUresult (*PFN_cuDevicePrimaryCtxRetain)(CUcontext*, CUdevice);
+typedef CUresult (*PFN_cuCtxSetCurrent)(CUcontext);
+typedef CUresult (*PFN_cuModuleLoadData)(CUmodule*, const void*);
+typedef CUresult (*PFN_cuModuleGetFunction)(CUfunction*, CUmodule, const char*);
+typedef CUresult (*PFN_cuMemAlloc)(CUdeviceptr*, size_t);
+typedef CUresult (*PFN_cuMemFree)(CUdeviceptr);
+typedef CUresult (*PFN_cuMemcpyHtoD)(CUdeviceptr, const void*, size_t);
+typedef CUresult (*PFN_cuMemcpyDtoH)(void*, CUdeviceptr, size_t);
+typedef CUresult (*PFN_cuLaunchKernel)(CUfunction, unsigned int, unsigned int, unsigned int,
+    unsigned int, unsigned int, unsigned int, unsigned int, void*, void**, void**);
+typedef CUresult (*PFN_cuCtxSynchronize)(void);
+typedef CUresult (*PFN_cuGetErrorString)(CUresult, const char**);
+
+typedef nvrtcResult (*PFN_nvrtcCreateProgram)(nvrtcProgram*, const char*, const char*, int, const char* const*, const char* const*);
+typedef nvrtcResult (*PFN_nvrtcCompileProgram)(nvrtcProgram, int, const char* const*);
+typedef nvrtcResult (*PFN_nvrtcGetPTXSize)(nvrtcProgram, size_t*);
+typedef nvrtcResult (*PFN_nvrtcGetPTX)(nvrtcProgram, char*);
+typedef nvrtcResult (*PFN_nvrtcGetProgramLogSize)(nvrtcProgram, size_t*);
+typedef nvrtcResult (*PFN_nvrtcGetProgramLog)(nvrtcProgram, char*);
+typedef nvrtcResult (*PFN_nvrtcGetErrorString)(nvrtcResult, const char**);
+typedef nvrtcResult (*PFN_nvrtcDestroyProgram)(nvrtcProgram*);
+
+typedef struct {
+    HMODULE driver;
+    HMODULE nvrtc;
+    PFN_cuInit cuInit;
+    PFN_cuDeviceGetCount cuDeviceGetCount;
+    PFN_cuDeviceGet cuDeviceGet;
+    PFN_cuDeviceGetName cuDeviceGetName;
+    PFN_cuDeviceGetAttribute cuDeviceGetAttribute;
+    PFN_cuDevicePrimaryCtxRetain cuDevicePrimaryCtxRetain;
+    PFN_cuCtxSetCurrent cuCtxSetCurrent;
+    PFN_cuModuleLoadData cuModuleLoadData;
+    PFN_cuModuleGetFunction cuModuleGetFunction;
+    PFN_cuMemAlloc cuMemAlloc;
+    PFN_cuMemFree cuMemFree;
+    PFN_cuMemcpyHtoD cuMemcpyHtoD;
+    PFN_cuMemcpyDtoH cuMemcpyDtoH;
+    PFN_cuLaunchKernel cuLaunchKernel;
+    PFN_cuCtxSynchronize cuCtxSynchronize;
+    PFN_cuGetErrorString cuGetErrorString;
+    PFN_nvrtcCreateProgram nvrtcCreateProgram;
+    PFN_nvrtcCompileProgram nvrtcCompileProgram;
+    PFN_nvrtcGetPTXSize nvrtcGetPTXSize;
+    PFN_nvrtcGetPTX nvrtcGetPTX;
+    PFN_nvrtcGetProgramLogSize nvrtcGetProgramLogSize;
+    PFN_nvrtcGetProgramLog nvrtcGetProgramLog;
+    PFN_nvrtcGetErrorString nvrtcGetErrorString;
+    PFN_nvrtcDestroyProgram nvrtcDestroyProgram;
+    CUdevice device;
+    CUcontext context;
+    int major;
+    int minor;
+    char device_name[256];
+} AxCudaApi;
+
+typedef struct {
+    uint64_t hash;
+    int major;
+    int minor;
+    CUmodule module;
+} AxCudaModule;
+
+#define AXM_CUDA_MAX_MODULES 128
+static AxCudaApi g_cuda;
+static int g_cuda_state = 0; /* 0 uninitialized, 1 ready, -1 unavailable */
+static char g_cuda_status[4096];
+static char g_cuda_error[8192];
+static AxCudaModule g_cuda_modules[AXM_CUDA_MAX_MODULES];
+static int g_cuda_module_count = 0;
+
+static void cuda_clear_error(void) { g_cuda_error[0] = 0; }
+static void cuda_set_error(const char* message) {
+    if (!message) message = "unknown CUDA error";
+    snprintf(g_cuda_error, sizeof(g_cuda_error), "%s", message);
+}
+static void cuda_set_ok(const char* message) {
+    if (!message) message = "unknown CUDA error";
+    if (g_cuda_error[0]) {
+        char previous[8192];
+        snprintf(previous, sizeof(previous), "%s", g_cuda_error);
+        snprintf(g_cuda_error, sizeof(g_cuda_error), "%s (%s)", message, previous);
+    } else {
+        snprintf(g_cuda_error, sizeof(g_cuda_error), "%s", message);
+    }
+}
+static void cuda_driver_error(CUresult code, const char* where) {
+    const char* text = NULL;
+    if (g_cuda.cuGetErrorString) g_cuda.cuGetErrorString(code, &text);
+    char buf[512];
+    if (text && text[0]) snprintf(buf, sizeof(buf), "%s failed (CUDA error %d: %s)", where, code, text);
+    else snprintf(buf, sizeof(buf), "%s failed (CUDA error %d)", where, code);
+    cuda_set_error(buf);
+}
+static void cuda_nvrtc_error(nvrtcResult code, const char* where) {
+    const char* text = NULL;
+    if (g_cuda.nvrtcGetErrorString) g_cuda.nvrtcGetErrorString(code, &text);
+    char buf[512];
+    if (text && text[0]) snprintf(buf, sizeof(buf), "%s failed (NVRTC error %d: %s)", where, code, text);
+    else snprintf(buf, sizeof(buf), "%s failed (NVRTC error %d)", where, code);
+    cuda_set_error(buf);
+}
+
+static int cuda_env_disabled(void) {
+    char value[32];
+    DWORD n = GetEnvironmentVariableA("AXIOM_CUDA_DISABLE", value, (DWORD)sizeof(value));
+    return n > 0 && value[0] && value[0] != '0';
+}
+
+static int cuda_try_nvrtc_dir(const char* dir, char* found, size_t foundSize) {
+    if (!dir || !dir[0]) return 0;
+    char pattern[1024];
+    snprintf(pattern, sizeof(pattern), "%s\\nvrtc64*.dll", dir);
+    WIN32_FIND_DATAA data;
+    HANDLE h = FindFirstFileA(pattern, &data);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    int ok = 0;
+    do {
+        if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            snprintf(found, foundSize, "%s\\%s", dir, data.cFileName);
+            ok = 1;
+            break;
+        }
+    } while (FindNextFileA(h, &data));
+    FindClose(h);
+    return ok;
+}
+
+static int cuda_find_nvrtc(char* found, size_t foundSize) {
+    char dir[1024];
+    DWORD n = GetEnvironmentVariableA("AXIOM_CUDA_LIBDIR", dir, (DWORD)sizeof(dir));
+    if (n > 0 && n < sizeof(dir) && cuda_try_nvrtc_dir(dir, found, foundSize)) return 1;
+    n = GetEnvironmentVariableA("CUDA_PATH", dir, (DWORD)sizeof(dir));
+    if (n > 0 && n < sizeof(dir)) {
+        char sub[1100];
+        snprintf(sub, sizeof(sub), "%s\\bin\\x64", dir);
+        if (cuda_try_nvrtc_dir(sub, found, foundSize)) return 1;
+        snprintf(sub, sizeof(sub), "%s\\bin", dir);
+        if (cuda_try_nvrtc_dir(sub, found, foundSize)) return 1;
+    }
+    n = GetEnvironmentVariableA("ProgramFiles", dir, (DWORD)sizeof(dir));
+    if (n > 0 && n < sizeof(dir)) {
+        char root[1100];
+        snprintf(root, sizeof(root), "%s\\NVIDIA GPU Computing Toolkit\\CUDA", dir);
+        char pattern[1200];
+        snprintf(pattern, sizeof(pattern), "%s\\v*", root);
+        WIN32_FIND_DATAA data;
+        HANDLE h = FindFirstFileA(pattern, &data);
+        if (h != INVALID_HANDLE_VALUE) {
+            do {
+                if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                    char sub[1400];
+                    snprintf(sub, sizeof(sub), "%s\\%s\\bin\\x64", root, data.cFileName);
+                    if (cuda_try_nvrtc_dir(sub, found, foundSize)) { FindClose(h); return 1; }
+                    snprintf(sub, sizeof(sub), "%s\\%s\\bin", root, data.cFileName);
+                    if (cuda_try_nvrtc_dir(sub, found, foundSize)) { FindClose(h); return 1; }
+                }
+            } while (FindNextFileA(h, &data));
+            FindClose(h);
+        }
+    }
+    return 0;
+}
+
+#define CUDA_LOAD(api, module, field, name) \
+    do { *(FARPROC*)&(api).field = GetProcAddress((module), (name)); \
+         if (!(api).field) { snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: missing CUDA symbol %s", (name)); goto unavailable; } } while (0)
+
+static int cuda_ensure(void) {
+    if (g_cuda_state == 1) return 1;
+    if (g_cuda_state < 0) return 0;
+    cuda_clear_error();
+    if (cuda_env_disabled()) {
+        snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: disabled by AXIOM_CUDA_DISABLE");
+        goto unavailable;
+    }
+    memset(&g_cuda, 0, sizeof(g_cuda));
+    g_cuda.driver = LoadLibraryA("nvcuda.dll");
+    if (!g_cuda.driver) {
+        snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: nvcuda.dll was not found");
+        goto unavailable;
+    }
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuInit, "cuInit");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuDeviceGetCount, "cuDeviceGetCount");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuDeviceGet, "cuDeviceGet");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuDeviceGetName, "cuDeviceGetName");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuDeviceGetAttribute, "cuDeviceGetAttribute");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuDevicePrimaryCtxRetain, "cuDevicePrimaryCtxRetain");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuCtxSetCurrent, "cuCtxSetCurrent");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuModuleLoadData, "cuModuleLoadData");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuModuleGetFunction, "cuModuleGetFunction");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuMemAlloc, "cuMemAlloc_v2");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuMemFree, "cuMemFree_v2");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuMemcpyHtoD, "cuMemcpyHtoD_v2");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuMemcpyDtoH, "cuMemcpyDtoH_v2");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuLaunchKernel, "cuLaunchKernel");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuCtxSynchronize, "cuCtxSynchronize");
+    CUDA_LOAD(g_cuda, g_cuda.driver, cuGetErrorString, "cuGetErrorString");
+
+    char nvrtcPath[1024];
+    if (!cuda_find_nvrtc(nvrtcPath, sizeof(nvrtcPath))) {
+        snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: NVRTC DLL (nvrtc64*.dll) was not found; set AXIOM_CUDA_LIBDIR");
+        goto unavailable;
+    }
+    g_cuda.nvrtc = LoadLibraryExA(nvrtcPath, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+    if (!g_cuda.nvrtc) {
+        snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: unable to load %s", nvrtcPath);
+        goto unavailable;
+    }
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcCreateProgram, "nvrtcCreateProgram");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcCompileProgram, "nvrtcCompileProgram");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetPTXSize, "nvrtcGetPTXSize");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetPTX, "nvrtcGetPTX");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetProgramLogSize, "nvrtcGetProgramLogSize");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetProgramLog, "nvrtcGetProgramLog");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcGetErrorString, "nvrtcGetErrorString");
+    CUDA_LOAD(g_cuda, g_cuda.nvrtc, nvrtcDestroyProgram, "nvrtcDestroyProgram");
+
+    CUresult rc = g_cuda.cuInit(0);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuInit"); goto unavailable; }
+    int count = 0;
+    rc = g_cuda.cuDeviceGetCount(&count);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuDeviceGetCount"); goto unavailable; }
+    if (count < 1) { snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: no CUDA devices"); goto unavailable; }
+    int wanted = 0;
+    char devText[32];
+    DWORD dn = GetEnvironmentVariableA("AXIOM_CUDA_DEVICE", devText, (DWORD)sizeof(devText));
+    if (dn > 0) {
+        int parsed = atoi(devText);
+        if (parsed < 0 || parsed >= count) {
+            snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: AXIOM_CUDA_DEVICE=%s is outside 0..%d", devText, count - 1);
+            goto unavailable;
+        }
+        wanted = parsed;
+    }
+    rc = g_cuda.cuDeviceGet(&g_cuda.device, wanted);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuDeviceGet"); goto unavailable; }
+    rc = g_cuda.cuDeviceGetName(g_cuda.device_name, (int)sizeof(g_cuda.device_name), g_cuda.device);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuDeviceGetName"); goto unavailable; }
+    rc = g_cuda.cuDeviceGetAttribute(&g_cuda.major, 75, g_cuda.device);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuDeviceGetAttribute(major)"); goto unavailable; }
+    rc = g_cuda.cuDeviceGetAttribute(&g_cuda.minor, 76, g_cuda.device);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuDeviceGetAttribute(minor)"); goto unavailable; }
+    rc = g_cuda.cuDevicePrimaryCtxRetain(&g_cuda.context, g_cuda.device);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuDevicePrimaryCtxRetain"); goto unavailable; }
+    rc = g_cuda.cuCtxSetCurrent(g_cuda.context);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuCtxSetCurrent"); goto unavailable; }
+    snprintf(g_cuda_status, sizeof(g_cuda_status), "ok: %s (compute %d.%d)", g_cuda.device_name, g_cuda.major, g_cuda.minor);
+    g_cuda_state = 1;
+    return 1;
+
+unavailable:
+    g_cuda_state = -1;
+    if (!g_cuda_status[0]) snprintf(g_cuda_status, sizeof(g_cuda_status), "unavailable: CUDA initialization failed");
+    cuda_set_error(g_cuda_status);
+    return 0;
+}
+#undef CUDA_LOAD
+
+AXM_EXPORT const char* axm_cuda_probe(void) {
+    cuda_ensure();
+    return g_cuda_status;
+}
+
+AXM_EXPORT const char* axm_cuda_error(void) {
+    return g_cuda_error;
+}
+
+static uint64_t cuda_hash_source(const char* name, const char* source) {
+    uint64_t h = 1469598103934665603ULL;
+    const unsigned char* p;
+    if (name) for (p = (const unsigned char*)name; *p; ++p) { h ^= *p; h *= 1099511628211ULL; }
+    h ^= 0xff; h *= 1099511628211ULL;
+    if (source) for (p = (const unsigned char*)source; *p; ++p) { h ^= *p; h *= 1099511628211ULL; }
+    return h ? h : 1;
+}
+
+AXM_EXPORT int64_t axm_cuda_compile(const char* name, const char* source) {
+    cuda_clear_error();
+    if (!cuda_ensure()) return 0;
+    if (!source) { cuda_set_error("CUDA compile: embedded source is null"); return 0; }
+    uint64_t hash = cuda_hash_source(name, source);
+    for (int i = 0; i < g_cuda_module_count; ++i) {
+        if (g_cuda_modules[i].hash == hash && g_cuda_modules[i].major == g_cuda.major && g_cuda_modules[i].minor == g_cuda.minor) {
+            return (int64_t)(i + 1);
+        }
+    }
+    if (g_cuda_module_count >= AXM_CUDA_MAX_MODULES) {
+        cuda_set_error("CUDA compile: module cache is full");
+        return 0;
+    }
+    nvrtcProgram program = NULL;
+    nvrtcResult nrc = g_cuda.nvrtcCreateProgram(&program, source, name && name[0] ? name : "axiom_kernel.cu", 0, NULL, NULL);
+    if (nrc != NVRTC_SUCCESS) { cuda_nvrtc_error(nrc, "nvrtcCreateProgram"); return 0; }
+    char archOption[64];
+    snprintf(archOption, sizeof(archOption), "--gpu-architecture=compute_%d%d", g_cuda.major, g_cuda.minor);
+    const char* options[2];
+    options[0] = archOption;
+    options[1] = "--fmad=false";
+    nrc = g_cuda.nvrtcCompileProgram(program, 2, options);
+    if (nrc != NVRTC_SUCCESS) {
+        size_t logSize = 0;
+        cuda_nvrtc_error(nrc, "nvrtcCompileProgram");
+        if (g_cuda.nvrtcGetProgramLogSize(program, &logSize) == NVRTC_SUCCESS && logSize > 1) {
+            char* log = (char*)malloc(logSize + 1);
+            if (log) {
+                if (g_cuda.nvrtcGetProgramLog(program, log) == NVRTC_SUCCESS) {
+                    log[logSize] = 0;
+                    char message[8192];
+                    snprintf(message, sizeof(message), "CUDA compile failed for %s: %s", name && name[0] ? name : "axiom_kernel.cu", log);
+                    cuda_set_error(message);
+                }
+                free(log);
+            }
+        }
+        g_cuda.nvrtcDestroyProgram(&program);
+        return 0;
+    }
+    size_t ptxSize = 0;
+    nrc = g_cuda.nvrtcGetPTXSize(program, &ptxSize);
+    if (nrc != NVRTC_SUCCESS || ptxSize == 0) { cuda_nvrtc_error(nrc, "nvrtcGetPTXSize"); g_cuda.nvrtcDestroyProgram(&program); return 0; }
+    char* ptx = (char*)malloc(ptxSize + 1);
+    if (!ptx) { cuda_set_error("CUDA compile: out of memory for PTX"); g_cuda.nvrtcDestroyProgram(&program); return 0; }
+    nrc = g_cuda.nvrtcGetPTX(program, ptx);
+    g_cuda.nvrtcDestroyProgram(&program);
+    if (nrc != NVRTC_SUCCESS) { cuda_nvrtc_error(nrc, "nvrtcGetPTX"); free(ptx); return 0; }
+    ptx[ptxSize] = 0;
+    CUmodule module = NULL;
+    CUresult rc = g_cuda.cuModuleLoadData(&module, ptx);
+    free(ptx);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuModuleLoadData"); return 0; }
+    int index = g_cuda_module_count++;
+    g_cuda_modules[index].hash = hash;
+    g_cuda_modules[index].major = g_cuda.major;
+    g_cuda_modules[index].minor = g_cuda.minor;
+    g_cuda_modules[index].module = module;
+    return (int64_t)(index + 1);
+}
+
+static int cuda_pack_host(const int64_t* words, int64_t count, int dtype, void* dst) {
+    if (count <= 0) return 1;
+    if (dtype == CUDA_DTYPE_F64) {
+        memcpy(dst, words, (size_t)count * 8);
+        return 1;
+    }
+    if (dtype == CUDA_DTYPE_F32) {
+        float* out = (float*)dst;
+        for (int64_t i = 0; i < count; ++i) {
+            uint32_t bits = (uint32_t)((uint64_t)words[i]);
+            float value;
+            memcpy(&value, &bits, 4);
+            out[i] = value;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static int cuda_unpack_host(const void* src, int64_t count, int dtype, int64_t* words) {
+    if (count <= 0) return 1;
+    if (dtype == CUDA_DTYPE_F64) {
+        memcpy(words, src, (size_t)count * 8);
+        return 1;
+    }
+    if (dtype == CUDA_DTYPE_F32) {
+        const float* in = (const float*)src;
+        for (int64_t i = 0; i < count; ++i) {
+            uint32_t bits;
+            memcpy(&bits, &in[i], 4);
+            words[i] = (int64_t)(uint64_t)bits;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+AXM_EXPORT int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
+    int64_t gx, int64_t gy, int64_t gz, int64_t bx, int64_t by, int64_t bz, int64_t sharedBytes,
+    int64_t dtype, const AxVec* inputs, const AxVec* inputLengths, AxVec* output, const AxVec* outputLengths,
+    const AxVec* intArgs, const AxVec* floatArgs) {
+    cuda_clear_error();
+    if (!cuda_ensure()) return 1;
+    if (moduleId < 1 || moduleId > g_cuda_module_count) { cuda_set_error("CUDA launch: invalid module handle"); return 1; }
+    if (!kernelName || !kernelName[0]) { cuda_set_error("CUDA launch: empty kernel name"); return 1; }
+    if (!inputs || !inputLengths || !output || !outputLengths || !intArgs || !floatArgs) { cuda_set_error("CUDA launch: missing vector argument"); return 1; }
+    if (dtype != CUDA_DTYPE_F64 && dtype != CUDA_DTYPE_F32) { cuda_set_error("CUDA launch: unsupported element type"); return 1; }
+    if (gx < 1 || gy < 1 || gz < 1 || bx < 1 || by < 1 || bz < 1 || sharedBytes < 0) { cuda_set_error("CUDA launch: invalid launch dimensions"); return 1; }
+    int64_t ni = inputLengths->len;
+    int64_t no = outputLengths->len;
+    if (ni < 0 || no < 0 || ni > CUDA_MAX_SEGMENTS || no > CUDA_MAX_SEGMENTS) { cuda_set_error("CUDA launch: too many buffer segments"); return 1; }
+    if (intArgs->len > 32 || floatArgs->len > 32) { cuda_set_error("CUDA launch: too many scalar arguments"); return 1; }
+    int64_t totalIn = 0, totalOut = 0;
+    for (int64_t i = 0; i < ni; ++i) { int64_t n = inputLengths->data[i]; if (n <= 0 || totalIn > INT64_MAX - n) { cuda_set_error("CUDA launch: invalid input length"); return 1; } totalIn += n; }
+    for (int64_t i = 0; i < no; ++i) { int64_t n = outputLengths->data[i]; if (n <= 0 || totalOut > INT64_MAX - n) { cuda_set_error("CUDA launch: invalid output length"); return 1; } totalOut += n; }
+    if (totalIn != inputs->len) { cuda_set_error("CUDA launch: input lengths do not match flattened data"); return 1; }
+    if (totalOut > output->len) { cuda_set_error("CUDA launch: output vector is too small"); return 1; }
+    if (gx > INT_MAX || gy > 65535 || gz > 65535 || bx > 1024 || by > 1024 || bz > 64) { cuda_set_error("CUDA launch: launch dimensions exceed CUDA limits"); return 1; }
+
+    CUfunction fn = NULL;
+    CUresult rc = g_cuda.cuModuleGetFunction(&fn, g_cuda_modules[moduleId - 1].module, kernelName);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuModuleGetFunction"); return 1; }
+
+    CUdeviceptr* dIn = ni ? (CUdeviceptr*)calloc((size_t)ni, sizeof(CUdeviceptr)) : NULL;
+    CUdeviceptr* dOut = no ? (CUdeviceptr*)calloc((size_t)no, sizeof(CUdeviceptr)) : NULL;
+    void** hIn = ni ? (void**)calloc((size_t)ni, sizeof(void*)) : NULL;
+    void** hOut = no ? (void**)calloc((size_t)no, sizeof(void*)) : NULL;
+    int64_t* iArgs = intArgs->len ? (int64_t*)calloc((size_t)intArgs->len, sizeof(int64_t)) : NULL;
+    double* fArgs = floatArgs->len ? (double*)calloc((size_t)floatArgs->len, sizeof(double)) : NULL;
+    void** params = (void**)calloc((size_t)(ni + no + intArgs->len + floatArgs->len + 1), sizeof(void*));
+    int64_t failure = 0;
+    int64_t inBase = 0, outBase = 0;
+
+    if ((ni && (!dIn || !hIn)) || (no && (!dOut || !hOut)) || (intArgs->len && !iArgs) || (floatArgs->len && !fArgs) || !params) {
+        cuda_set_error("CUDA launch: out of host memory"); failure = 1; goto cleanup;
+    }
+    for (int64_t i = 0; i < ni; ++i) {
+        int64_t n = inputLengths->data[i];
+        size_t bytes = (size_t)n * (dtype == CUDA_DTYPE_F64 ? 8u : 4u);
+        hIn[i] = malloc(bytes);
+        if (!hIn[i] || !cuda_pack_host(inputs->data + inBase, n, dtype, hIn[i])) { cuda_set_error("CUDA launch: unable to pack input"); failure = 1; goto cleanup; }
+        rc = g_cuda.cuMemAlloc(&dIn[i], bytes);
+        if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuMemAlloc"); failure = 1; goto cleanup; }
+        rc = g_cuda.cuMemcpyHtoD(dIn[i], hIn[i], bytes);
+        if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuMemcpyHtoD"); failure = 1; goto cleanup; }
+        inBase += n;
+    }
+    for (int64_t i = 0; i < no; ++i) {
+        int64_t n = outputLengths->data[i];
+        size_t bytes = (size_t)n * (dtype == CUDA_DTYPE_F64 ? 8u : 4u);
+        hOut[i] = malloc(bytes);
+        if (!hOut[i]) { cuda_set_error("CUDA launch: out of host memory"); failure = 1; goto cleanup; }
+        rc = g_cuda.cuMemAlloc(&dOut[i], bytes);
+        if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuMemAlloc"); failure = 1; goto cleanup; }
+    }
+    for (int64_t i = 0; i < intArgs->len; ++i) iArgs[i] = intArgs->data[i];
+    if (!cuda_pack_host(floatArgs->data, floatArgs->len, CUDA_DTYPE_F64, fArgs)) { cuda_set_error("CUDA launch: unable to pack scalar arguments"); failure = 1; goto cleanup; }
+
+    int64_t p = 0;
+    for (int64_t i = 0; i < ni; ++i) params[p++] = &dIn[i];
+    for (int64_t i = 0; i < no; ++i) params[p++] = &dOut[i];
+    for (int64_t i = 0; i < intArgs->len; ++i) params[p++] = &iArgs[i];
+    for (int64_t i = 0; i < floatArgs->len; ++i) params[p++] = &fArgs[i];
+    rc = g_cuda.cuLaunchKernel(fn, (unsigned int)gx, (unsigned int)gy, (unsigned int)gz,
+        (unsigned int)bx, (unsigned int)by, (unsigned int)bz, (unsigned int)sharedBytes, NULL, params, NULL);
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuLaunchKernel"); failure = 1; goto cleanup; }
+    rc = g_cuda.cuCtxSynchronize();
+    if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuCtxSynchronize"); failure = 1; goto cleanup; }
+    for (int64_t i = 0; i < no; ++i) {
+        int64_t n = outputLengths->data[i];
+        size_t bytes = (size_t)n * (dtype == CUDA_DTYPE_F64 ? 8u : 4u);
+        rc = g_cuda.cuMemcpyDtoH(hOut[i], dOut[i], bytes);
+        if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuMemcpyDtoH"); failure = 1; goto cleanup; }
+        if (!cuda_unpack_host(hOut[i], n, dtype, output->data + outBase)) { cuda_set_error("CUDA launch: unable to unpack output"); failure = 1; goto cleanup; }
+        outBase += n;
+    }
+
+cleanup:
+    if (dIn) for (int64_t i = 0; i < ni; ++i) if (dIn[i]) g_cuda.cuMemFree(dIn[i]);
+    if (dOut) for (int64_t i = 0; i < no; ++i) if (dOut[i]) g_cuda.cuMemFree(dOut[i]);
+    if (hIn) for (int64_t i = 0; i < ni; ++i) free(hIn[i]);
+    if (hOut) for (int64_t i = 0; i < no; ++i) free(hOut[i]);
+    free(dIn); free(dOut); free(hIn); free(hOut); free(iArgs); free(fArgs); free(params);
+    return failure;
 }
