@@ -469,6 +469,71 @@ Namespace CodeGen
                 Case "bytes", "read_bytes"
                     Fail(expr.Span, DiagnosticCodes.IRUnsupported, "Bytes values are not supported by the LLVM backend yet", "use Str / read_all (UTF-8 text) instead")
                     result = AxType.BottomType
+                Case "read_binary"
+                    RequireStdArgCount(name, expr, 1, 1)
+                    InferExprExpected(expr.Arguments(0), AxType.StrType, scope, "read_binary path")
+                    result = AxType.VecOf(AxType.IntegerType(IRType.I64))
+                Case "write_binary"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    InferExprExpected(expr.Arguments(0), AxType.StrType, scope, "write_binary path")
+                    Dim wb = InferExpr(expr.Arguments(1), scope)
+                    If Not wb.IsVec Then Fail(expr.Arguments(1).Span, DiagnosticCodes.IRTypeMismatch, "write_binary requires a (Vec Int) byte buffer", Nothing)
+                    result = AxType.UnitType
+                Case "bytes_slice_str"
+                    RequireStdArgCount(name, expr, 3, 3)
+                    Dim sb0 = InferExpr(expr.Arguments(0), scope)
+                    If Not sb0.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, "bytes_slice_str requires a (Vec Int) byte buffer", Nothing)
+                    RequireIntArg(expr, 1, scope, "bytes_slice_str offset")
+                    RequireIntArg(expr, 2, scope, "bytes_slice_str length")
+                    result = AxType.StrType
+                Case "str_to_bytes"
+                    RequireStdArgCount(name, expr, 1, 1)
+                    InferExprExpected(expr.Arguments(0), AxType.StrType, scope, "str_to_bytes argument")
+                    result = AxType.VecOf(AxType.IntegerType(IRType.I64))
+                Case "bytes_push_u8!", "bytes_push_u16!", "bytes_push_u32!", "bytes_push_i32!", "bytes_push_i64!"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim pb = InferExpr(expr.Arguments(0), scope)
+                    If Not pb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a (Vec Int) byte buffer", Nothing)
+                    RequireIntArg(expr, 1, scope, name & " value")
+                    result = AxType.UnitType
+                Case "bytes_push_f32!", "bytes_push_f64!"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim pb = InferExpr(expr.Arguments(0), scope)
+                    If Not pb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a (Vec Int) byte buffer", Nothing)
+                    Dim pv = InferExpr(expr.Arguments(1), scope)
+                    If Not pv.IsNumeric Then Fail(expr.Arguments(1).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a numeric value", Nothing)
+                    result = AxType.UnitType
+                Case "bytes_push_bytes!"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim pb = InferExpr(expr.Arguments(0), scope)
+                    If Not pb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, "bytes_push_bytes! requires a (Vec Int) byte buffer", Nothing)
+                    Dim ps = InferExpr(expr.Arguments(1), scope)
+                    If Not ps.IsVec Then Fail(expr.Arguments(1).Span, DiagnosticCodes.IRTypeMismatch, "bytes_push_bytes! requires a (Vec Int) source buffer", Nothing)
+                    result = AxType.UnitType
+                Case "bytes_push_str!"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim pb = InferExpr(expr.Arguments(0), scope)
+                    If Not pb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, "bytes_push_str! requires a (Vec Int) byte buffer", Nothing)
+                    InferExprExpected(expr.Arguments(1), AxType.StrType, scope, "bytes_push_str! value")
+                    result = AxType.UnitType
+                Case "bytes_get_u8", "bytes_get_i8", "bytes_get_u16", "bytes_get_i16", "bytes_get_u32", "bytes_get_i32", "bytes_get_i64"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim gb = InferExpr(expr.Arguments(0), scope)
+                    If Not gb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a (Vec Int) byte buffer", Nothing)
+                    RequireIntArg(expr, 1, scope, name & " offset")
+                    result = AxType.IntegerType(IRType.I64)
+                Case "bytes_get_f32"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim gb = InferExpr(expr.Arguments(0), scope)
+                    If Not gb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a (Vec Int) byte buffer", Nothing)
+                    RequireIntArg(expr, 1, scope, name & " offset")
+                    result = AxType.FloatType(IRType.Float)
+                Case "bytes_get_f64"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim gb = InferExpr(expr.Arguments(0), scope)
+                    If Not gb.IsVec Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a (Vec Int) byte buffer", Nothing)
+                    RequireIntArg(expr, 1, scope, name & " offset")
+                    result = AxType.FloatType(IRType.Double)
                 Case "rng"
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim seed = InferExpr(expr.Arguments(0), scope)
@@ -574,6 +639,54 @@ Namespace CodeGen
                     args = EvalArgs(ctx, callExpr)
                     Dim r = CallRuntime(ctx, "axm_file_exists", IRType.I64, args(0))
                     value = EmitCompare(ctx, IRCompareOp.NE, r, IRConstant.Int(0, 64), IRType.I64)
+                Case "read_binary"
+                    args = EvalArgs(ctx, callExpr)
+                    value = CallRuntime(ctx, "axm_read_binary", IRType.Ptr, args(0))
+                Case "write_binary"
+                    args = EvalArgs(ctx, callExpr)
+                    CallRuntimeVoid(ctx, "axm_write_binary", args(0), args(1))
+                    value = Nothing
+                Case "bytes_slice_str"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim offW = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    Dim lenW = EmitToWord(ctx, args(2), TypeOfExpr(callExpr.Arguments(2)))
+                    value = CallRuntime(ctx, "axm_bytes_to_str_range", IRType.Ptr, args(0), offW, lenW)
+                Case "str_to_bytes"
+                    args = EvalArgs(ctx, callExpr)
+                    value = CallRuntime(ctx, "axm_str_to_bytes", IRType.Ptr, args(0))
+                Case "bytes_push_u8!", "bytes_push_u16!", "bytes_push_u32!", "bytes_push_i32!", "bytes_push_i64!"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim valW = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    Dim pushFn = "axm_bytes_push_" & name.Substring("bytes_push_".Length).TrimEnd("!"c)
+                    CallRuntimeVoid(ctx, pushFn, args(0), valW)
+                    value = Nothing
+                Case "bytes_push_f32!", "bytes_push_f64!"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim fval = ToDoubleValue(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    Dim pushFn = "axm_bytes_push_" & name.Substring("bytes_push_".Length).TrimEnd("!"c)
+                    CallRuntimeVoid(ctx, pushFn, args(0), fval)
+                    value = Nothing
+                Case "bytes_push_bytes!"
+                    args = EvalArgs(ctx, callExpr)
+                    CallRuntimeVoid(ctx, "axm_bytes_push_bytes", args(0), args(1))
+                    value = Nothing
+                Case "bytes_push_str!"
+                    args = EvalArgs(ctx, callExpr)
+                    CallRuntimeVoid(ctx, "axm_bytes_push_str", args(0), args(1))
+                    value = Nothing
+                Case "bytes_get_u8", "bytes_get_i8", "bytes_get_u16", "bytes_get_i16", "bytes_get_u32", "bytes_get_i32", "bytes_get_i64"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim offW = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    value = CallRuntime(ctx, "axm_bytes_get_" & name.Substring("bytes_get_".Length), IRType.I64, args(0), offW)
+                Case "bytes_get_f32"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim offW = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    Dim rf = CallRuntime(ctx, "axm_bytes_get_f32", IRType.Double, args(0), offW)
+                    value = FromDoubleValue(ctx, rf, AxType.FloatType(IRType.Float))
+                Case "bytes_get_f64"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim offW = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    value = CallRuntime(ctx, "axm_bytes_get_f64", IRType.Double, args(0), offW)
                 Case "rng"
                     args = EvalArgs(ctx, callExpr)
                     value = CallRuntime(ctx, "axm_rng_new", IRType.Ptr, args(0))

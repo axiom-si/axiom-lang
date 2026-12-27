@@ -2603,6 +2603,209 @@ AXM_EXPORT int64_t axm_file_exists(const char* path) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Binary buffers: (Vec Int) byte buffers + big-endian scalar codecs   */
+/* ------------------------------------------------------------------ */
+
+static void bytes_need(AxVec* v, int64_t off, int64_t count) {
+    if (!v || off < 0 || count < 0 || off > v->len || count > v->len - off) {
+        axm_trap("bytes: access out of bounds");
+    }
+}
+
+AXM_EXPORT void* axm_read_binary(const char* path) {
+    if (!path) axm_trap("read_binary: null path");
+    FILE* f = fopen(path, "rb");
+    if (!f) axm_trap("read_binary: unable to open file");
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); axm_trap("read_binary: unable to seek file"); }
+    long sz = ftell(f);
+    if (sz < 0) { fclose(f); axm_trap("read_binary: unable to determine file size"); }
+    rewind(f);
+    AxVec* v = (AxVec*)axm_vec_new((int64_t)sz);
+    if (sz > 0) {
+        unsigned char* tmp = (unsigned char*)malloc((size_t)sz);
+        if (!tmp) { fclose(f); axm_trap("read_binary: out of memory"); }
+        size_t got = fread(tmp, 1, (size_t)sz, f);
+        fclose(f);
+        for (size_t i = 0; i < got; ++i) axm_vec_push(v, (int64_t)tmp[i]);
+        free(tmp);
+    } else {
+        fclose(f);
+    }
+    return v;
+}
+
+AXM_EXPORT void axm_write_binary(const char* path, void* vec) {
+    if (!path) axm_trap("write_binary: null path");
+    AxVec* v = (AxVec*)vec;
+    FILE* f = fopen(path, "wb");
+    if (!f) axm_trap("write_binary: unable to open file for writing");
+    if (v && v->len > 0) {
+        size_t n = (size_t)v->len;
+        unsigned char* tmp = (unsigned char*)malloc(n);
+        if (!tmp) { fclose(f); axm_trap("write_binary: out of memory"); }
+        for (int64_t i = 0; i < v->len; ++i) tmp[i] = (unsigned char)(v->data[i] & 0xFF);
+        if (fwrite(tmp, 1, n, f) != n) { free(tmp); fclose(f); axm_trap("write_binary: write failed"); }
+        free(tmp);
+    }
+    if (fclose(f) != 0) axm_trap("write_binary: close failed");
+}
+
+AXM_EXPORT const char* axm_bytes_to_str_range(void* vec, int64_t off, int64_t len) {
+    AxVec* v = (AxVec*)vec;
+    if (!v || off < 0 || len < 0 || off > v->len || len > v->len - off) {
+        axm_trap("bytes_slice_str: access out of bounds");
+    }
+    char* buf = (char*)axm_alloc(len + 1);
+    for (int64_t i = 0; i < len; ++i) buf[i] = (char)(v->data[off + i] & 0xFF);
+    buf[len] = 0;
+    return buf;
+}
+
+AXM_EXPORT void* axm_str_to_bytes(const char* s) {
+    AxVec* v = (AxVec*)axm_vec_new(0);
+    if (s) {
+        size_t n = strlen(s);
+        for (size_t i = 0; i < n; ++i) axm_vec_push(v, (int64_t)(unsigned char)s[i]);
+    }
+    return v;
+}
+
+AXM_EXPORT void axm_bytes_push_u8(void* vec, int64_t v) {
+    if (!vec) axm_trap("bytes_push: null buffer");
+    axm_vec_push(vec, (int64_t)(uint8_t)(v & 0xFF));
+}
+
+AXM_EXPORT void axm_bytes_push_u16(void* vec, int64_t v) {
+    if (!vec) axm_trap("bytes_push: null buffer");
+    uint16_t u = (uint16_t)(v & 0xFFFF);
+    axm_vec_push(vec, (int64_t)((u >> 8) & 0xFF));
+    axm_vec_push(vec, (int64_t)(u & 0xFF));
+}
+
+AXM_EXPORT void axm_bytes_push_u32(void* vec, int64_t v) {
+    if (!vec) axm_trap("bytes_push: null buffer");
+    uint32_t u = (uint32_t)(v & 0xFFFFFFFFLL);
+    axm_vec_push(vec, (int64_t)((u >> 24) & 0xFF));
+    axm_vec_push(vec, (int64_t)((u >> 16) & 0xFF));
+    axm_vec_push(vec, (int64_t)((u >> 8) & 0xFF));
+    axm_vec_push(vec, (int64_t)(u & 0xFF));
+}
+
+AXM_EXPORT void axm_bytes_push_i32(void* vec, int64_t v) {
+    axm_bytes_push_u32(vec, (int64_t)(int32_t)(v & 0xFFFFFFFFLL));
+}
+
+AXM_EXPORT void axm_bytes_push_i64(void* vec, int64_t v) {
+    if (!vec) axm_trap("bytes_push: null buffer");
+    uint64_t u = (uint64_t)v;
+    for (int shift = 56; shift >= 0; shift -= 8) {
+        axm_vec_push(vec, (int64_t)((u >> shift) & 0xFF));
+    }
+}
+
+AXM_EXPORT void axm_bytes_push_f32(void* vec, double v) {
+    float f = (float)v;
+    uint32_t u;
+    memcpy(&u, &f, sizeof(u));
+    axm_bytes_push_u32(vec, (int64_t)u);
+}
+
+AXM_EXPORT void axm_bytes_push_f64(void* vec, double v) {
+    uint64_t u;
+    memcpy(&u, &v, sizeof(u));
+    if (!vec) axm_trap("bytes_push: null buffer");
+    for (int shift = 56; shift >= 0; shift -= 8) {
+        axm_vec_push(vec, (int64_t)((u >> shift) & 0xFF));
+    }
+}
+
+AXM_EXPORT void axm_bytes_push_bytes(void* vec, void* src) {
+    if (!vec) axm_trap("bytes_push: null buffer");
+    AxVec* s = (AxVec*)src;
+    if (!s) return;
+    for (int64_t i = 0; i < s->len; ++i) {
+        axm_vec_push(vec, (int64_t)(uint8_t)(s->data[i] & 0xFF));
+    }
+}
+
+AXM_EXPORT void axm_bytes_push_str(void* vec, const char* s) {
+    if (!vec) axm_trap("bytes_push: null buffer");
+    if (!s) return;
+    size_t n = strlen(s);
+    for (size_t i = 0; i < n; ++i) axm_vec_push(vec, (int64_t)(unsigned char)s[i]);
+}
+
+AXM_EXPORT int64_t axm_bytes_get_u8(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 1);
+    return v->data[off] & 0xFF;
+}
+
+AXM_EXPORT int64_t axm_bytes_get_i8(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 1);
+    return (int64_t)(int8_t)(v->data[off] & 0xFF);
+}
+
+AXM_EXPORT int64_t axm_bytes_get_u16(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 2);
+    uint16_t u = (uint16_t)(((uint8_t)v->data[off] << 8) | (uint8_t)v->data[off + 1]);
+    return (int64_t)u;
+}
+
+AXM_EXPORT int64_t axm_bytes_get_i16(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 2);
+    uint16_t u = (uint16_t)(((uint8_t)v->data[off] << 8) | (uint8_t)v->data[off + 1]);
+    return (int64_t)(int16_t)u;
+}
+
+AXM_EXPORT int64_t axm_bytes_get_u32(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 4);
+    uint32_t u = ((uint32_t)(uint8_t)v->data[off] << 24)
+               | ((uint32_t)(uint8_t)v->data[off + 1] << 16)
+               | ((uint32_t)(uint8_t)v->data[off + 2] << 8)
+               | ((uint32_t)(uint8_t)v->data[off + 3]);
+    return (int64_t)u;
+}
+
+AXM_EXPORT int64_t axm_bytes_get_i32(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 4);
+    uint32_t u = ((uint32_t)(uint8_t)v->data[off] << 24)
+               | ((uint32_t)(uint8_t)v->data[off + 1] << 16)
+               | ((uint32_t)(uint8_t)v->data[off + 2] << 8)
+               | ((uint32_t)(uint8_t)v->data[off + 3]);
+    return (int64_t)(int32_t)u;
+}
+
+AXM_EXPORT int64_t axm_bytes_get_i64(void* vec, int64_t off) {
+    AxVec* v = (AxVec*)vec;
+    bytes_need(v, off, 8);
+    uint64_t u = 0;
+    for (int i = 0; i < 8; ++i) {
+        u = (u << 8) | (uint64_t)(uint8_t)v->data[off + i];
+    }
+    return (int64_t)u;
+}
+
+AXM_EXPORT double axm_bytes_get_f32(void* vec, int64_t off) {
+    uint32_t u = (uint32_t)axm_bytes_get_u32(vec, off);
+    float f;
+    memcpy(&f, &u, sizeof(f));
+    return (double)f;
+}
+
+AXM_EXPORT double axm_bytes_get_f64(void* vec, int64_t off) {
+    uint64_t u = (uint64_t)axm_bytes_get_i64(vec, off);
+    double d;
+    memcpy(&d, &u, sizeof(d));
+    return d;
+}
+
+/* ------------------------------------------------------------------ */
 /* Optional CUDA bridge: dynamic driver + NVRTC, no CUDA link imports  */
 /* ------------------------------------------------------------------ */
 
