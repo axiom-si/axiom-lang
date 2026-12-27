@@ -121,6 +121,89 @@ Module Program
         Next
 
         Console.WriteLine()
+        ' 9. Fisher exact test on 2x2 contingency tables.
+        Dim fisherBuf(2) As Double
+        Check("fisher(1,1,1,1) called", StatsDemoInterop.stats_demo_fisher(1L, 1L, 1L, 1L, fisherBuf))
+        CheckRel("fisher(1,1,1,1) p2", fisherBuf(0), 1.0, 1.0E-9)
+        CheckRel("fisher(1,1,1,1) pless", fisherBuf(1), 5.0 / 6.0, 1.0E-9)
+        CheckRel("fisher(1,1,1,1) pgreater", fisherBuf(2), 5.0 / 6.0, 1.0E-9)
+        Check("fisher(3,1,1,3) called", StatsDemoInterop.stats_demo_fisher(3L, 1L, 1L, 3L, fisherBuf))
+        CheckRel("fisher(3,1,1,3) p2", fisherBuf(0), 17.0 / 35.0, 1.0E-9)
+        CheckRel("fisher(3,1,1,3) pless", fisherBuf(1), 69.0 / 70.0, 1.0E-9)
+        CheckRel("fisher(3,1,1,3) pgreater", fisherBuf(2), 17.0 / 70.0, 1.0E-9)
+        Check("fisher(8,2,1,5) called", StatsDemoInterop.stats_demo_fisher(8L, 2L, 1L, 5L, fisherBuf))
+        CheckRel("fisher(8,2,1,5) p2", fisherBuf(0), 0.03496503496503497, 1.0E-9)
+        CheckRel("fisher(8,2,1,5) pless", fisherBuf(1), 0.9991258741258742, 1.0E-9)
+        CheckRel("fisher(8,2,1,5) pgreater", fisherBuf(2), 0.024475524475524476, 1.0E-9)
+        Check("fisher(10,0,0,10) called", StatsDemoInterop.stats_demo_fisher(10L, 0L, 0L, 10L, fisherBuf))
+        CheckRel("fisher(10,0,0,10) p2", fisherBuf(0), 1.082508822446903E-05, 1.0E-9)
+        CheckRel("fisher(10,0,0,10) pless", fisherBuf(1), 1.0, 1.0E-9)
+        CheckRel("fisher(10,0,0,10) pgreater", fisherBuf(2), 5.412544112234515E-06, 1.0E-9)
+
+        ' 10. F distribution p-values (closed-form cases d1=2) and variance-ratio F-test.
+        Dim fBuf(4) As Double
+        Check("f_pvalues(3,2,2) called", StatsDemoInterop.stats_demo_f_pvalues(3.0, 2.0, 2.0, fBuf))
+        CheckRel("f upper(3;2,2)", fBuf(0), 0.25, 1.0E-9)
+        CheckRel("f two-sided(3;2,2)", fBuf(1), 0.5, 1.0E-9)
+        Check("f_pvalues(2,2,4) called", StatsDemoInterop.stats_demo_f_pvalues(2.0, 2.0, 4.0, fBuf))
+        CheckRel("f upper(2;2,4)", fBuf(0), 0.25, 1.0E-9)
+        CheckRel("f two-sided(2;2,4)", fBuf(1), 0.5, 1.0E-9)
+        Check("f_pvalues(1,2,2) called", StatsDemoInterop.stats_demo_f_pvalues(1.0, 2.0, 2.0, fBuf))
+        CheckRel("f upper(1;2,2)", fBuf(0), 0.5, 1.0E-9)
+        CheckRel("f two-sided(1;2,2)", fBuf(1), 1.0, 1.0E-9)
+
+        Dim fa As Double() = {1.0, 2.0, 3.0}
+        Dim fb As Double() = {2.0, 4.0, 6.0}
+        Dim ftBuf(4) As Double
+        Check("f_test(1,2,3 vs 2,4,6) called", StatsDemoInterop.stats_demo_f_test(fa, 3L, fb, 3L, ftBuf))
+        CheckRel("f_test f = 0.25", ftBuf(0), 0.25, 1.0E-9)
+        CheckRel("f_test p_two = 0.4", ftBuf(1), 0.4, 1.0E-9)
+        CheckRel("f_test p_upper = 0.8", ftBuf(2), 0.8, 1.0E-9)
+        CheckClose("f_test df1 = 2", ftBuf(3), 2.0, 0.0)
+        CheckClose("f_test df2 = 2", ftBuf(4), 2.0, 0.0)
+        Check("f_test reversed called", StatsDemoInterop.stats_demo_f_test(fb, 3L, fa, 3L, ftBuf))
+        CheckRel("f_test reversed f = 4", ftBuf(0), 4.0, 1.0E-9)
+        CheckRel("f_test reversed p_two = 0.4", ftBuf(1), 0.4, 1.0E-9)
+        CheckRel("f_test reversed p_upper = 0.2", ftBuf(2), 0.2, 1.0E-9)
+        CheckClose("f_test reversed df1 = 2", ftBuf(3), 2.0, 0.0)
+        CheckClose("f_test reversed df2 = 2", ftBuf(4), 2.0, 0.0)
+
+        ' 11. Chi-square upper-tail p-values (closed-form df=2 and df=4 cases).
+        Dim csBuf(2) As Double
+        Check("chisq_pvalue(2,2) called", StatsDemoInterop.stats_demo_chisq_pvalue(2.0, 2.0, csBuf))
+        CheckRel("chisq p(2;df=2) = exp(-1)", csBuf(0), 0.36787944117144233, 1.0E-9)
+        Check("chisq_pvalue(4,4) called", StatsDemoInterop.stats_demo_chisq_pvalue(4.0, 4.0, csBuf))
+        CheckRel("chisq p(4;df=4) = 3*exp(-2)", csBuf(0), 0.4060058497098381, 1.0E-9)
+        Check("chisq_pvalue(0,3) called", StatsDemoInterop.stats_demo_chisq_pvalue(0.0, 3.0, csBuf))
+        CheckRel("chisq p(0;df=3) = 1", csBuf(0), 1.0, 1.0E-9)
+
+        ' 12. Chi-square goodness-of-fit test.
+        Dim obs1 As Double() = {10.0, 20.0, 30.0}
+        Dim exp1 As Double() = {20.0, 20.0, 20.0}
+        Dim gofBuf(2) As Double
+        Check("chisq_gof called", StatsDemoInterop.stats_demo_chisq_gof(obs1, 3L, exp1, 3L, gofBuf))
+        CheckRel("gof chi2 = 10", gofBuf(0), 10.0, 1.0E-12)
+        CheckRel("gof p = exp(-5)", gofBuf(1), 0.006737946999085467, 1.0E-9)
+        CheckClose("gof df = 2", gofBuf(2), 2.0, 0.0)
+        Dim obs2 As Double() = {18.0, 22.0, 20.0}
+        Check("chisq_gof 2 called", StatsDemoInterop.stats_demo_chisq_gof(obs2, 3L, exp1, 3L, gofBuf))
+        CheckRel("gof2 chi2 = 0.4", gofBuf(0), 0.4, 1.0E-12)
+        CheckRel("gof2 p = exp(-0.2)", gofBuf(1), 0.8187307530779818, 1.0E-9)
+        CheckClose("gof2 df = 2", gofBuf(2), 2.0, 0.0)
+
+        ' 13. Chi-square test of independence on 2x2 and 2x3 contingency tables.
+        Dim tbl2x2 As Double() = {10.0, 20.0, 30.0, 40.0}
+        Dim indBuf(2) As Double
+        Check("chisq_independence 2x2 called", StatsDemoInterop.stats_demo_chisq_independence(tbl2x2, 2L, 2L, indBuf))
+        CheckRel("2x2 chi2 = 50/63", indBuf(0), 50.0 / 63.0, 1.0E-12)
+        CheckRel("2x2 p = erfc(sqrt(25/126))", indBuf(1), 0.3729984836134872, 1.0E-9)
+        CheckClose("2x2 df = 1", indBuf(2), 1.0, 0.0)
+        Dim tbl2x3 As Double() = {10.0, 20.0, 30.0, 20.0, 10.0, 10.0}
+        Check("chisq_independence 2x3 called", StatsDemoInterop.stats_demo_chisq_independence(tbl2x3, 2L, 3L, indBuf))
+        CheckRel("2x3 chi2 = 475/36", indBuf(0), 475.0 / 36.0, 1.0E-12)
+        CheckRel("2x3 p = exp(-475/72)", indBuf(1), 0.0013641520908486157, 1.0E-9)
+        CheckClose("2x3 df = 2", indBuf(2), 2.0, 0.0)
+
         Console.WriteLine("Stats BCL demo checks: " & _checks & ", failures: " & _failures)
         If _failures > 0 Then Environment.Exit(1)
     End Sub

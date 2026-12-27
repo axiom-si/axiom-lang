@@ -87,3 +87,60 @@
       (for (i (range 0 count))
         (set! (at dst i) (at qvals i)))
       count)))
+
+; --- Fisher exact test, F-test and chi-square tests -------------------------
+
+(defn stats_demo_vec (src (Arr F64)) (n Int) -> (Vec F64)
+  (let ((out (Vec F64) (vec)))
+    (for (i (range 0 n))
+      (push! out (at src i)))
+    out))
+
+(defn stats_demo_fisher (a Int) (b Int) (c Int) (d Int) (dst (Arr F64)) -> Bool
+  (let ((res (stats_fisher_exact a b c d)))
+    (set! (at dst 0) (at res 0))
+    (set! (at dst 1) (at res 1))
+    (set! (at dst 2) (at res 2))
+    true))
+
+(defn stats_demo_f_pvalues (f_stat F64) (df1 F64) (df2 F64) (dst (Arr F64)) -> Bool
+  (set! (at dst 0) (stats_f_pvalue_upper f_stat df1 df2))
+  (set! (at dst 1) (stats_f_pvalue_two_sided f_stat df1 df2))
+  true)
+
+(defn stats_demo_f_test (a (Arr F64)) (n_a Int) (b (Arr F64)) (n_b Int) (dst (Arr F64)) -> Bool
+  (let ((va (stats_demo_vec a n_a))
+        (vb (stats_demo_vec b n_b)))
+    (let ((res (stats_f_test va vb)))
+      (set! (at dst 0) (at res 0))
+      (set! (at dst 1) (at res 1))
+      (set! (at dst 2) (at res 2))
+      (set! (at dst 3) (at res 3))
+      (set! (at dst 4) (at res 4))
+      true)))
+
+(defn stats_demo_chisq_pvalue (x F64) (df F64) (dst (Arr F64)) -> Bool
+  (set! (at dst 0) (stats_chisq_pvalue_upper x df))
+  true)
+
+(defn stats_demo_chisq_gof (observed (Arr F64)) (n_obs Int)
+                            (expected (Arr F64)) (n_exp Int) (dst (Arr F64)) -> Bool
+  (let ((res (stats_chisq_gof (stats_demo_vec observed n_obs)
+                              (stats_demo_vec expected n_exp))))
+    (set! (at dst 0) (at res 0))
+    (set! (at dst 1) (at res 1))
+    (set! (at dst 2) (at res 2))
+    true))
+
+(defn stats_demo_chisq_independence (table (Arr F64)) (rows Int) (cols Int) (dst (Arr F64)) -> Bool
+  (let ((tbl (Vec (Vec F64)) (vec)))
+    (for (i (range 0 rows))
+      (let ((row (Vec F64) (vec)))
+        (for (j (range 0 cols))
+          (push! row (at table (+ (* i cols) j))))
+        (push! tbl row)))
+    (let ((res (stats_chisq_independence tbl)))
+      (set! (at dst 0) (at res 0))
+      (set! (at dst 1) (at res 1))
+      (set! (at dst 2) (at res 2))
+      true)))
