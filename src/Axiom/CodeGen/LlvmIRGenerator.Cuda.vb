@@ -39,8 +39,10 @@ Namespace CodeGen
                     Dim outputLengthsType = InferExpr(expr.Arguments(13), scope)
                     Dim intArgsType = InferExpr(expr.Arguments(14), scope)
                     Dim floatArgsType = InferExpr(expr.Arguments(15), scope)
-                    If Not IsCudaFloatVec(inputType) OrElse Not IsCudaFloatVec(outputType) OrElse inputType.ElementType.IRType.Kind <> outputType.ElementType.IRType.Kind Then
-                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "CUDA launch data vectors must have the same F64 or F32 element type", Nothing)
+                    If Not IsCudaDataVec(inputType) OrElse Not IsCudaDataVec(outputType) OrElse
+                       inputType.ElementType.IRType.Kind <> outputType.ElementType.IRType.Kind OrElse
+                       inputType.ElementType.IRType.BitWidth <> outputType.ElementType.IRType.BitWidth Then
+                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "CUDA launch data vectors must have the same F64, F32 or U16 (FP16 bits) element type", Nothing)
                     End If
                     For Each checkedType In {inputLengthsType, outputLengthsType, intArgsType}
                         If Not checkedType.IsVec OrElse checkedType.ElementType.IRType.Kind <> IRTypeKind.Integer OrElse checkedType.ElementType.IRType.BitWidth <> 64 Then
@@ -63,6 +65,12 @@ Namespace CodeGen
             Return kind = IRTypeKind.Float64 OrElse kind = IRTypeKind.Float32
         End Function
 
+        Private Function IsCudaDataVec(t As AxType) As Boolean
+            If IsCudaFloatVec(t) Then Return True
+            If t Is Nothing OrElse Not t.IsVec OrElse t.ElementType Is Nothing Then Return False
+            Return t.ElementType.IRType.Kind = IRTypeKind.Integer AndAlso t.ElementType.IRType.BitWidth = 16
+        End Function
+
         Friend Function TryEmitCudaCall(ctx As FunctionContext, name As String, callExpr As CallExprNode, ByRef value As IRValue, ByRef handled As Boolean) As Boolean
             handled = False
             If Not name.StartsWith("__cuda_", StringComparison.Ordinal) Then Return False
@@ -76,8 +84,9 @@ Namespace CodeGen
                 Case "__cuda_compile"
                     value = CallRuntime(ctx, "axm_cuda_compile", IRType.I64, args(0), args(1))
                 Case "__cuda_launch"
-                    Dim dtypeKind = TypeOfExpr(callExpr.Arguments(10)).ElementType.IRType.Kind
-                    Dim dtypeValue = If(dtypeKind = IRTypeKind.Float32, IRConstant.Int(1, 64), IRConstant.Int(0, 64))
+                    Dim elementType = TypeOfExpr(callExpr.Arguments(10)).ElementType.IRType
+                    Dim dtypeValue = If(elementType.Kind = IRTypeKind.Float32, IRConstant.Int(1, 64),
+                                        If(elementType.Kind = IRTypeKind.Float64, IRConstant.Int(0, 64), IRConstant.Int(2, 64)))
                     value = CallRuntime(ctx, "axm_cuda_launch", IRType.I64,
                                         args(0), args(1), args(2), args(3), args(4), args(5), args(6), args(7), args(8),
                                         dtypeValue, args(10), args(11), args(12), args(13), args(14), args(15))

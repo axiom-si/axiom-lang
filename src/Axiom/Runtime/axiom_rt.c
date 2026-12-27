@@ -2618,6 +2618,7 @@ typedef void* nvrtcProgram;
 #define NVRTC_SUCCESS 0
 #define CUDA_DTYPE_F64 0
 #define CUDA_DTYPE_F32 1
+#define CUDA_DTYPE_F16 2
 #define CUDA_MAX_SEGMENTS 64
 
 typedef CUresult (*PFN_cuInit)(unsigned int);
@@ -2983,6 +2984,11 @@ static int cuda_pack_host(const int64_t* words, int64_t count, int dtype, void* 
         }
         return 1;
     }
+    if (dtype == CUDA_DTYPE_F16) {
+        uint16_t* out = (uint16_t*)dst;
+        for (int64_t i = 0; i < count; ++i) out[i] = (uint16_t)((uint64_t)words[i]);
+        return 1;
+    }
     return 0;
 }
 
@@ -3001,7 +3007,16 @@ static int cuda_unpack_host(const void* src, int64_t count, int dtype, int64_t* 
         }
         return 1;
     }
+    if (dtype == CUDA_DTYPE_F16) {
+        const uint16_t* in = (const uint16_t*)src;
+        for (int64_t i = 0; i < count; ++i) words[i] = (int64_t)(uint64_t)in[i];
+        return 1;
+    }
     return 0;
+}
+
+static size_t cuda_dtype_bytes(int dtype) {
+    return dtype == CUDA_DTYPE_F64 ? 8u : (dtype == CUDA_DTYPE_F32 ? 4u : 2u);
 }
 
 int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
@@ -3013,7 +3028,7 @@ int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
     if (moduleId < 1 || moduleId > g_cuda_module_count) { cuda_set_error("CUDA launch: invalid module handle"); return 1; }
     if (!kernelName || !kernelName[0]) { cuda_set_error("CUDA launch: empty kernel name"); return 1; }
     if (!inputs || !inputLengths || !output || !outputLengths || !intArgs || !floatArgs) { cuda_set_error("CUDA launch: missing vector argument"); return 1; }
-    if (dtype != CUDA_DTYPE_F64 && dtype != CUDA_DTYPE_F32) { cuda_set_error("CUDA launch: unsupported element type"); return 1; }
+    if (dtype != CUDA_DTYPE_F64 && dtype != CUDA_DTYPE_F32 && dtype != CUDA_DTYPE_F16) { cuda_set_error("CUDA launch: unsupported element type"); return 1; }
     if (gx < 1 || gy < 1 || gz < 1 || bx < 1 || by < 1 || bz < 1 || sharedBytes < 0) { cuda_set_error("CUDA launch: invalid launch dimensions"); return 1; }
     int64_t ni = inputLengths->len;
     int64_t no = outputLengths->len;
@@ -3045,7 +3060,7 @@ int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
     }
     for (int64_t i = 0; i < ni; ++i) {
         int64_t n = inputLengths->data[i];
-        size_t bytes = (size_t)n * (dtype == CUDA_DTYPE_F64 ? 8u : 4u);
+        size_t bytes = (size_t)n * cuda_dtype_bytes(dtype);
         hIn[i] = malloc(bytes);
         if (!hIn[i] || !cuda_pack_host(inputs->data + inBase, n, dtype, hIn[i])) { cuda_set_error("CUDA launch: unable to pack input"); failure = 1; goto cleanup; }
         rc = g_cuda.cuMemAlloc(&dIn[i], bytes);
@@ -3056,7 +3071,7 @@ int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
     }
     for (int64_t i = 0; i < no; ++i) {
         int64_t n = outputLengths->data[i];
-        size_t bytes = (size_t)n * (dtype == CUDA_DTYPE_F64 ? 8u : 4u);
+        size_t bytes = (size_t)n * cuda_dtype_bytes(dtype);
         hOut[i] = malloc(bytes);
         if (!hOut[i]) { cuda_set_error("CUDA launch: out of host memory"); failure = 1; goto cleanup; }
         rc = g_cuda.cuMemAlloc(&dOut[i], bytes);
@@ -3077,7 +3092,7 @@ int64_t axm_cuda_launch(int64_t moduleId, const char* kernelName,
     if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuCtxSynchronize"); failure = 1; goto cleanup; }
     for (int64_t i = 0; i < no; ++i) {
         int64_t n = outputLengths->data[i];
-        size_t bytes = (size_t)n * (dtype == CUDA_DTYPE_F64 ? 8u : 4u);
+        size_t bytes = (size_t)n * cuda_dtype_bytes(dtype);
         rc = g_cuda.cuMemcpyDtoH(hOut[i], dOut[i], bytes);
         if (rc != CUDA_SUCCESS) { cuda_driver_error(rc, "cuMemcpyDtoH"); failure = 1; goto cleanup; }
         if (!cuda_unpack_host(hOut[i], n, dtype, output->data + outBase)) { cuda_set_error("CUDA launch: unable to unpack output"); failure = 1; goto cleanup; }
