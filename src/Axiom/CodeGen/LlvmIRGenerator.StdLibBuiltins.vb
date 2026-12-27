@@ -181,6 +181,12 @@ Namespace CodeGen
                     Dim b = InferExprExpected(expr.Arguments(1), a, scope, name & " argument")
                     If Not a.IsInteger Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, name & " requires integer operands", Nothing)
                     result = a
+                Case "bit_and", "bit_or", "bit_xor", "bit_shl", "bit_shr", "bit_ushr"
+                    RequireStdArgCount(name, expr, 2, 2)
+                    Dim ba = InferExpr(expr.Arguments(0), scope)
+                    Dim bb = InferExpr(expr.Arguments(1), scope)
+                    If Not ba.IsInteger OrElse Not bb.IsInteger Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, name & " requires integer operands", Nothing)
+                    result = AxType.IntegerType(IRType.I64)
                 Case "toI8", "toI16", "toI32", "toI64", "toU8", "toU16", "toU32", "toU64"
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim t = InferExpr(expr.Arguments(0), scope)
@@ -301,6 +307,11 @@ Namespace CodeGen
                     Dim t = TypeOfExpr(callExpr.Arguments(0))
                     Dim code = If(name = "wrap+", IRBinaryOp.[Add], If(name = "wrap-", IRBinaryOp.[Sub], IRBinaryOp.[Mul]))
                     value = EmitBinary(ctx, code, args(0), args(1), t.IRType)
+                Case "bit_and", "bit_or", "bit_xor", "bit_shl", "bit_shr", "bit_ushr"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim wa = EmitToWord(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                    Dim wb = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    value = CallRuntime(ctx, "axm_" & name, IRType.I64, wa, wb)
                 Case "toI8", "toI16", "toI32", "toI64", "toU8", "toU16", "toU32", "toU64"
                     args = EvalArgs(ctx, callExpr)
                     Dim t = TypeOfExpr(callExpr.Arguments(0))

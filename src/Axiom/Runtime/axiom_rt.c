@@ -2806,6 +2806,17 @@ AXM_EXPORT double axm_bytes_get_f64(void* vec, int64_t off) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Integer bitwise helpers (image/compression codecs)                  */
+/* ------------------------------------------------------------------ */
+
+AXM_EXPORT int64_t axm_bit_and(int64_t a, int64_t b) { return a & b; }
+AXM_EXPORT int64_t axm_bit_or(int64_t a, int64_t b) { return a | b; }
+AXM_EXPORT int64_t axm_bit_xor(int64_t a, int64_t b) { return a ^ b; }
+AXM_EXPORT int64_t axm_bit_shl(int64_t a, int64_t n) { return (int64_t)((uint64_t)a << ((uint64_t)n & 63U)); }
+AXM_EXPORT int64_t axm_bit_shr(int64_t a, int64_t n) { return a >> (int)((uint64_t)n & 63U); }
+AXM_EXPORT int64_t axm_bit_ushr(int64_t a, int64_t n) { return (int64_t)((uint64_t)a >> ((uint64_t)n & 63U)); }
+
+/* ------------------------------------------------------------------ */
 /* Optional CUDA bridge: dynamic driver + NVRTC, no CUDA link imports  */
 /* ------------------------------------------------------------------ */
 
