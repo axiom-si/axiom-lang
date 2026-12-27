@@ -220,11 +220,11 @@ The `axiom-bcl` repository submodule (`bcl/`) hosts AXIOM-language BCL projects 
   demo/VbStatsDemo/bin/Debug/net10.0/VbStatsDemo.exe
   ```
 
-### 9.12 AXIOM BCL — Tensor (TensorFlow-like FP64/FP32 tensors)
-`bcl/src/Tensor/Tensor.axproj` (`Axiom.BCL.Tensor`, `outputType: "staticLibrary"`) provides an immutable tensor library written entirely in AXIOM (independent of the CSV/DataFrame/Stats layers). Tensors are `(Tuple (Vec Int) (Vec F64))` / `(Tuple (Vec Int) (Vec F32))` as `[shape, flat row-major data]` (rank-0 scalars use an empty shape and one value); every operator copies shape/data and returns a new tensor.
+### 9.12 AXIOM BCL — Tensor (TensorFlow-like FP64/FP32/FP16 tensors)
+`bcl/src/Tensor/Tensor.axproj` (`Axiom.BCL.Tensor`, `outputType: "staticLibrary"`) provides an immutable tensor library written entirely in AXIOM (independent of the CSV/DataFrame/Stats layers). Tensors are `(Tuple (Vec Int) (Vec F64))`, `(Tuple (Vec Int) (Vec F32))` or `(Tuple (Vec Int) (Vec U16))` as `[shape, flat row-major data]` (rank-0 scalars use an empty shape and one value); every operator copies shape/data and returns a new tensor. F16 elements are IEEE binary16 bit patterns stored in `U16`.
 
-- **Creation**: `tensor_f64_new(shape, values)`, `zeros`, `ones`, `full`, `scalar`, `vector`, `eye(n)`, `arange(start, stop, step)`, `from_rows(rows)` (all mirrored as `tensor_f32_*`).
-- **Metadata / cast**: `shape`, `ndim`, `size`, `dtype` (`"F64"`/`"F32"`), `to_vec`, `item`, `tensor_f64_to_f32`, `tensor_f32_to_f64`.
+- **Creation**: `tensor_f64_new(shape, values)`, `zeros`, `ones`, `full`, `scalar`, `vector`, `eye(n)`, `arange(start, stop, step)`, `from_rows(rows)` (all mirrored as `tensor_f32_*` and `tensor_f16_*`).
+- **Metadata / cast**: `shape`, `ndim`, `size`, `dtype` (`"F64"`/`"F32"`/`"F16"`), `to_vec`, `item`, `tensor_f64_to_f32`, `tensor_f32_to_f64`, `tensor_f64_to_f16`, `tensor_f32_to_f16`, `tensor_f16_to_f64`, `tensor_f16_to_f32`, plus scalar bit helpers `f16_encode(F64)->U16` and `f16_decode(U16)->F64`.
 - **Elementwise binary with NumPy/TensorFlow broadcasting** (trailing dimensions, scalar rank-0 included): `add`, `sub`, `mul`, `div`, `maximum`, `minimum`, `pow` (real exponent; negative bases supported for integer exponents).
 - **Unary and activations**: `neg`, `abs`, `sqrt`, `exp`, `log`, `sin`, `cos`, `square`, `reciprocal`, `relu`, `sigmoid`, `tanh`, `softmax` (last axis, max-subtracted for numerical stability).
 - **Linear algebra**: `matmul` (rank-2), `dot` (rank-1 -> rank-0), `transpose` (reverses all axes; standard matrix transpose at rank 2), `reshape` (supports one `-1` inferred dimension).
@@ -232,6 +232,8 @@ The `axiom-bcl` repository submodule (`bcl/`) hosts AXIOM-language BCL projects 
 - **Indexing**: `at(indices)` (negative indices allowed), `slice(starts, sizes)`, `row(i)`, `concat(other, axis)`.
 - **Comparison**: `all_equal`, `all_close(rtol, atol)`.
 - **FP32**: native `F32` arithmetic in tensors (elementwise math helpers delegate to F64 per the backend's float math builtins and round back to F32); casts between F64 and F32 preserve shape.
+- **FP16**: `F16Tensor` stores raw IEEE binary16 bits in `(Vec U16)`. CPU arithmetic uses F32 intermediates and rounds each visible result to binary16 (nearest-even, including subnormals, signed zero, infinity and NaN); CUDA F16 kernels follow the same semantics. `all_close` for F16 takes F64 tolerances on decoded values. The backend lowers `U16` as signed 16-bit storage, so raw bit patterns >= 32768 should be inspected through `f16_decode` (or normalized with `+65536`); use `(toU16 49152)` for high raw literals.
+- **CUDA backend**: process-wide `tensor_set_backend("cpu"|"cuda"|"auto")` / `tensor_backend()`, default `"cpu"`. `"cuda"` requires a CUDA device and NVRTC and traps on unsupported/failed GPU work; `"auto"` uses CUDA when available and eligible, otherwise the original CPU path. Elementwise binary/unary ops (rank <= 8 for binary), matmul, dot, full/axis reductions and softmax are offloaded for F64, F32 and F16. Creation, layout/indexing/slicing/concat and comparisons stay on the CPU. Host-resident tensors are uploaded/downloaded per operation; backend results are reproducible per path but cross-backend comparisons should use `all_close` tolerances.
 - **Demo/test**: `demo/TensorAxiom/TensorDemo.axproj` references the Tensor BCL, exports VB-friendly wrappers (creation, broadcasting, unary ops, matmul, transpose/reshape, reductions, slice/row/concat/at, softmax, broadcast-bias MLP forward, f32 math/matmul) and an AXIOM selfcheck; `demo/VbTensorDemo/VbTensorDemo.vbproj` validates 255 assertions against analytic reference values and FP32 rounding.
 - **Build/run**:
   ```bash
