@@ -749,11 +749,11 @@ try {
     Check "BCL Tensor static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Tensor build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Tensor sources" ((@($j.sources) -join ",") -eq "tensor.axm")
+    Check "BCL Tensor sources" ((@($j.sources) -join ",") -eq "tensor.axm,tensor_f16.axm")
     Check "BCL Tensor outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL Tensor emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclTnIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "BCL Tensor IR exports FP64/FP32 tensor APIs" ($bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f64_matmul*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f64_softmax*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f32_add*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f32_matmul*')
+    Check "BCL Tensor IR exports FP64/FP32/FP16 tensor APIs" ($bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f64_matmul*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f64_softmax*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f32_add*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f32_matmul*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f16_add*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f16_softmax*')
 
     # 2) Tensor demo AXIOM project references the Tensor BCL and exposes APIs to VB.NET.
     $r = Invoke-Axc @("build", $tnDemoProj, "--diags=json")
