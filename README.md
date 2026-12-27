@@ -3,6 +3,8 @@
 > An algorithm-oriented programming language designed for **LLM Agents**. Working name AXIOM, file extension `.axm`, compiler `axc`.
 > Core thesis: **Strip away everything that exists for "human convenience," and keep only what makes machines less error-prone.**
 
+**NOTE: PLEASE DO NOT TRY TO WRITE ANY AXIOM CODE BY HUMAN, YOU MUST WRITE ALL AXIOM CODE BY LLM AGENT!!!**
+
 This specification is split by chapter into modular documents under [`docs/specification/`](docs/specification/README.md).
 See also [`docs/README.md`](docs/README.md) for the full documentation index and [`docs/guide/`](docs/guide/README.md) for the agent learning guide.
 
