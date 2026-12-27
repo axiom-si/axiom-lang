@@ -1382,7 +1382,7 @@ try {
             $pcRun = Invoke-Cmd $pcExe @() $vbPcDir $pcDotnetTemp
             Check "VB PcaTensor demo exits 0" ($pcRun.ExitCode -eq 0)
             Check "VB PcaTensor demo checks pass" ($pcRun.StdOut -like "*PcaTensor BCL demo checks: 27, failures: 0*")
-            Check "VB PcaTensor demo reports Iris spectrum" ($pcRun.StdOut -like "*PCA: eig=[4.228241706034864*" -and $pcRun.StdOut -like "*explained2=0.9776852063187947*")
+            Check "VB PcaTensor demo reports Iris spectrum" ($pcRun.StdOut.Contains("PCA: eig=[4.228241706034864") -and $pcRun.StdOut.Contains("explained2=0.9776852063187947"))
         }
     }
 } finally {
@@ -1502,7 +1502,7 @@ try {
             $lrRun = Invoke-Cmd $lrExe @() $vbLrDir $lrDotnetTemp
             Check "VB Linreg demo exits 0" ($lrRun.ExitCode -eq 0)
             Check "VB Linreg demo checks pass" ($lrRun.StdOut -like "*Linreg BCL demo checks: 41, failures: 0*")
-            Check "VB Linreg demo reports Iris regression" ($lrRun.StdOut -like "*Linreg: iris simple a=6.526222550894483, b=-0.22336106112989995*" -and $lrRun.StdOut -like "*iris multiple beta=[1.8559974929172862, 0.6508371593132873, 0.709131959136751, -0.5564826601670552]*")
+            Check "VB Linreg demo reports Iris regression" ($lrRun.StdOut.Contains("Linreg: iris simple a=6.526222550894483, b=-0.22336106112989995") -and $lrRun.StdOut.Contains("iris multiple beta=[1.8559974929172862, 0.6508371593132873, 0.709131959136751, -0.5564826601670552]"))
         }
     }
 } finally {
