@@ -1,5 +1,6 @@
 Imports System.Globalization
 Imports System.Numerics
+Imports System.Runtime.CompilerServices
 Imports Axiom.Diagnostics
 
 Namespace Syntax
@@ -58,6 +59,7 @@ Namespace Syntax
             Me.FloatValue = floatValue
         End Sub
 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Public Overrides Function ToString() As String
             Return RawText
         End Function
@@ -103,6 +105,7 @@ Namespace Syntax
             Me.MemberKind = memberKind
         End Sub
 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Public Overrides Function ToString() As String
             Return String.Format(CultureInfo.InvariantCulture, "{0}({1}) @ {2}", Kind, Text, Span.Start)
         End Function

@@ -1,5 +1,6 @@
 Imports System.Globalization
 Imports System.Numerics
+Imports System.Runtime.CompilerServices
 Imports System.Text
 Imports Axiom.Diagnostics
 
@@ -767,6 +768,7 @@ Namespace Syntax
             Return New Token(kind, text, span)
         End Function
 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Private Function CurrentPosition() As SourcePosition
             Return New SourcePosition(_line, _col, _pos)
         End Function
