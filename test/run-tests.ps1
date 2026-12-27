@@ -1341,6 +1341,37 @@ try {
     if (Test-Path $tfTmp) { Remove-Item -Path $tfTmp -Recurse -Force }
 }
 
+# 18e. DeepSeek-style LLM project (MoE, KV cache, training, agent tools)
+$dsTmp = Join-Path $here "_tmp_deepseek"
+New-Item -ItemType Directory -Force -Path $dsTmp | Out-Null
+try {
+    $repoRootDs = Split-Path -Parent $here
+    $dsProj = Join-Path $repoRootDs "deepseek\src\Deepseek.axproj"
+    $dsBuild = Invoke-Axc @("build", $dsProj, "--diags=json")
+    Check "DeepSeek project builds" ($dsBuild.ExitCode -eq 0)
+    if ($dsBuild.ExitCode -eq 0) {
+        $dbj = $dsBuild.StdOut | ConvertFrom-Json
+        Check "DeepSeek build ok" ($dbj.ok -eq $true)
+        Check "DeepSeek static library exists" (Test-Path $dbj.outputs.staticLibrary)
+        Check "DeepSeek header exists" (Test-Path $dbj.outputs.header)
+    }
+    $dsAuditProj = Join-Path $here "Valid\DeepseekAudit\DeepseekAudit.axproj"
+    $dsReport = Join-Path $dsTmp "deepseek_audit.json"
+    $dsAudit = Invoke-Axc @("audit", $dsAuditProj, "--report", $dsReport, "--out", (Join-Path $dsTmp "deepseek_audit.exe"))
+    Check "DeepSeek DebugAudit suite exits 0" ($dsAudit.ExitCode -eq 0)
+    Check "DeepSeek DebugAudit suite has 0 failures" ($dsAudit.StdOut -like "*DebugAudit: * 0 failure(s)*")
+    if (Test-Path $dsReport) {
+        $dr = [System.IO.File]::ReadAllText($dsReport) | ConvertFrom-Json
+        Check "DeepSeek audit failureCount 0" ($dr.failureCount -eq 0)
+        $dsTitles = @($dr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
+        Check "DeepSeek audit ran 3 tests" ($dsTitles.Count -ge 3 -and @($dsTitles | Where-Object { $_ -like "*agent loop*" }).Count -ge 1)
+    } else {
+        Check "DeepSeek audit report exists" $false
+    }
+} finally {
+    if (Test-Path $dsTmp) { Remove-Item -Path $dsTmp -Recurse -Force }
+}
+
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
 if ($script:failures -gt 0) {
     exit 1

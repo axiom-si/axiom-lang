@@ -33,4 +33,5 @@ See also [`docs/README.md`](docs/README.md) for the full documentation index and
 - [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP)
 - [`scripts/publish-bcl.ps1`](scripts/publish-bcl.ps1) — rebuild BCL static libraries and publish C/C++ headers to `dist/include` and `.lib` archives to `dist/lib`
 - [`demo/`](demo) — PCA, MLP and SIMD demo projects
+- [`deepseek/`](deepseek) — AXIOM DeepSeek-style LLM project (MoE, KV cache, from-scratch training, function calling and agent loop)
 - [`test/`](test) — test fixtures and `run-tests.ps1`

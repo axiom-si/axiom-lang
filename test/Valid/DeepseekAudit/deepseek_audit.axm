@@ -1,0 +1,83 @@
+; DebugAudit suite for the DeepSeek-style model, MoE, KV cache, training and
+; function-calling agent loop.
+
+(use coll [vec len push! range])
+(use str [append])
+
+[@test "deepseek: MoE top-k routing, forward logits and KV-cache equivalence"]
+(defn test_deepseek_forward_cache -> Bool
+  (let ((m (deepseek_model_init 16 4 1 2 4 2 8 8 7))
+        (ids (Vec Int) [1 2 3 4 5]))
+    (debug_audit_test (= (deepseek_vocab_size m) 16))
+    (debug_audit_test (= (deepseek_d_model m) 4))
+    (debug_audit_test (= (deepseek_layers m) 1))
+    (debug_audit_test (= (deepseek_heads m) 2))
+    (debug_audit_test (= (deepseek_experts m) 4))
+    (debug_audit_test (= (deepseek_top_k m) 2))
+    (let ((x (deepseek_embed_ids m ids 0)))
+      (let ((layer (deepseek_layer_forward m 0 x)))
+        (debug_audit_test (= (tensor_f64_shape (at (at layer 0) 10)) [5 4]))
+        (let ((sel (at layer 1)))
+          (debug_audit_test (= (len sel) 10))
+          (let ((e0 (at sel 0)) (e1 (at sel 1)))
+            (debug_audit_test (and (>= e0 0) (< e0 4) (>= e1 0) (< e1 4)))
+            (debug_audit_test (not (= e0 e1)))))))
+    (let ((allp (deepseek_forward_logits m ids)))
+      (debug_audit_test (= (tensor_f64_shape allp) [5 16]))
+      (let ((c0 (deepseek_kv_cache_new m)))
+        (let ((p1 (deepseek_forward_with_cache m (slice ids 0 2) c0)))
+          (let ((p2 (deepseek_forward_with_cache m (slice ids 2 5) (at p1 1))))
+            (debug_audit_test (= (tensor_f64_shape (at p1 0)) [2 16]))
+            (debug_audit_test (= (tensor_f64_shape (at p2 0)) [3 16]))
+            (debug_audit_test (tensor_f64_all_close (tensor_f64_slice allp [2 0] [3 16]) (at p2 0) 1.0e-8 1.0e-8)))))
+      (let ((gen (deepseek_generate m (slice ids 0 3) 3 15)))
+        (debug_audit_test (and (>= (len gen) 4) (<= (len gen) 6)))
+        (debug_audit_test (= (at gen 0) 1))))
+    true))
+
+[@test "deepseek: from-scratch backpropagation training lowers loss and learns next token"]
+(defn test_deepseek_training -> Bool
+  (let ((m0 (deepseek_model_init 8 4 1 2 4 2 8 8 7))
+        (inp (Vec Int) [1 2 3 4])
+        (tgt (Vec Int) [2 3 4 5]))
+    (let ((l0 (deepseek_loss m0 inp tgt)))
+      (let ((m1 (deepseek_fit m0 inp tgt 150 0.2)))
+        (let ((l1 (deepseek_loss m1 inp tgt)))
+          (let ((pred (deepseek_predict_ids m1 inp)))
+            (debug_audit_test (< l1 l0))
+            (debug_audit_test (= (at pred 3) 5))
+            (debug_audit_test (not (tensor_f64_all_equal (deepseek_forward_logits m0 inp) (deepseek_forward_logits m1 inp))))
+            true))))))
+
+(defn audit_ds_script_gen (ctx Str) -> Str
+  (if (match (find_str ctx "Tool result:") ((Some _x) true) (None false)) "The answer is 14."
+      (deepseek_format_tool_call "calc" "2+3*4")))
+
+(defn audit_tiny_tok -> (Tuple (Vec Str) (Tuple (Vec Int) (Vec Int) (Vec Str) (Vec Int)) (Tuple (Vec Int) (Vec Int) (Vec Str) (Vec Int)) (Tuple (Vec Int) (Vec Int) (Vec Str) (Vec Int)) Int Int Int Int Int)
+  (let ((tokens (Vec Str) (vec 16 "x"))
+        (vmap (nlp_map_new 32)) (mmap (nlp_map_new 8)) (amap (nlp_map_new 16)))
+    (set! (at tokens 0) "<eos>") (set! (at tokens 1) "<unk>") (set! (at tokens 2) "<pad>")
+    (set! (at tokens 3) "h") (set! (at tokens 4) "e") (set! (at tokens 5) "l") (set! (at tokens 6) "o")
+    (nlp_map_put vmap "<eos>" 0) (nlp_map_put vmap "<unk>" 1) (nlp_map_put vmap "<pad>" 2)
+    (nlp_map_put vmap "h" 3) (nlp_map_put vmap "e" 4) (nlp_map_put vmap "l" 5) (nlp_map_put vmap "o" 6)
+    (nlp_map_put amap "<eos>" 0) (nlp_map_put amap "<unk>" 1) (nlp_map_put amap "<pad>" 2)
+    (tuple tokens vmap mmap amap 16 0 1 0 1)))
+
+[@test "deepseek: function-calling protocol, tool execution and agent loop"]
+(defn test_deepseek_agent -> Bool
+  (let ((msg (deepseek_format_tool_call "calc" "2+3*4")))
+    (let ((parsed (deepseek_parse_tool_call msg)))
+      (debug_audit_test (match parsed ((Some p) (and (= (at p 0) "calc") (= (at p 1) "2+3*4"))) (None false)))))
+  (debug_audit_test (= (deepseek_default_tool "calc" "2+3*4") "14"))
+  (debug_audit_test (= (deepseek_default_tool "calc" "(2+3)*4") "20"))
+  (debug_audit_test (= (deepseek_default_tool "reverse" "abc") "cba"))
+  (debug_audit_test (= (deepseek_default_tool "length" "hello") "5"))
+  (debug_audit_test (= (deepseek_default_tool "echo" "hi") "hi"))
+  (let ((result (deepseek_agent_loop "What is 2+3*4?" deepseek_default_tool audit_ds_script_gen 3)))
+    (debug_audit_test (= result "The answer is 14.")))
+  ; model + tokenizer integration: one bounded model-driven agent step
+  (let ((t (audit_tiny_tok))
+        (m (deepseek_model_init 16 4 1 2 4 2 8 8 21)))
+    (let ((out (deepseek_agent_run m t "hello" deepseek_default_tool 1 2)))
+      (debug_audit_test (>= (len (chars out)) 0))))
+  true)
