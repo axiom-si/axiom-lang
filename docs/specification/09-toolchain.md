@@ -401,3 +401,18 @@ The `src/DotNetHost` executable AXIOM project makes a compiled AXIOM program the
   dotnet build demo/VbDbscanDemo/VbDbscanDemo.vbproj
   demo/VbDbscanDemo/bin/Debug/net10.0/VbDbscanDemo.exe
   ```
+### 9.21 AXIOM BCL — Hierarchical Clustering / Dendrogram (tensor-based)
+`bcl/src/Hclust/Hclust.axproj` (`Axiom.BCL.Hclust`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides agglomerative hierarchical clustering and dendrogram operations built on `Axiom.BCL.Tensor`.
+
+- **Distance matrix**: `hclust_dist2(x)` computes the `[n n]` pairwise squared Euclidean distance matrix with tensor broadcasting (`reshape X [n 1 d] - reshape X [1 n d]`, square, `sum_axis 2`).
+- **Linkage methods** (`method Int`): `0 = single` (min), `1 = complete` (max), `2 = average` (UPGMA arithmetic mean of distances), `3 = Ward` (squared-distance minimum-variance Lance-Williams update with `sqrt` merge distance). The algorithm deterministically scans the closest active pair and updates active-cluster distances.
+- **Linkage matrix**: `hclust_linkage_tensor(x, method) -> F64Tensor [(n-1) 4]` and flat `hclust_linkage(x_flat, n, d, method) -> (Vec F64)` return row-major rows `(left_child_id, right_child_id, merge_distance, cluster_size)`; leaves are node ids `0..n-1`, merge `r` creates node `n+r`, and distances are non-decreasing.
+- **Cuts**: `hclust_cut_k(linkage, n, k) -> (Vec Int)` cuts into exactly `k` clusters (`1 <= k <= n`) via union-find over the first `n-k` merges; `hclust_cut_height(linkage, n, height) -> (Vec Int)` merges all rows with distance `<= height`. Cluster labels are assigned `0..k-1` in order of first leaf appearance.
+- **Iris test flow**: `demo/HclustAxiom/HclustDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports linkage/cut/purity APIs; `demo/VbHclustDemo/VbHclustDemo.vbproj` verifies dendrogram structure, merge sizes, non-decreasing distances, root size, height cuts, determinism and all four linkage methods. Average linkage `k=3`: sizes 50/64/36, purity `0.9066666666666666`, last merge distance `4.062682686118028`; single/complete/ward k=3 purities `0.68`, `0.84`, `0.8933333333333333`.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Hclust/Hclust.axproj
+  axc build demo/HclustAxiom/HclustDemo.axproj
+  dotnet build demo/VbHclustDemo/VbHclustDemo.vbproj
+  demo/VbHclustDemo/bin/Debug/net10.0/VbHclustDemo.exe
+  ```
