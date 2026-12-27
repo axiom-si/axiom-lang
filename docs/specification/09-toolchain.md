@@ -459,3 +459,45 @@ The `src/DotNetHost` executable AXIOM project makes a compiled AXIOM program the
   dotnet build demo/VbNetCdfDemo/VbNetCdfDemo.vbproj
   demo/VbNetCdfDemo/bin/Debug/net10.0/VbNetCdfDemo.exe
   ```
+
+### 9.25 AXIOM BCL — Principal Component Analysis (tensor-based)
+`bcl/src/Pca/Pca.axproj` (`Axiom.BCL.Pca`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides PCA built on `Axiom.BCL.Tensor`.
+
+- **Covariance / eigensolver**: `pca_covariance_tensor(x)` returns the sample covariance `[d d]` (divisor `n-1`, or `1` for `n=1`); `pca_eigen_sym_tensor(a)` runs symmetric Jacobi rotations (40 sweeps) and returns `(eigenvalues descending [d], eigenvector rows [d d])`.
+- **Fit / transform**: `pca_fit_tensor(x, k)` and flat `pca_fit(x_flat, n, d, k)` return `(scores [n k], loadings [k d], mean [d], explained_variance_ratio [k], eigenvalues [k])` with orthonormal loadings and `scores = (X - mean) * loadings^T`; `pca_transform_tensor(x, mean, loadings)` / flat `pca_transform` project new observations.
+- **Iris test flow**: `demo/PcaTensorAxiom/PcaTensorDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports covariance/fit/transform APIs plus a synthetic selfcheck; `demo/VbPcaTensorDemo/VbPcaTensorDemo.vbproj` validates covariance against an independent computation, the Iris spectrum `4.228241706034862 / 0.24267074792863316 / 0.07820950004291868 / 0.02383509297345014`, orthonormal loadings, explained ratio `0.9776852063187949` for `k=2`, zero-mean unit-variance scores and transform consistency.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Pca/Pca.axproj
+  axc build demo/PcaTensorAxiom/PcaTensorDemo.axproj
+  dotnet build demo/VbPcaTensorDemo/VbPcaTensorDemo.vbproj
+  demo/VbPcaTensorDemo/bin/Debug/net10.0/VbPcaTensorDemo.exe
+  ```
+
+### 9.26 AXIOM BCL — Non-negative Matrix Factorization (tensor-based)
+`bcl/src/Nmf/Nmf.axproj` (`Axiom.BCL.Nmf`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides Frobenius NMF built on `Axiom.BCL.Tensor`.
+
+- **Model/objective**: minimize `0.5 * ||V - W H||_F^2` for `V [m n] >= 0`, `W [m k] >= 0`, `H [k n] >= 0` with Lee-Seung multiplicative updates `H <- H * (W^T V) / (W^T W H + eps)` and `W <- W * (V H^T) / (W H H^T + eps)`; deterministic LCG initialization scaled by `sqrt(mean(V)/k)`.
+- **APIs**: `nmf_fit_tensor(v, k, max_iters, tol, seed)` and flat `nmf_fit(v_flat, m, n, k, max_iters, tol, seed)` return `(W, H, final_loss, iterations)` (`tol > 0` enables relative-improvement early stop); `nmf_loss_tensor`/`nmf_loss` and `nmf_reconstruct_tensor`/`nmf_reconstruct` expose the objective and `W H` product.
+- **Iris test flow**: `demo/NmfAxiom/NmfDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports Iris/generic array fit and reconstruction APIs plus a synthetic selfcheck; `demo/VbNmfDemo/VbNmfDemo.vbproj` verifies non-negativity, determinism, loss/reconstruction identity against an independent computation, exact rank-2 recovery and loss decrease on Iris (`k=3, 100 iters` loss `4.577549444311769`).
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Nmf/Nmf.axproj
+  axc build demo/NmfAxiom/NmfDemo.axproj
+  dotnet build demo/VbNmfDemo/VbNmfDemo.vbproj
+  demo/VbNmfDemo/bin/Debug/net10.0/VbNmfDemo.exe
+  ```
+
+### 9.27 AXIOM BCL — Linear / Polynomial Least-Squares Fitting (tensor-based)
+`bcl/src/Linreg/Linreg.axproj` (`Axiom.BCL.Linreg`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides linear and polynomial regression built on `Axiom.BCL.Tensor`.
+
+- **Solver**: normal equations `(X^T X + ridge*I) beta = X^T y` solved by Gaussian elimination with partial pivoting; `r2 = 1 - SSE/SST` (1.0 when SST=0 and SSE=0) and `rmse = sqrt(SSE/n)`.
+- **APIs**: `linreg_simple_fit`/`linreg_simple_predict`/`linreg_simple_fit_tensor` (simple `y = a + b x`); `linreg_lstsq`/`linreg_lstsq_tensor` for general design matrices; `linreg_fit`/`linreg_fit_tensor` with automatic intercept (`beta` length `p+1`, ridge leaves the intercept unpenalized) and `linreg_predict`/`linreg_predict_design` (+ tensor wrappers); `linreg_polyfit` (ascending coefficients `c0..c_degree`) and `linreg_polyval`.
+- **Iris test flow**: `demo/LinregAxiom/LinregDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports simple/multiple regression plus generic array fit/predict/poly APIs and a synthetic selfcheck; `demo/VbLinregDemo/VbLinregDemo.vbproj` verifies exact linear/polynomial recovery, ridge regression against an independent normal-equation solver, and Iris simple (`a=6.526222550894483, b=-0.22336106112989995, r2=0.013822654141080637`) and multiple (`beta=[1.8559974929172862, 0.6508371593132873, 0.709131959136751, -0.5564826601670552], r2=0.8586117200663178`) regression parity.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Linreg/Linreg.axproj
+  axc build demo/LinregAxiom/LinregDemo.axproj
+  dotnet build demo/VbLinregDemo/VbLinregDemo.vbproj
+  demo/VbLinregDemo/bin/Debug/net10.0/VbLinregDemo.exe
+  ```

@@ -1329,6 +1329,186 @@ try {
     if (Test-Path $ncDotnetTemp) { Remove-Item $ncDotnetTemp -Recurse -Force }
 }
 
+# 12p. AXIOM BCL Pca static library (tensor-based PCA) + PcaTensor AXIOM demo + VB.NET Iris PCA test.
+$bclPcDir = Join-Path $here "..\bcl\src\Pca"
+$bclPcProj = Join-Path $bclPcDir "Pca.axproj"
+$bclPcBin = Join-Path $bclPcDir "bin"
+$pcDemoDir = Join-Path $here "..\demo\PcaTensorAxiom"
+$pcDemoProj = Join-Path $pcDemoDir "PcaTensorDemo.axproj"
+$pcDemoBin = Join-Path $pcDemoDir "bin"
+$vbPcDir = Join-Path $here "..\demo\VbPcaTensorDemo"
+$vbPcProj = Join-Path $vbPcDir "VbPcaTensorDemo.vbproj"
+$pcDotnetTemp = Join-Path $here "tmp_pca_tensor_dotnet"
+try {
+    if (Test-Path $bclPcBin) { Remove-Item $bclPcBin -Recurse -Force }
+    if (Test-Path $pcDemoBin) { Remove-Item $pcDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbPcDir "bin")) { Remove-Item (Join-Path $vbPcDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbPcDir "obj")) { Remove-Item (Join-Path $vbPcDir "obj") -Recurse -Force }
+    if (Test-Path $pcDotnetTemp) { Remove-Item $pcDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $pcDotnetTemp -Force | Out-Null
+
+    $r = Invoke-Axc @("build", $bclPcProj, "--diags=json")
+    Check "BCL Pca static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Pca build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Pca sources" ((@($j.sources) -join ",") -eq "pca.axm")
+    Check "BCL Pca outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Pca emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclPcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Pca IR exports PCA APIs" ($bclPcIrText -like '*define dso_local ptr @axm_fn_pca_fit*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_fit_tensor*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_transform*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_covariance_tensor*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_eigen_sym_tensor*')
+    Check "BCL Pca IR references Tensor BCL" ($bclPcIrText -like '*declare ptr @axm_fn_tensor_f64_to_vec*' -or $bclPcIrText -like '*declare ptr @axm_fn_tensor_f64_new*')
+
+    $r = Invoke-Axc @("build", $pcDemoProj, "--diags=json")
+    Check "PcaTensor demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "PcaTensor demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "PcaTensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "PcaTensor demo exports 4 APIs" (@($j.exports).Count -eq 4)
+    $pcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "PcaTensor demo IR declares BCL functions" ($pcDemoIrText -like '*declare ptr @axm_fn_pca_fit*' -and $pcDemoIrText -like '*declare ptr @axm_fn_pca_transform*' -and $pcDemoIrText -like '*declare ptr @axm_fn_tensor_f64_new*' -and $pcDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $pcInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "PcaTensor demo VB interop APIs" ($pcInteropText -like "*Public Function pca_demo_selfcheck() As Boolean*" -and $pcInteropText -like "*Public Function pca_demo_iris_fit(path As String, k As Long, scores_out As Double(), loadings_out As Double(), means_out As Double(), explained_out As Double(), eigenvalues_out As Double()) As Long*" -and $pcInteropText -like "*Public Function pca_demo_iris_transform(path As String, k As Long, loadings_in As Double(), mean_in As Double(), scores_out As Double()) As Long*")
+
+    $dotnetExe = (Get-Command dotnet).Source
+    $pcBuild = Invoke-Cmd $dotnetExe @("build", $vbPcProj, "-v", "minimal", "--nologo", "-m:1") $here $pcDotnetTemp
+    Check "VB PcaTensor demo builds" ($pcBuild.ExitCode -eq 0)
+    if ($pcBuild.ExitCode -ne 0) {
+        Write-Host $pcBuild.StdOut
+        Write-Host $pcBuild.StdErr
+    } else {
+        $pcExe = Join-Path $vbPcDir "bin\Debug\net10.0\VbPcaTensorDemo.exe"
+        Check "VB PcaTensor demo exe exists" (Test-Path $pcExe)
+        if (Test-Path $pcExe) {
+            $pcRun = Invoke-Cmd $pcExe @() $vbPcDir $pcDotnetTemp
+            Check "VB PcaTensor demo exits 0" ($pcRun.ExitCode -eq 0)
+            Check "VB PcaTensor demo checks pass" ($pcRun.StdOut -like "*PcaTensor BCL demo checks: 27, failures: 0*")
+            Check "VB PcaTensor demo reports Iris spectrum" ($pcRun.StdOut -like "*PCA: eig=[4.228241706034864*" -and $pcRun.StdOut -like "*explained2=0.9776852063187947*")
+        }
+    }
+} finally {
+    if (Test-Path $pcDotnetTemp) { Remove-Item $pcDotnetTemp -Recurse -Force }
+}
+
+# 12q. AXIOM BCL Nmf static library (tensor-based NMF) + Nmf AXIOM demo + VB.NET Iris NMF test.
+$bclNmfDir = Join-Path $here "..\bcl\src\Nmf"
+$bclNmfProj = Join-Path $bclNmfDir "Nmf.axproj"
+$bclNmfBin = Join-Path $bclNmfDir "bin"
+$nmfDemoDir = Join-Path $here "..\demo\NmfAxiom"
+$nmfDemoProj = Join-Path $nmfDemoDir "NmfDemo.axproj"
+$nmfDemoBin = Join-Path $nmfDemoDir "bin"
+$vbNmfDir = Join-Path $here "..\demo\VbNmfDemo"
+$vbNmfProj = Join-Path $vbNmfDir "VbNmfDemo.vbproj"
+$nmfDotnetTemp = Join-Path $here "tmp_nmf_dotnet"
+try {
+    if (Test-Path $bclNmfBin) { Remove-Item $bclNmfBin -Recurse -Force }
+    if (Test-Path $nmfDemoBin) { Remove-Item $nmfDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbNmfDir "bin")) { Remove-Item (Join-Path $vbNmfDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbNmfDir "obj")) { Remove-Item (Join-Path $vbNmfDir "obj") -Recurse -Force }
+    if (Test-Path $nmfDotnetTemp) { Remove-Item $nmfDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $nmfDotnetTemp -Force | Out-Null
+
+    $r = Invoke-Axc @("build", $bclNmfProj, "--diags=json")
+    Check "BCL Nmf static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Nmf build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Nmf sources" ((@($j.sources) -join ",") -eq "nmf.axm")
+    Check "BCL Nmf outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Nmf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclNmfIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Nmf IR exports NMF APIs" ($bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_fit*' -and $bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_fit_tensor*' -and $bclNmfIrText -like '*define dso_local double @axm_fn_nmf_loss*' -and $bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_reconstruct*')
+    Check "BCL Nmf IR references Tensor BCL" ($bclNmfIrText -like '*declare ptr @axm_fn_tensor_f64_to_vec*' -or $bclNmfIrText -like '*declare ptr @axm_fn_tensor_f64_new*')
+
+    $r = Invoke-Axc @("build", $nmfDemoProj, "--diags=json")
+    Check "Nmf demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Nmf demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Nmf demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Nmf demo exports 4 APIs" (@($j.exports).Count -eq 4)
+    $nmfDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Nmf demo IR declares BCL functions" ($nmfDemoIrText -like '*declare ptr @axm_fn_nmf_fit*' -and $nmfDemoIrText -like '*declare ptr @axm_fn_nmf_reconstruct*' -and $nmfDemoIrText -like '*declare ptr @axm_fn_tensor_f64_new*' -and $nmfDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $nmfInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Nmf demo VB interop APIs" ($nmfInteropText -like "*Public Function nmf_demo_selfcheck() As Boolean*" -and $nmfInteropText -like "*Public Function nmf_demo_iris_fit(path As String, k As Long, max_iters As Long, tol As Double, seed As Long, w_out As Double(), h_out As Double(), stats_out As Double()) As Long*" -and $nmfInteropText -like "*Public Function nmf_demo_reconstruct_arrays(w_in As Double(), h_in As Double(), m As Long, n As Long, k As Long, rec_out As Double()) As Long*")
+
+    $dotnetExe = (Get-Command dotnet).Source
+    $nmfBuild = Invoke-Cmd $dotnetExe @("build", $vbNmfProj, "-v", "minimal", "--nologo", "-m:1") $here $nmfDotnetTemp
+    Check "VB Nmf demo builds" ($nmfBuild.ExitCode -eq 0)
+    if ($nmfBuild.ExitCode -ne 0) {
+        Write-Host $nmfBuild.StdOut
+        Write-Host $nmfBuild.StdErr
+    } else {
+        $nmfExe = Join-Path $vbNmfDir "bin\Debug\net10.0\VbNmfDemo.exe"
+        Check "VB Nmf demo exe exists" (Test-Path $nmfExe)
+        if (Test-Path $nmfExe) {
+            $nmfRun = Invoke-Cmd $nmfExe @() $vbNmfDir $nmfDotnetTemp
+            Check "VB Nmf demo exits 0" ($nmfRun.ExitCode -eq 0)
+            Check "VB Nmf demo checks pass" ($nmfRun.StdOut -like "*Nmf BCL demo checks: 22, failures: 0*")
+            Check "VB Nmf demo reports Iris factorization" ($nmfRun.StdOut -like "*NMF: iris(k=3,100it) loss=4.577549444311769*" -and $nmfRun.StdOut -like "*small(k=2,3000it) loss=8.940421303503615E-07*")
+        }
+    }
+} finally {
+    if (Test-Path $nmfDotnetTemp) { Remove-Item $nmfDotnetTemp -Recurse -Force }
+}
+
+# 12r. AXIOM BCL Linreg static library (least-squares linear/polynomial fitting) + Linreg AXIOM demo + VB.NET Iris regression test.
+$bclLrDir = Join-Path $here "..\bcl\src\Linreg"
+$bclLrProj = Join-Path $bclLrDir "Linreg.axproj"
+$bclLrBin = Join-Path $bclLrDir "bin"
+$lrDemoDir = Join-Path $here "..\demo\LinregAxiom"
+$lrDemoProj = Join-Path $lrDemoDir "LinregDemo.axproj"
+$lrDemoBin = Join-Path $lrDemoDir "bin"
+$vbLrDir = Join-Path $here "..\demo\VbLinregDemo"
+$vbLrProj = Join-Path $vbLrDir "VbLinregDemo.vbproj"
+$lrDotnetTemp = Join-Path $here "tmp_linreg_dotnet"
+try {
+    if (Test-Path $bclLrBin) { Remove-Item $bclLrBin -Recurse -Force }
+    if (Test-Path $lrDemoBin) { Remove-Item $lrDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbLrDir "bin")) { Remove-Item (Join-Path $vbLrDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbLrDir "obj")) { Remove-Item (Join-Path $vbLrDir "obj") -Recurse -Force }
+    if (Test-Path $lrDotnetTemp) { Remove-Item $lrDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $lrDotnetTemp -Force | Out-Null
+
+    $r = Invoke-Axc @("build", $bclLrProj, "--diags=json")
+    Check "BCL Linreg static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Linreg build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Linreg sources" ((@($j.sources) -join ",") -eq "linreg.axm")
+    Check "BCL Linreg outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Linreg emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclLrIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Linreg IR exports regression APIs" ($bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_simple_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_lstsq*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_polyfit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit_tensor*')
+    Check "BCL Linreg IR references Tensor BCL" ($bclLrIrText -like '*declare ptr @axm_fn_tensor_f64_to_vec*' -or $bclLrIrText -like '*declare ptr @axm_fn_tensor_f64_new*')
+
+    $r = Invoke-Axc @("build", $lrDemoProj, "--diags=json")
+    Check "Linreg demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Linreg demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Linreg demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Linreg demo exports 9 APIs" (@($j.exports).Count -eq 9)
+    $lrDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Linreg demo IR declares BCL functions" ($lrDemoIrText -like '*declare ptr @axm_fn_linreg_fit*' -and $lrDemoIrText -like '*declare ptr @axm_fn_linreg_polyfit*' -and $lrDemoIrText -like '*declare ptr @axm_fn_tensor_f64_new*' -and $lrDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $lrInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Linreg demo VB interop APIs" ($lrInteropText -like "*Public Function linreg_demo_selfcheck() As Boolean*" -and $lrInteropText -like "*Public Function linreg_demo_iris_multiple(path As String, ridge As Double, beta_out As Double(), fitted_out As Double(), stats_out As Double()) As Long*" -and $lrInteropText -like "*Public Function linreg_demo_polyfit_arrays(x_in As Double(), y_in As Double(), n As Long, degree As Long, coeff_out As Double(), stats_out As Double()) As Long*")
+
+    $dotnetExe = (Get-Command dotnet).Source
+    $lrBuild = Invoke-Cmd $dotnetExe @("build", $vbLrProj, "-v", "minimal", "--nologo", "-m:1") $here $lrDotnetTemp
+    Check "VB Linreg demo builds" ($lrBuild.ExitCode -eq 0)
+    if ($lrBuild.ExitCode -ne 0) {
+        Write-Host $lrBuild.StdOut
+        Write-Host $lrBuild.StdErr
+    } else {
+        $lrExe = Join-Path $vbLrDir "bin\Debug\net10.0\VbLinregDemo.exe"
+        Check "VB Linreg demo exe exists" (Test-Path $lrExe)
+        if (Test-Path $lrExe) {
+            $lrRun = Invoke-Cmd $lrExe @() $vbLrDir $lrDotnetTemp
+            Check "VB Linreg demo exits 0" ($lrRun.ExitCode -eq 0)
+            Check "VB Linreg demo checks pass" ($lrRun.StdOut -like "*Linreg BCL demo checks: 41, failures: 0*")
+            Check "VB Linreg demo reports Iris regression" ($lrRun.StdOut -like "*Linreg: iris simple a=6.526222550894483, b=-0.22336106112989995*" -and $lrRun.StdOut -like "*iris multiple beta=[1.8559974929172862, 0.6508371593132873, 0.709131959136751, -0.5564826601670552]*")
+        }
+    }
+} finally {
+    if (Test-Path $lrDotnetTemp) { Remove-Item $lrDotnetTemp -Recurse -Force }
+}
+
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.
 $demoDir = [System.IO.Path]::GetFullPath((Join-Path $here "..\demo"))
 $pcaProj = Join-Path $demoDir "PcaAxiom\PcaDemo.axproj"
