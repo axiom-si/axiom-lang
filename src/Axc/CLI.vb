@@ -262,14 +262,18 @@ Public Module CLI
             Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input: " & ex.Message, "check the path and permissions")
         End Try
 
-        Dim bclJson = ResolveBclSource(Path.Combine("bcl", "src", "Json", "json.axm"))
-        Dim bclAudit = ResolveBclSource(Path.Combine("bcl", "src", "DebugAudit", "debug_audit.axm"))
-        If bclJson Is Nothing OrElse bclAudit Is Nothing Then
+        Dim bclJson = ResolveBclSourceDir(Path.Combine("bcl", "src", "Json"))
+        Dim bclAudit = ResolveBclSourceDir(Path.Combine("bcl", "src", "DebugAudit"))
+        If bclJson.Count = 0 OrElse bclAudit.Count = 0 Then
             Return EmitCliError(cliArgs.OutputFormat, file, "A0003",
-                                "cannot locate AXIOM BCL sources (bcl/src/Json/json.axm and bcl/src/DebugAudit/debug_audit.axm)",
+                                "cannot locate AXIOM BCL sources (bcl/src/Json and bcl/src/DebugAudit)",
                                 "run axc audit from inside the axiom-lang repository or set AXIOM_BCL_DIR")
         End If
-        For Each candidate In New String() {bclJson, bclAudit}
+        For Each candidate In bclJson
+            Dim full = Path.GetFullPath(candidate)
+            If Not ContainsPath(sourcePaths, full) Then sourcePaths.Add(full)
+        Next
+        For Each candidate In bclAudit
             Dim full = Path.GetFullPath(candidate)
             If Not ContainsPath(sourcePaths, full) Then sourcePaths.Add(full)
         Next
@@ -411,15 +415,17 @@ Public Module CLI
             Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input: " & ex.Message, "check the path and permissions")
         End Try
 
-        Dim bclCli = ResolveBclSource(Path.Combine("bcl", "src", "CommandLine", "command_line.axm"))
-        If bclCli Is Nothing Then
+        Dim bclCli = ResolveBclSourceDir(Path.Combine("bcl", "src", "CommandLine"))
+        If bclCli.Count = 0 Then
             Return EmitCliError(cliArgs.OutputFormat, file, "A0003",
-                                "cannot locate AXIOM BCL source bcl/src/CommandLine/command_line.axm",
+                                "cannot locate AXIOM BCL sources in bcl/src/CommandLine",
                                 "run axc cli from inside the axiom-lang repository or set AXIOM_BCL_DIR")
         End If
         Dim compileAll As New List(Of String)(compileSourcePaths)
-        Dim bclFull = Path.GetFullPath(bclCli)
-        If Not ContainsPath(compileAll, bclFull) Then compileAll.Add(bclFull)
+        For Each bclFile In bclCli
+            Dim bclFull = Path.GetFullPath(bclFile)
+            If Not ContainsPath(compileAll, bclFull) Then compileAll.Add(bclFull)
+        Next
 
         Dim units As New List(Of AxiomSourceUnit)()
         Dim userParsed As New List(Of KeyValuePair(Of String, ProgramNode))()
@@ -559,6 +565,37 @@ Public Module CLI
             CollectAuditProjectSources(refLoad.Project, sourcePaths, resources, visited, diagnostics)
         Next
     End Sub
+
+    Private Function ResolveBclSourceDir(relativeDir As String) As List(Of String)
+        Dim envDir = Environment.GetEnvironmentVariable("AXIOM_BCL_DIR")
+        If Not String.IsNullOrWhiteSpace(envDir) Then
+            Dim candidate = Path.Combine(envDir, relativeDir)
+            If Directory.Exists(candidate) Then Return ListBclSources(candidate)
+        End If
+        Dim roots As New List(Of String)()
+        roots.Add(Directory.GetCurrentDirectory())
+        roots.Add(AppContext.BaseDirectory)
+        For Each root In roots
+            Dim current = root
+            While Not String.IsNullOrEmpty(current)
+                Dim candidate = Path.Combine(current, relativeDir)
+                If Directory.Exists(candidate) Then Return ListBclSources(candidate)
+                Dim parent = Directory.GetParent(current)
+                If parent Is Nothing Then Exit While
+                current = parent.FullName
+            End While
+        Next
+        Return New List(Of String)()
+    End Function
+
+    Private Function ListBclSources(directoryPath As String) As List(Of String)
+        Dim files As New List(Of String)()
+        For Each f In Directory.GetFiles(directoryPath, "*.axm", SearchOption.TopDirectoryOnly)
+            files.Add(Path.GetFullPath(f))
+        Next
+        files.Sort(StringComparer.OrdinalIgnoreCase)
+        Return files
+    End Function
 
     Private Function ResolveBclSource(relative As String) As String
         Dim envDir = Environment.GetEnvironmentVariable("AXIOM_BCL_DIR")

@@ -562,7 +562,7 @@ try {
     Check "BCL CSV static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL CSV build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL CSV sources" ((@($j.sources) -join ",") -eq "csv.axm")
+    Check "BCL CSV sources" ((@($j.sources) -join ",") -eq "csv_access.axm,csv_constants.axm,csv_encode.axm,csv_io.axm,csv_parse.axm")
     Check "BCL CSV outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL CSV emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule) -and -not (Test-Path (Join-Path $bclCsvBin "Axiom.BCL.Csv.dll")) -and -not (Test-Path (Join-Path $bclCsvBin "Axiom.BCL.CsvInterop.vb")))
     $bclCsvIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -627,7 +627,7 @@ try {
     Check "BCL DataFrame static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL DataFrame build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL DataFrame sources" ((@($j.sources) -join ",") -eq "dataframe.axm")
+    Check "BCL DataFrame sources" ((@($j.sources) -join ",") -eq "df_access.axm,df_construct.axm,df_group.axm,df_helpers.axm,df_io.axm,df_summary.axm,df_transform.axm")
     Check "BCL DataFrame outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL DataFrame emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclDfIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -688,7 +688,7 @@ try {
     Check "BCL Stats static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Stats build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Stats sources" ((@($j.sources) -join ",") -eq "stats.axm")
+    Check "BCL Stats sources" ((@($j.sources) -join ",") -eq "stats_descriptive.axm,stats_df.axm,stats_dist.axm,stats_fisher.axm,stats_special.axm,stats_ttest.axm")
     Check "BCL Stats outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL Stats emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclStIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -750,7 +750,7 @@ try {
     Check "BCL Tensor static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Tensor build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Tensor sources" ((@($j.sources) -join ",") -eq "tensor.axm,tensor_f16.axm")
+    Check "BCL Tensor sources" ((@($j.sources) -join ",") -eq "tensor_backend.axm,tensor_f16_codec.axm,tensor_f16_core.axm,tensor_f16_create.axm,tensor_f16_linalg.axm,tensor_f16_meta.axm,tensor_f16_ops.axm,tensor_f16_reduce.axm,tensor_f32_core.axm,tensor_f32_create.axm,tensor_f32_linalg.axm,tensor_f32_meta.axm,tensor_f32_ops.axm,tensor_f32_reduce.axm,tensor_f64_core.axm,tensor_f64_create.axm,tensor_f64_linalg.axm,tensor_f64_meta.axm,tensor_f64_ops.axm,tensor_f64_reduce.axm,tensor_shape.axm")
     Check "BCL Tensor outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL Tensor emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclTnIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -811,7 +811,7 @@ try {
     Check "BCL KMeans static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL KMeans build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL KMeans sources" ((@($j.sources) -join ",") -eq "kmeans.axm")
+    Check "BCL KMeans sources" ((@($j.sources) -join ",") -eq "kmeans_distance.axm,kmeans_fit.axm,kmeans_predict.axm,kmeans_rng.axm")
     Check "BCL KMeans outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL KMeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclKmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -874,7 +874,7 @@ try {
     Check "BCL Mlp static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Mlp build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Mlp sources" ((@($j.sources) -join ",") -eq "mlp.axm")
+    Check "BCL Mlp sources" ((@($j.sources) -join ",") -eq "mlp_forward.axm,mlp_loss.axm,mlp_model.axm,mlp_train.axm")
     Check "BCL Mlp outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL Mlp emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclMlIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -974,7 +974,7 @@ try {
     Check "BCL FuzzyCmeans static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL FuzzyCmeans build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL FuzzyCmeans sources" ((@($j.sources) -join ",") -eq "fuzzycmeans.axm")
+    Check "BCL FuzzyCmeans sources" ((@($j.sources) -join ",") -eq "fcm_core.axm,fcm_fit.axm,fcm_predict.axm")
     Check "BCL FuzzyCmeans outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL FuzzyCmeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclFcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1037,7 +1037,7 @@ try {
     Check "BCL Dbscan static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Dbscan build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Dbscan sources" ((@($j.sources) -join ",") -eq "dbscan.axm")
+    Check "BCL Dbscan sources" ((@($j.sources) -join ",") -eq "dbscan_distance.axm,dbscan_fit.axm")
     Check "BCL Dbscan outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Dbscan emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclDbIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1100,7 +1100,7 @@ try {
     Check "BCL Hclust static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Hclust build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Hclust sources" ((@($j.sources) -join ",") -eq "hclust.axm")
+    Check "BCL Hclust sources" ((@($j.sources) -join ",") -eq "hclust_cut.axm,hclust_distance.axm,hclust_linkage.axm")
     Check "BCL Hclust outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Hclust emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclHcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1163,7 +1163,7 @@ try {
     Check "BCL Tsne static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Tsne build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Tsne sources" ((@($j.sources) -join ",") -eq "tsne.axm")
+    Check "BCL Tsne sources" ((@($j.sources) -join ",") -eq "tsne_affinity.axm,tsne_fit.axm")
     Check "BCL Tsne outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Tsne emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclTsIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1226,7 +1226,7 @@ try {
     Check "BCL Umap static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Umap build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Umap sources" ((@($j.sources) -join ",") -eq "umap.axm")
+    Check "BCL Umap sources" ((@($j.sources) -join ",") -eq "umap_fit.axm,umap_graph.axm")
     Check "BCL Umap outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Umap emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclUmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1289,7 +1289,7 @@ try {
     Check "BCL NetCdf static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL NetCdf build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL NetCdf sources" ((@($j.sources) -join ",") -eq "netcdf_core.axm,netcdf_df.axm")
+    Check "BCL NetCdf sources" ((@($j.sources) -join ",") -eq "netcdf_access.axm,netcdf_api.axm,netcdf_builder.axm,netcdf_df_read.axm,netcdf_df_write.axm,netcdf_format.axm")
     Check "BCL NetCdf outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL NetCdf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclNcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1351,7 +1351,7 @@ try {
     Check "BCL Pca static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Pca build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Pca sources" ((@($j.sources) -join ",") -eq "pca.axm")
+    Check "BCL Pca sources" ((@($j.sources) -join ",") -eq "pca_core.axm,pca_fit.axm,pca_tensor.axm")
     Check "BCL Pca outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Pca emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclPcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1411,7 +1411,7 @@ try {
     Check "BCL Nmf static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Nmf build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Nmf sources" ((@($j.sources) -join ",") -eq "nmf.axm")
+    Check "BCL Nmf sources" ((@($j.sources) -join ",") -eq "nmf_api.axm,nmf_core.axm,nmf_fit.axm")
     Check "BCL Nmf outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Nmf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclNmfIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1471,7 +1471,7 @@ try {
     Check "BCL Linreg static lib build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "BCL Linreg build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
-    Check "BCL Linreg sources" ((@($j.sources) -join ",") -eq "linreg.axm")
+    Check "BCL Linreg sources" ((@($j.sources) -join ",") -eq "linreg_multiple.axm,linreg_poly.axm,linreg_simple.axm,linreg_solve.axm,linreg_tensor.axm")
     Check "BCL Linreg outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Linreg emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclLrIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
@@ -1946,7 +1946,7 @@ try {
     $annotationInvalid = Join-Path $here "Invalid\annotation_misplaced.axm"
     $jsonProj = Join-Path $repoRoot "bcl\src\Json\Json.axproj"
     $auditProj = Join-Path $repoRoot "bcl\src\DebugAudit\DebugAudit.axproj"
-    $jsonSrc = Join-Path $repoRoot "bcl\src\Json\json.axm"
+    $jsonSrcDir = Join-Path $repoRoot "bcl\src\Json"
     $jsonFixture = Join-Path $here "Valid\json_roundtrip.axm"
 
     $annList = Invoke-Axc @("--annotations", $annotationFixture)
@@ -1974,10 +1974,13 @@ try {
         Check "JSON BCL emits annotation manifest" ((Test-Path $jb.outputs.annotations))
     }
     $jsonCombined = Join-Path $annTmp "json_combined.axm"
-    $jsonCombinedText = [System.IO.File]::ReadAllText($jsonSrc) + "`n" +
-                        [System.IO.File]::ReadAllText($jsonFixture) + "`n" +
-                        "(defn main -> Int (if (json_roundtrip_selfcheck) 0 1))`n"
-    [System.IO.File]::WriteAllText($jsonCombined, $jsonCombinedText, (New-Object System.Text.UTF8Encoding($false)))
+    $jsonParts = New-Object System.Collections.Generic.List[string]
+    foreach ($jf in (Get-ChildItem -Path $jsonSrcDir -Filter "*.axm" -File | Sort-Object Name)) {
+        $jsonParts.Add([System.IO.File]::ReadAllText($jf.FullName))
+    }
+    $jsonParts.Add([System.IO.File]::ReadAllText($jsonFixture))
+    $jsonParts.Add("(defn main -> Int (if (json_roundtrip_selfcheck) 0 1))")
+    [System.IO.File]::WriteAllText($jsonCombined, (($jsonParts -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
     $jsonRun = Invoke-Axc @("run", $jsonCombined, "--out", (Join-Path $annTmp "json_combined.exe"))
     Check "JSON BCL roundtrip selfcheck passes" ($jsonRun.ExitCode -eq 0)
 
