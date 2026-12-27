@@ -1567,6 +1567,56 @@ try {
     if (Test-Path $imDotnetTemp) { Remove-Item $imDotnetTemp -Recurse -Force }
 }
 
+# 12t. AXIOM U-Net segmentation project: train and test on unet/src/data32 derived from unet/data.
+$unetRoot = Join-Path (Split-Path -Parent $here) "unet"
+$unetProj = Join-Path $unetRoot "src\Unet.axproj"
+$unetData = Join-Path $unetRoot "src\data32"
+$unetBin = Join-Path $unetRoot "src\bin"
+$unetTmp = Join-Path $here "tmp_unet_dotnet"
+try {
+    if (Test-Path $unetBin) { Remove-Item $unetBin -Recurse -Force }
+    if (Test-Path $unetTmp) { Remove-Item $unetTmp -Recurse -Force }
+    New-Item -ItemType Directory -Path $unetTmp -Force | Out-Null
+    Get-ChildItem -Path $unetData -Filter "pred_*.png" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
+    $r = Invoke-Axc @("build", $unetProj, "--diags=json")
+    Check "U-Net project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "U-Net build ok + executable mode" ($j.ok -eq $true -and $j.mode -eq "executable")
+    Check "U-Net sources" ((@($j.sources) -join ",") -eq "unet_data.axm,unet_main.axm,unet_model.axm,unet_ops.axm,unet_train.axm")
+    Check "U-Net executable exists" (Test-Path $j.outputs.executable)
+    Check "U-Net dataset manifests exist" ((Test-Path (Join-Path $unetData "train.txt")) -and (Test-Path (Join-Path $unetData "val.txt")) -and (Test-Path (Join-Path $unetData "test.txt")))
+
+    if ($j.ok -eq $true -and (Test-Path $j.outputs.executable)) {
+        $unetExe = $j.outputs.executable
+        $unetRun = Invoke-Cmd $unetExe @($unetData, "30", "0.01") (Split-Path -Parent $here) $unetTmp
+        Check "U-Net training exits 0" ($unetRun.ExitCode -eq 0)
+        Check "U-Net prints config" ($unetRun.StdOut -like "*UNET_CONFIG train=16 val=4 test=4 epochs=30*")
+        Check "U-Net prints 30 epoch lines" (@($unetRun.StdOut -split "`n" | Where-Object { $_ -like "UNET_EPOCH *" }).Count -eq 30)
+        Check "U-Net result PASS" ($unetRun.StdOut -like "*UNET_RESULT PASS*")
+        $m = [regex]::Match($unetRun.StdOut, "UNET_METRICS train_loss=([0-9.eE+-]+) test_loss=([0-9.eE+-]+) test_acc=([0-9.eE+-]+) test_dice=([0-9.eE+-]+) test_iou=([0-9.eE+-]+)")
+        Check "U-Net metrics line present" $m.Success
+        if ($m.Success) {
+            $ci = [System.Globalization.CultureInfo]::InvariantCulture
+            $trainLoss = [double]::Parse($m.Groups[1].Value, $ci)
+            $testLoss = [double]::Parse($m.Groups[2].Value, $ci)
+            $testAcc = [double]::Parse($m.Groups[3].Value, $ci)
+            $testDice = [double]::Parse($m.Groups[4].Value, $ci)
+            $testIou = [double]::Parse($m.Groups[5].Value, $ci)
+            Check "U-Net train loss < 0.5" ($trainLoss -lt 0.5)
+            Check "U-Net test loss < 0.5" ($testLoss -lt 0.5)
+            Check "U-Net test accuracy >= 0.85" ($testAcc -ge 0.85)
+            Check "U-Net test Dice >= 0.55" ($testDice -ge 0.55)
+            Check "U-Net test IoU >= 0.40" ($testIou -ge 0.40)
+            Write-Host ("U-Net metrics: train_loss=" + $trainLoss.ToString($ci) + ", test_loss=" + $testLoss.ToString($ci) + ", test_acc=" + $testAcc.ToString($ci) + ", test_dice=" + $testDice.ToString($ci) + ", test_iou=" + $testIou.ToString($ci))
+        }
+        $predCount = @(Get-ChildItem -Path $unetData -Filter "pred_*.png" -File -ErrorAction SilentlyContinue).Count
+        Check "U-Net wrote 4 test prediction masks" ($predCount -eq 4)
+    }
+} finally {
+    if (Test-Path $unetTmp) { Remove-Item $unetTmp -Recurse -Force }
+}
+
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.
 $demoDir = [System.IO.Path]::GetFullPath((Join-Path $here "..\demo"))
 $pcaProj = Join-Path $demoDir "PcaAxiom\PcaDemo.axproj"
