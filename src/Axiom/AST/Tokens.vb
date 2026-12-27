@@ -1,10 +1,6 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
 Imports System.Globalization
 Imports System.Numerics
+Imports Axiom.Diagnostics
 
 Namespace Syntax
 

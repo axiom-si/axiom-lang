@@ -1,14 +1,8 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections
-Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Numerics
 Imports System.Reflection
 Imports System.Text
+Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 
 ''' <summary>JSON debug serializers for tokens, AST nodes and parse results.</summary>

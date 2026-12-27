@@ -7,7 +7,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Text
 
-Namespace Syntax
+Namespace Diagnostics
 
     ''' <summary>A position in source text. Lines and columns are 1-based; columns are exclusive end columns in spans.</summary>
     Public Structure SourcePosition

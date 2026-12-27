@@ -1,9 +1,5 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System.Collections.Generic
 Imports System.Text
+Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 
 ''' <summary>Result of canonical formatting attempt.</summary>

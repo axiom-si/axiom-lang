@@ -1,15 +1,8 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
 Imports System.IO
-Imports System.Linq
 Imports System.Text
 Imports System.Text.Json
 Imports System.Text.RegularExpressions
-Imports Axiom.Syntax
+Imports Axiom.Diagnostics
 
 Namespace CodeGen
 

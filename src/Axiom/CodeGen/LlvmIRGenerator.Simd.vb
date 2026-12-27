@@ -1,13 +1,7 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
 Imports System.Globalization
-Imports System.Numerics
-Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
+Imports Axiom.Diagnostics
 Imports Axiom.Syntax
+Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
 Namespace CodeGen
 
@@ -21,7 +15,7 @@ Namespace CodeGen
     '''   splat        : v2_splat v4_splat v8_splat v16_splat
     '''   memory       : vN_load arr index , vN_store arr index vector
     '''   elementwise  : + - * / neg abs min max (same operator names as scalar arithmetic)
-    '''   compare      : = != < <= > >= (two vector operands -> (VN Bool) mask)
+    '''   compare      : = != &lt; &lt;= > >= (two vector operands -> (VN Bool) mask)
     '''   select       : (vsel mask a b)
     '''   fma / sqrt   : (fma a b c), (sqrt x) on scalar or vector floats
     '''   reductions   : (hsum v), (hmax v), (hmin v) in lane order 0..N-1

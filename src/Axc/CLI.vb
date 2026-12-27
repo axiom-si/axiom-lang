@@ -1,17 +1,10 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
 Imports System.ComponentModel
-Imports System.Diagnostics
 Imports System.Globalization
 Imports System.IO
 Imports System.Text
-Imports Axiom.Syntax
 Imports Axiom.CodeGen
-Imports Microsoft.VisualBasic
+Imports Axiom.Diagnostics
+Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.CommandLine
 Imports Microsoft.VisualBasic.CommandLine.InteropService.SharedORM
 Imports Microsoft.VisualBasic.CommandLine.Reflection

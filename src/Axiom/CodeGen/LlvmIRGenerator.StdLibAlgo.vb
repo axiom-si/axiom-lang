@@ -1,11 +1,6 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
-Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
+Imports Axiom.Diagnostics
 Imports Axiom.Syntax
+Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
 Namespace CodeGen
 
