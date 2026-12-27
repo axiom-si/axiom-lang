@@ -1,11 +1,4 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
 Imports System.Globalization
-Imports System.Linq
 Imports System.Numerics
 Imports System.Text
 Imports Axiom.Diagnostics
