@@ -1,3 +1,6 @@
 [submodule "bcl"]
 	path = bcl
 	url = https://github.com/axiom-language/axiom-bcl.git
+[submodule "deepseek"]
+	path = deepseek
+	url = https://github.com/axiom-language/deepseek.git
