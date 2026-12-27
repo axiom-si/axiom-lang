@@ -1266,6 +1266,69 @@ try {
     if (Test-Path $umDotnetTemp) { Remove-Item $umDotnetTemp -Recurse -Force }
 }
 
+# 12o. AXIOM BCL NetCdf static library (NetCDF classic read/write) + NetCdf AXIOM demo + VB.NET Iris round-trip/algorithm test.
+$bclNcDir = Join-Path $here "..\bcl\src\NetCdf"
+$bclNcProj = Join-Path $bclNcDir "NetCdf.axproj"
+$bclNcBin = Join-Path $bclNcDir "bin"
+$ncDemoDir = Join-Path $here "..\demo\NetCdfAxiom"
+$ncDemoProj = Join-Path $ncDemoDir "NetCdfDemo.axproj"
+$ncDemoBin = Join-Path $ncDemoDir "bin"
+$vbNcDir = Join-Path $here "..\demo\VbNetCdfDemo"
+$vbNcProj = Join-Path $vbNcDir "VbNetCdfDemo.vbproj"
+$ncDotnetTemp = Join-Path $here "tmp_netcdf_dotnet"
+try {
+    if (Test-Path $bclNcBin) { Remove-Item $bclNcBin -Recurse -Force }
+    if (Test-Path $ncDemoBin) { Remove-Item $ncDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbNcDir "bin")) { Remove-Item (Join-Path $vbNcDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbNcDir "obj")) { Remove-Item (Join-Path $vbNcDir "obj") -Recurse -Force }
+    if (Test-Path $ncDotnetTemp) { Remove-Item $ncDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $ncDotnetTemp -Force | Out-Null
+
+    # 1) NetCdf BCL static library (references the DataFrame BCL).
+    $r = Invoke-Axc @("build", $bclNcProj, "--diags=json")
+    Check "BCL NetCdf static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL NetCdf build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL NetCdf sources" ((@($j.sources) -join ",") -eq "netcdf_core.axm,netcdf_df.axm")
+    Check "BCL NetCdf outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL NetCdf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclNcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL NetCdf IR exports NetCDF APIs" ($bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_df*' -and $bclNcIrText -like '*define dso_local void @axm_fn_nc_write_df*' -and $bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_var_f64*' -and $bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_f64_matrix*')
+    Check "BCL NetCdf IR references DataFrame BCL" ($bclNcIrText -like '*declare ptr @axm_fn_df_col*' -or $bclNcIrText -like '*declare ptr @axm_fn_df_from_csv*')
+
+    # 2) NetCdf demo AXIOM project uses NetCdf + DataFrame/Stats/KMeans BCL on demo/bezdekIris.csv.
+    $r = Invoke-Axc @("build", $ncDemoProj, "--diags=json")
+    Check "NetCdf demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "NetCdf demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "NetCdf demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "NetCdf demo exports 16 APIs" (@($j.exports).Count -eq 16)
+    $ncDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "NetCdf demo IR declares BCL functions" ($ncDemoIrText -like '*declare ptr @axm_fn_nc_read_df*' -and $ncDemoIrText -like '*declare void @axm_fn_nc_write_df*' -and $ncDemoIrText -like '*declare ptr @axm_fn_stats_t_test_df_groups*' -and $ncDemoIrText -like '*declare ptr @axm_fn_kmeans_fit*')
+    $ncInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "NetCdf demo VB interop APIs" ($ncInteropText -like "*Public Function nc_demo_selfcheck(tmp_path As String) As Boolean*" -and $ncInteropText -like "*Public Function nc_demo_write_csv(csv_path As String, nc_path As String) As Long*" -and $ncInteropText -like "*Public Function nc_demo_kmeans(nc_path As String, k As Long, max_iters As Long, seed As Long, labels_out As Double(), centroids_out As Double(), stats_out As Double()) As Long*")
+
+    # 3) VB.NET demo validates NetCDF classic layout, external CDF-1/CDF-2/record files and algorithm parity.
+    $dotnetExe = (Get-Command dotnet).Source
+    $ncBuild = Invoke-Cmd $dotnetExe @("build", $vbNcProj, "-v", "minimal", "--nologo", "-m:1") $here $ncDotnetTemp
+    Check "VB NetCdf demo builds" ($ncBuild.ExitCode -eq 0)
+    if ($ncBuild.ExitCode -ne 0) {
+        Write-Host $ncBuild.StdOut
+        Write-Host $ncBuild.StdErr
+    } else {
+        $ncExe = Join-Path $vbNcDir "bin\Debug\net10.0\VbNetCdfDemo.exe"
+        Check "VB NetCdf demo exe exists" (Test-Path $ncExe)
+        if (Test-Path $ncExe) {
+            $ncRun = Invoke-Cmd $ncExe @() $vbNcDir $ncDotnetTemp
+            Check "VB NetCdf demo exits 0" ($ncRun.ExitCode -eq 0)
+            Check "VB NetCdf demo checks pass" ($ncRun.StdOut -like "*NetCdf BCL demo checks: 151, failures: 0*")
+            Check "VB NetCdf demo reports Iris parity" ($ncRun.StdOut -like "*NetCDF: nrow=150, ncol=6*" -and $ncRun.StdOut -like "*purity=0.8933333333333333*")
+        }
+    }
+} finally {
+    if (Test-Path $ncDotnetTemp) { Remove-Item $ncDotnetTemp -Recurse -Force }
+}
+
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.
 $demoDir = [System.IO.Path]::GetFullPath((Join-Path $here "..\demo"))
 $pcaProj = Join-Path $demoDir "PcaAxiom\PcaDemo.axproj"
