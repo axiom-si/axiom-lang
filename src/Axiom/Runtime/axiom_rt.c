@@ -12,6 +12,7 @@
 #include <limits.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <wchar.h>
 
 #define AXM_EXPORT __declspec(dllexport)
 
@@ -3106,4 +3107,317 @@ cleanup:
     if (hOut) for (int64_t i = 0; i < no; ++i) free(hOut[i]);
     free(dIn); free(dOut); free(hIn); free(hOut); free(iArgs); free(fArgs); free(params);
     return failure;
+}
+
+/* ------------------------------------------------------------------ */
+/* Optional .NET (CoreCLR) hosting bridge (netcore-hosting)             */
+/*                                                                      */
+/* The bridge locates hostfxr.dll (DOTNET_ROOT / AXM_DOTNET_ROOT /      */
+/* AXM_DOTNET_HOSTFXR / default .NET install), initializes the runtime  */
+/* for a runtimeconfig.json, acquires the                                */
+/* load_assembly_and_get_function_pointer delegate and resolves public   */
+/* static [UnmanagedCallersOnly] managed methods to native function     */
+/* pointers. All COM-style hosting calls are loaded dynamically so      */
+/* AXIOM programs do not link against nethost/hostfxr at build time.    */
+/* ------------------------------------------------------------------ */
+
+typedef void* axm_hostfxr_handle;
+typedef int32_t (__cdecl *axm_hostfxr_init_fn)(const wchar_t* runtimeConfigPath, const void* parameters, axm_hostfxr_handle* hostContext);
+typedef int32_t (__cdecl *axm_hostfxr_get_delegate_fn)(axm_hostfxr_handle hostContext, int32_t type, void** delegateOut);
+typedef int32_t (__cdecl *axm_hostfxr_close_fn)(axm_hostfxr_handle hostContext);
+typedef int32_t (__stdcall *axm_load_assembly_fn)(const wchar_t* assemblyPath, const wchar_t* typeName, const wchar_t* methodName,
+                                                  const wchar_t* delegateTypeName, void* reserved, void** delegateOut);
+
+#define AXM_HOSTFXR_HDT_LOAD_ASSEMBLY_AND_GET_FUNCTION_POINTER 5
+#define AXM_UNMANAGEDCALLERSONLY_METHOD ((const wchar_t*)(intptr_t)-1)
+
+static HMODULE g_dotnet_hostfxr_lib;
+static axm_hostfxr_init_fn g_dotnet_hostfxr_init;
+static axm_hostfxr_get_delegate_fn g_dotnet_hostfxr_get_delegate;
+static axm_hostfxr_close_fn g_dotnet_hostfxr_close;
+static axm_load_assembly_fn g_dotnet_load_assembly;
+static axm_hostfxr_handle g_dotnet_context;
+static int g_dotnet_fns_loaded;
+static int g_dotnet_state; /* 0 = not started, 1 = runtime ready, -1 = failed */
+static wchar_t g_dotnet_hostfxr_path[4096];
+static char g_dotnet_error[4096];
+static char g_dotnet_probe_text[4096];
+
+static void axm_dotnet_clear_error(void) {
+    g_dotnet_error[0] = 0;
+}
+
+static int axm_dotnet_narrow(const wchar_t* wide, char* out, int cap) {
+    if (cap <= 0) return 0;
+    if (!wide) { out[0] = 0; return 0; }
+    int n = WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, cap, NULL, NULL);
+    if (n <= 0) { out[0] = 0; return 0; }
+    out[cap - 1] = 0;
+    return 1;
+}
+
+static int axm_dotnet_widen(const char* utf8, wchar_t* out, int cap) {
+    if (cap <= 0) return 0;
+    if (!utf8) { out[0] = 0; return 0; }
+    int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, out, cap);
+    if (n <= 0) { out[0] = 0; return 0; }
+    out[cap - 1] = 0;
+    return 1;
+}
+
+static unsigned long axm_dotnet_next_version_part(const wchar_t** cursor) {
+    const wchar_t* p = *cursor;
+    while (*p && (*p < L'0' || *p > L'9')) p++;
+    unsigned long value = 0;
+    while (*p >= L'0' && *p <= L'9') {
+        value = value * 10 + (unsigned long)(*p - L'0');
+        p++;
+    }
+    if (*p == L'.') p++;
+    *cursor = p;
+    return value;
+}
+
+static int axm_dotnet_version_greater(const wchar_t* a, const wchar_t* b) {
+    const wchar_t* pa = a;
+    const wchar_t* pb = b;
+    for (int i = 0; i < 8; i++) {
+        unsigned long na = axm_dotnet_next_version_part(&pa);
+        unsigned long nb = axm_dotnet_next_version_part(&pb);
+        if (na != nb) return na > nb;
+        if (!*pa && !*pb) return 0;
+    }
+    return 0;
+}
+
+static int axm_dotnet_probe_root(const wchar_t* root, wchar_t* bestDll, int bestDllCap, wchar_t* bestVersion, int bestVersionCap) {
+    wchar_t pattern[4096];
+    if (swprintf(pattern, 4096, L"%ls\\host\\fxr\\*", root) < 0) return 0;
+    WIN32_FIND_DATAW data;
+    HANDLE find = FindFirstFileW(pattern, &data);
+    if (find == INVALID_HANDLE_VALUE) return 0;
+    int found = 0;
+    do {
+        if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
+        if (wcscmp(data.cFileName, L".") == 0 || wcscmp(data.cFileName, L"..") == 0) continue;
+        wchar_t dll[4096];
+        if (swprintf(dll, 4096, L"%ls\\host\\fxr\\%ls\\hostfxr.dll", root, data.cFileName) < 0) continue;
+        DWORD attrs = GetFileAttributesW(dll);
+        if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY)) continue;
+        if (!found || axm_dotnet_version_greater(data.cFileName, bestVersion)) {
+            found = 1;
+            wcsncpy(bestVersion, data.cFileName, (size_t)bestVersionCap - 1);
+            bestVersion[bestVersionCap - 1] = 0;
+            wcsncpy(bestDll, dll, (size_t)bestDllCap - 1);
+            bestDll[bestDllCap - 1] = 0;
+        }
+    } while (FindNextFileW(find, &data));
+    FindClose(find);
+    return found;
+}
+
+static int axm_dotnet_find_hostfxr(wchar_t* out, int outCap, char* err, size_t errCap) {
+    wchar_t envPath[4096];
+    DWORD n = GetEnvironmentVariableW(L"AXM_DOTNET_HOSTFXR", envPath, 4096);
+    if (n > 0 && n < 4096) {
+        DWORD attrs = GetFileAttributesW(envPath);
+        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+            wcsncpy(out, envPath, (size_t)outCap - 1);
+            out[outCap - 1] = 0;
+            return 1;
+        }
+        snprintf(err, errCap, "AXM_DOTNET_HOSTFXR does not point to an existing hostfxr.dll");
+        return 0;
+    }
+
+    wchar_t roots[8][4096];
+    int rootCount = 0;
+    const wchar_t* envRoots[3] = { L"AXM_DOTNET_ROOT", L"DOTNET_ROOT_X64", L"DOTNET_ROOT" };
+    for (int i = 0; i < 3; i++) {
+        DWORD rn = GetEnvironmentVariableW(envRoots[i], roots[rootCount], 4096);
+        if (rn > 0 && rn < 4096) rootCount++;
+    }
+    int explicitRootCount = rootCount;
+
+    wchar_t programFiles[1024];
+    DWORD pf = GetEnvironmentVariableW(L"ProgramFiles", programFiles, 1024);
+    if (pf > 0 && pf < 1024 && rootCount < 8) swprintf(roots[rootCount++], 4096, L"%ls\\dotnet", programFiles);
+    DWORD pfx86 = GetEnvironmentVariableW(L"ProgramFiles(x86)", programFiles, 1024);
+    if (pfx86 > 0 && pfx86 < 1024 && rootCount < 8) swprintf(roots[rootCount++], 4096, L"%ls\\dotnet", programFiles);
+    wchar_t searchBuf[4096];
+    DWORD sn = SearchPathW(NULL, L"dotnet.exe", NULL, 4096, searchBuf, NULL);
+    if (sn > 0 && sn < 4096 && rootCount < 8) {
+        wchar_t* slash = wcsrchr(searchBuf, L'\\');
+        if (slash) {
+            *slash = 0;
+            wcsncpy(roots[rootCount], searchBuf, 4095);
+            roots[rootCount][4095] = 0;
+            rootCount++;
+        }
+    }
+
+    wchar_t bestDll[4096];
+    wchar_t bestVersion[256];
+    int found = 0;
+    for (int i = 0; i < rootCount; i++) {
+        wchar_t dll[4096];
+        wchar_t version[256];
+        if (!axm_dotnet_probe_root(roots[i], dll, 4096, version, 256)) continue;
+        if (!found || axm_dotnet_version_greater(version, bestVersion)) {
+            found = 1;
+            wcsncpy(bestDll, dll, 4095);
+            bestDll[4095] = 0;
+            wcsncpy(bestVersion, version, 255);
+            bestVersion[255] = 0;
+        }
+        if (i < explicitRootCount) break; /* explicit roots take priority */
+    }
+    if (!found) {
+        snprintf(err, errCap, "hostfxr.dll was not found; install the .NET runtime or set DOTNET_ROOT / AXM_DOTNET_ROOT / AXM_DOTNET_HOSTFXR");
+        return 0;
+    }
+    wcsncpy(out, bestDll, (size_t)outCap - 1);
+    out[outCap - 1] = 0;
+    return 1;
+}
+
+static int axm_dotnet_ensure_hostfxr(void) {
+    if (g_dotnet_fns_loaded) return 1;
+    wchar_t path[4096];
+    char err[512];
+    if (!axm_dotnet_find_hostfxr(path, 4096, err, sizeof(err))) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "%s", err);
+        return 0;
+    }
+    HMODULE lib = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+    if (!lib) lib = LoadLibraryW(path);
+    if (!lib) {
+        char narrow[4096];
+        if (!axm_dotnet_narrow(path, narrow, sizeof(narrow))) strcpy(narrow, "<hostfxr.dll>");
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "unable to load hostfxr '%s' (win32 error %lu)", narrow, (unsigned long)GetLastError());
+        return 0;
+    }
+    g_dotnet_hostfxr_lib = lib;
+    g_dotnet_hostfxr_init = (axm_hostfxr_init_fn)(void*)GetProcAddress(lib, "hostfxr_initialize_for_runtime_config");
+    g_dotnet_hostfxr_get_delegate = (axm_hostfxr_get_delegate_fn)(void*)GetProcAddress(lib, "hostfxr_get_runtime_delegate");
+    g_dotnet_hostfxr_close = (axm_hostfxr_close_fn)(void*)GetProcAddress(lib, "hostfxr_close");
+    if (!g_dotnet_hostfxr_init || !g_dotnet_hostfxr_get_delegate) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "hostfxr.dll is missing hostfxr_initialize_for_runtime_config / hostfxr_get_runtime_delegate");
+        return 0;
+    }
+    wcsncpy(g_dotnet_hostfxr_path, path, 4095);
+    g_dotnet_hostfxr_path[4095] = 0;
+    g_dotnet_fns_loaded = 1;
+    return 1;
+}
+
+AXM_EXPORT const char* axm_dotnet_error(void) {
+    return g_dotnet_error;
+}
+
+AXM_EXPORT const char* axm_dotnet_probe(void) {
+    wchar_t path[4096];
+    char narrow[4096];
+    char err[512];
+    if (!axm_dotnet_find_hostfxr(path, 4096, err, sizeof(err))) {
+        snprintf(g_dotnet_probe_text, sizeof(g_dotnet_probe_text), "unavailable: %s", err);
+        return g_dotnet_probe_text;
+    }
+    if (!axm_dotnet_narrow(path, narrow, sizeof(narrow))) {
+        snprintf(g_dotnet_probe_text, sizeof(g_dotnet_probe_text), "unavailable: hostfxr path is not valid UTF-8");
+        return g_dotnet_probe_text;
+    }
+    snprintf(g_dotnet_probe_text, sizeof(g_dotnet_probe_text), "ok: %s", narrow);
+    return g_dotnet_probe_text;
+}
+
+AXM_EXPORT int64_t axm_dotnet_start(const char* runtime_config_path) {
+    if (g_dotnet_state == 1) return 0;
+    axm_dotnet_clear_error();
+    if (!runtime_config_path || !runtime_config_path[0]) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "runtime config path is empty");
+        return -1;
+    }
+    if (!axm_dotnet_ensure_hostfxr()) return -1;
+
+    char full[4096];
+    DWORD len = GetFullPathNameA(runtime_config_path, (DWORD)sizeof(full), full, NULL);
+    if (len == 0 || len >= (DWORD)sizeof(full)) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "unable to resolve runtime config path '%s'", runtime_config_path);
+        return -1;
+    }
+    wchar_t fullWide[4096];
+    if (!axm_dotnet_widen(full, fullWide, 4096)) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "runtime config path is not valid UTF-8: %s", full);
+        return -1;
+    }
+    DWORD attrs = GetFileAttributesW(fullWide);
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "runtime config file not found: %s", full);
+        return -1;
+    }
+
+    axm_hostfxr_handle ctx = NULL;
+    int32_t rc = g_dotnet_hostfxr_init(fullWide, NULL, &ctx);
+    if (rc < 0 || ctx == NULL) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error),
+                 "hostfxr_initialize_for_runtime_config failed (rc=0x%08X) for '%s'; verify the runtimeconfig.json targets an installed .NET runtime",
+                 (unsigned)rc, full);
+        if (ctx && g_dotnet_hostfxr_close) g_dotnet_hostfxr_close(ctx);
+        g_dotnet_state = -1;
+        return (int64_t)rc != 0 ? (int64_t)rc : -1;
+    }
+
+    void* loadFn = NULL;
+    int32_t rc2 = g_dotnet_hostfxr_get_delegate(ctx, AXM_HOSTFXR_HDT_LOAD_ASSEMBLY_AND_GET_FUNCTION_POINTER, &loadFn);
+    if (rc2 < 0 || loadFn == NULL) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "hostfxr_get_runtime_delegate(load_assembly_and_get_function_pointer) failed (rc=0x%08X)", (unsigned)rc2);
+        if (g_dotnet_hostfxr_close) g_dotnet_hostfxr_close(ctx);
+        g_dotnet_state = -1;
+        return (int64_t)rc2 != 0 ? (int64_t)rc2 : -1;
+    }
+
+    g_dotnet_context = ctx;
+    g_dotnet_load_assembly = (axm_load_assembly_fn)loadFn;
+    g_dotnet_state = 1;
+    return 0;
+}
+
+AXM_EXPORT int64_t axm_dotnet_resolve(const char* assembly_path, const char* type_name, const char* method_name) {
+    if (g_dotnet_state != 1 || !g_dotnet_load_assembly) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "the .NET runtime is not started; call __dotnet_start before __dotnet_resolve");
+        return 0;
+    }
+    axm_dotnet_clear_error();
+    if (!assembly_path || !assembly_path[0] || !type_name || !type_name[0] || !method_name || !method_name[0]) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "__dotnet_resolve requires non-empty assembly path, type name and method name");
+        return 0;
+    }
+
+    char full[4096];
+    DWORD len = GetFullPathNameA(assembly_path, (DWORD)sizeof(full), full, NULL);
+    if (len == 0 || len >= (DWORD)sizeof(full)) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "unable to resolve managed assembly path '%s'", assembly_path);
+        return 0;
+    }
+    wchar_t fullWide[4096], typeWide[1024], methodWide[512];
+    if (!axm_dotnet_widen(full, fullWide, 4096) || !axm_dotnet_widen(type_name, typeWide, 1024) || !axm_dotnet_widen(method_name, methodWide, 512)) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "managed assembly/type/method name is not valid UTF-8");
+        return 0;
+    }
+    DWORD attrs = GetFileAttributesW(fullWide);
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error), "managed assembly not found: %s", full);
+        return 0;
+    }
+
+    void* fn = NULL;
+    int32_t rc = g_dotnet_load_assembly(fullWide, typeWide, methodWide, AXM_UNMANAGEDCALLERSONLY_METHOD, NULL, &fn);
+    if (rc != 0 || fn == NULL) {
+        snprintf(g_dotnet_error, sizeof(g_dotnet_error),
+                 "load_assembly_and_get_function_pointer failed (rc=0x%08X) for [%s]::%s in '%s'; the method must be public static and [UnmanagedCallersOnly]",
+                 (unsigned)rc, type_name, method_name, full);
+        return 0;
+    }
+    return (int64_t)(intptr_t)fn;
 }

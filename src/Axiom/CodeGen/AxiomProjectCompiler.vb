@@ -18,6 +18,7 @@ Namespace CodeGen
         Public Property ObjectFile As String
         Public Property StaticLibraryFile As String
         Public Property DllFile As String
+        Public Property ExecutableFile As String = String.Empty
         Public Property InteropFile As String
         Public Property HeaderFile As String = String.Empty
         Public Property AnnotationManifestFile As String = String.Empty
@@ -143,8 +144,9 @@ Namespace CodeGen
             Next
 
             Dim exportsFilter As IEnumerable(Of String) = Nothing
-            If project.Exports.Count > 0 Then exportsFilter = project.Exports
-            Dim moduleKind = If(project.IsStaticLibrary, AxiomModuleKind.StaticLibrary, AxiomModuleKind.Library)
+            If project.Exports.Count > 0 AndAlso Not project.IsExecutable Then exportsFilter = project.Exports
+            Dim moduleKind = If(project.IsExecutable, AxiomModuleKind.Executable,
+                                If(project.IsStaticLibrary, AxiomModuleKind.StaticLibrary, AxiomModuleKind.Library))
             Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols, project.Resources)
             If irResult IsNot Nothing AndAlso irResult.Diagnostics IsNot Nothing Then allDiags.AddRange(irResult.Diagnostics)
             If Not irResult.Success Then
@@ -166,8 +168,9 @@ Namespace CodeGen
             Dim objFile = Path.Combine(outDir, baseName & ".obj")
             Dim libFile = Path.Combine(outDir, baseName & ".lib")
             Dim dllFile = Path.Combine(outDir, baseName & ".dll")
+            Dim exeFile = Path.Combine(outDir, baseName & ".exe")
             Dim interopFile As String = Nothing
-            If project.GenerateInterop AndAlso Not project.IsStaticLibrary Then interopFile = project.ResolveInteropFile()
+            If project.GenerateInterop AndAlso Not project.IsStaticLibrary AndAlso Not project.IsExecutable Then interopFile = project.ResolveInteropFile()
             Dim headerFile As String = Nothing
             If project.GenerateHeader AndAlso project.IsLibrary Then headerFile = project.ResolveHeaderFile()
 
@@ -209,6 +212,48 @@ Namespace CodeGen
                                       If(runtimeError, "AXIOM runtime compile failed"),
                                       "verify that clang.exe can compile the embedded AXIOM standard-library runtime"))
                 Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile)
+            End If
+
+            If project.IsExecutable Then
+                ' 2e) Executable AXIOM program: link the object + runtime object (and referenced static AXIOM libraries) into a native .exe.
+                Dim exeClangExe = Path.Combine(llvmBinDir, "clang.exe")
+                If Not File.Exists(exeClangExe) Then
+                    allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
+                                          "clang.exe was not found in " & llvmBinDir, "set LLVM_BIN_DIR / llvmBinDir to a full LLVM x64 installation"))
+                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, String.Empty, String.Empty, Nothing, -1, String.Empty, exeFile)
+                End If
+                Dim exeArgs As New List(Of String) From {objFile, runtimeObject}
+                exeArgs.AddRange(referenceLibraries)
+                exeArgs.Add("-o")
+                exeArgs.Add(exeFile)
+                exeArgs.Add("--target=" & project.TargetTriple)
+                Dim exeRun = RunTool(exeClangExe, exeArgs.ToArray(), outDir, options.TimeoutMs)
+                If Not exeRun.Success Then
+                    Dim detail = If(String.IsNullOrWhiteSpace(exeRun.ErrorMessage), exeRun.StdErr, exeRun.ErrorMessage)
+                    allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
+                                          "executable link failed (clang exit " & exeRun.ExitCode & "): " & detail.Trim(),
+                                          "verify clang/lld-link and the MSVC CRT are available in " & llvmBinDir))
+                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, String.Empty, String.Empty, Nothing, exeRun.ExitCode, detail, exeFile)
+                End If
+                Return New AxiomProjectBuildResult With {
+                    .Project = project,
+                    .SourceFiles = sourceFiles.Select(Function(s) s.RelativePath).ToList().AsReadOnly(),
+                    .IrResult = irResult,
+                    .Diagnostics = allDiags.AsReadOnly(),
+                    .Success = True,
+                    .OutputDirectory = outDir,
+                    .IrFile = irFile,
+                    .ObjectFile = objFile,
+                    .StaticLibraryFile = String.Empty,
+                    .DllFile = String.Empty,
+                    .ExecutableFile = exeFile,
+                    .InteropFile = String.Empty,
+                    .HeaderFile = String.Empty,
+                    .AnnotationManifestFile = annotationManifestFile,
+                    .ExportedFunctions = irResult.ExportedFunctions,
+                    .LlvmExitCode = 0,
+                    .LlvmErrorText = String.Empty
+                }
             End If
 
             Dim llvmLibExe = Path.Combine(llvmBinDir, "llvm-lib.exe")
@@ -482,7 +527,7 @@ Namespace CodeGen
         Private Shared Function Failure(project As AxiomProject, diags As List(Of AxiomDiagnostic), sourceFiles As IReadOnlyList(Of String),
                                         irResult As AxiomIrResult, Optional outDir As String = Nothing, Optional irFile As String = Nothing,
                                         Optional objFile As String = Nothing, Optional libFile As String = Nothing, Optional dllFile As String = Nothing,
-                                        Optional interopFile As String = Nothing, Optional llvmExitCode As Integer = -1, Optional llvmError As String = "") As AxiomProjectBuildResult
+                                        Optional interopFile As String = Nothing, Optional llvmExitCode As Integer = -1, Optional llvmError As String = "", Optional executableFile As String = Nothing) As AxiomProjectBuildResult
             Dim exported As IReadOnlyList(Of AxiomApiFunction) = If(irResult IsNot Nothing AndAlso irResult.ExportedFunctions IsNot Nothing,
                                                                   irResult.ExportedFunctions, CType(New List(Of AxiomApiFunction)(), IReadOnlyList(Of AxiomApiFunction)))
             Return New AxiomProjectBuildResult With {
@@ -496,6 +541,7 @@ Namespace CodeGen
                 .ObjectFile = objFile,
                 .StaticLibraryFile = libFile,
                 .DllFile = dllFile,
+                .ExecutableFile = If(executableFile, String.Empty),
                 .InteropFile = interopFile,
                 .ExportedFunctions = exported,
                 .LlvmExitCode = llvmExitCode,

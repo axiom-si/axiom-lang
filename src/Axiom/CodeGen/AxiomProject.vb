@@ -44,6 +44,12 @@ Namespace CodeGen
             End Get
         End Property
 
+        Public ReadOnly Property IsExecutable As Boolean
+            Get
+                Return String.Equals(OutputType, "executable", StringComparison.OrdinalIgnoreCase)
+            End Get
+        End Property
+
         Public Function ResolveProjectPath(relativeOrAbsolute As String) As String
             If String.IsNullOrWhiteSpace(relativeOrAbsolute) Then relativeOrAbsolute = "."
             If Path.IsPathRooted(relativeOrAbsolute) Then Return Path.GetFullPath(relativeOrAbsolute)
@@ -189,10 +195,12 @@ Namespace CodeGen
                     canonicalOutputType = "library"
                 Case "staticlibrary", "static_library", "static-library"
                     canonicalOutputType = "staticlibrary"
+                Case "executable", "exe"
+                    canonicalOutputType = "executable"
                 Case Else
                     ProjectError(DiagnosticCodes.ProjectMetadataInvalid,
                                  "outputType '" & rawOutputType & "' is not supported",
-                                 "supported outputType values: ""library"" (DLL + static .lib + VB interop) or ""staticLibrary"" (AXIOM static .lib only)")
+                                 "supported outputType values: ""library"" (DLL + static .lib + VB interop), ""staticLibrary"" (AXIOM static .lib only) or ""executable"" (native .exe)")
                     canonicalOutputType = "library"
             End Select
 
@@ -220,6 +228,11 @@ Namespace CodeGen
                 ProjectError(DiagnosticCodes.ProjectMetadataInvalid,
                              "generateInterop is not supported for outputType ""staticLibrary""",
                              "static AXIOM libraries are linked directly by other AXIOM projects and do not emit a VB.NET interop module")
+            End If
+            If project.IsExecutable AndAlso project.GenerateInterop Then
+                ProjectError(DiagnosticCodes.ProjectMetadataInvalid,
+                             "generateInterop is not supported for outputType ""executable""",
+                             "executable AXIOM programs expose a native main entry point instead of VB.NET P/Invoke exports")
             End If
 
             If String.IsNullOrWhiteSpace(project.OutputDirectory) Then project.OutputDirectory = "bin"

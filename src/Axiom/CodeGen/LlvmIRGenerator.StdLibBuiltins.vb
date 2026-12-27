@@ -29,6 +29,13 @@ Namespace CodeGen
                     Return True
                 End If
             End If
+            If name.StartsWith("__dotnet_", StringComparison.Ordinal) Then
+                Dim dotnetType As AxType = Nothing
+                If TryInferDotNetCall(name, expr, scope, dotnetType) Then
+                    result = dotnetType
+                    Return True
+                End If
+            End If
             If TryInferPreludeStdCall(name, expr, scope, result) Then Return True
             If TryInferStrIoStdCall(name, expr, scope, result) Then Return True
             If TryInferCollStdCall(name, expr, scope, result) Then Return True
@@ -38,6 +45,7 @@ Namespace CodeGen
         End Function
 
         Friend Function TryInferStdCallWithExpected(name As String, expr As CallExprNode, expected As AxType, scope As InferScope) As AxType
+            If name = "__dotnet_bind" Then Return TryInferDotNetCallWithExpected(name, expr, expected, scope)
             If Not expected.IsVec AndAlso Not expected.IsSet AndAlso Not expected.IsList AndAlso Not expected.IsMap AndAlso Not expected.IsHandle Then Return Nothing
             Select Case name
                 Case "vec"
@@ -78,6 +86,13 @@ Namespace CodeGen
                 If TryEmitResourceCall(ctx, name, callExpr, resourceValue) Then
                     value = resourceValue
                     handled = True
+                    Return True
+                End If
+            End If
+            If name.StartsWith("__dotnet_", StringComparison.Ordinal) Then
+                Dim dotnetValue As IRValue = Nothing
+                If TryEmitDotNetCall(ctx, name, callExpr, dotnetValue, handled) Then
+                    value = dotnetValue
                     Return True
                 End If
             End If

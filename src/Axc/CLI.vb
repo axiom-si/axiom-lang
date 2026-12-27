@@ -577,7 +577,7 @@ Public Module CLI
     ''' <returns>0 when compilation succeeds; 1 on lexer/parser/IR/LLVM errors.</returns>
     <ExportAPI("build")>
     <Description("Parse AXIOM, lower to LLVM IR, emit .ll and compile/link to a native x86-64 executable using LLVM.")>
-    <Usage("axc build &lt;file.axm&gt; [--out &lt;program.exe&gt;] [--ir-out &lt;file.ll&gt;] [--diags=json]")>
+    <Usage("axc build &lt;file.axm|file.axproj&gt; [--out &lt;program.exe&gt;] [--ir-out &lt;file.ll&gt;] [--diags=json]")>
     Public Function BuildCommand(args As CommandLine) As Integer
         Dim cliArgs = CliArgumentParser.Parse(args, "text", allowLeadingFormat:=True)
         Return RunBuildOrRunCommand(cliArgs, "build")
@@ -588,7 +588,7 @@ Public Module CLI
     ''' <returns>Exit code of the compiled program; 1 on compile/start failure.</returns>
     <ExportAPI("run")>
     <Description("Compile AXIOM to a native x86-64 executable with LLVM, then execute it and return its exit code.")>
-    <Usage("axc run &lt;file.axm&gt; [--out &lt;program.exe&gt;] [--ir-out &lt;file.ll&gt;] [--diags=json]")>
+    <Usage("axc run &lt;file.axm|file.axproj&gt; [--out &lt;program.exe&gt;] [--ir-out &lt;file.ll&gt;] [--diags=json]")>
     Public Function RunCommand(args As CommandLine) As Integer
         Dim cliArgs = CliArgumentParser.Parse(args, "text", allowLeadingFormat:=True)
         Return RunBuildOrRunCommand(cliArgs, "run")
@@ -704,14 +704,13 @@ Public Module CLI
                                 "usage: axc " & mode & " <file.axm|file.axproj>")
         End If
 
-        If String.Equals(mode, "build", StringComparison.OrdinalIgnoreCase) AndAlso
-           String.Equals(System.IO.Path.GetExtension(file), ".axproj", StringComparison.OrdinalIgnoreCase) Then
-            Return RunProjectLibraryBuild(cliArgs, file)
-        End If
-        If String.Equals(mode, "run", StringComparison.OrdinalIgnoreCase) AndAlso
-           String.Equals(System.IO.Path.GetExtension(file), ".axproj", StringComparison.OrdinalIgnoreCase) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "C0001", "project libraries cannot be executed directly",
-                                "use 'axc build <project.axproj>' to produce the native DLL/.lib and VB.NET interop module")
+        If String.Equals(System.IO.Path.GetExtension(file), ".axproj", StringComparison.OrdinalIgnoreCase) Then
+            If String.Equals(mode, "build", StringComparison.OrdinalIgnoreCase) Then
+                Return RunProjectBuild(cliArgs, file, runAfter:=False)
+            End If
+            If String.Equals(mode, "run", StringComparison.OrdinalIgnoreCase) Then
+                Return RunProjectBuild(cliArgs, file, runAfter:=True)
+            End If
         End If
 
         Dim source As String = Nothing
@@ -787,18 +786,52 @@ Public Module CLI
         End Try
     End Function
 
-    Private Function RunProjectLibraryBuild(cliArgs As CliArgumentSet, projectFile As String) As Integer
+    Private Function RunProjectBuild(cliArgs As CliArgumentSet, projectFile As String, runAfter As Boolean) As Integer
         Dim result = AxiomProjectCompiler.CompileProject(projectFile, cliArgs.Defines)
+        If runAfter Then
+            If Not result.Success Then
+                If String.Equals(cliArgs.OutputFormat, "json", StringComparison.OrdinalIgnoreCase) Then
+                    Console.WriteLine(BuildProjectJson(result))
+                Else
+                    For Each d In result.Diagnostics
+                        Console.Error.WriteLine(d.ToString())
+                    Next
+                End If
+                Return 1
+            End If
+            If result.Project Is Nothing OrElse Not result.Project.IsExecutable OrElse String.IsNullOrEmpty(result.ExecutableFile) Then
+                Return EmitCliError(cliArgs.OutputFormat, projectFile, "C0001", "project is not an executable AXIOM program",
+                                    "use 'axc build <project.axproj>' for libraries, or declare ""outputType"": ""executable"" for a native AXIOM program")
+            End If
+            Try
+                Dim psi As New ProcessStartInfo With {
+                    .FileName = result.ExecutableFile,
+                    .UseShellExecute = False
+                }
+                Using proc As Process = Process.Start(psi)
+                    If proc Is Nothing Then Throw New InvalidOperationException("Process.Start returned no process")
+                    proc.WaitForExit()
+                    Return proc.ExitCode
+                End Using
+            Catch ex As Exception
+                Return EmitCliError(cliArgs.OutputFormat, projectFile, "R0001",
+                                    "failed to start AXIOM executable '" & result.ExecutableFile & "': " & ex.Message,
+                                    "check that the output executable exists and is runnable")
+            End Try
+        End If
         If String.Equals(cliArgs.OutputFormat, "json", StringComparison.OrdinalIgnoreCase) Then
             Console.WriteLine(BuildProjectJson(result))
         ElseIf result.Success Then
-            If result.Project IsNot Nothing AndAlso result.Project.IsStaticLibrary Then
+            If result.Project IsNot Nothing AndAlso result.Project.IsExecutable Then
+                Console.WriteLine("executable build ok: " & result.Project.Name & " (" & result.SourceFiles.Count & " sources)")
+            ElseIf result.Project IsNot Nothing AndAlso result.Project.IsStaticLibrary Then
                 Console.WriteLine("static library build ok: " & result.Project.Name & " (" & result.SourceFiles.Count & " sources)")
             Else
                 Console.WriteLine("library build ok: " & result.Project.Name & " (" & result.SourceFiles.Count & " sources, " & result.ExportedFunctions.Count & " API functions)")
             End If
+            If Not String.IsNullOrEmpty(result.ExecutableFile) Then Console.WriteLine("  exe:     " & result.ExecutableFile)
             If Not String.IsNullOrEmpty(result.DllFile) Then Console.WriteLine("  dll:     " & result.DllFile)
-            Console.WriteLine("  lib:     " & result.StaticLibraryFile)
+            If Not String.IsNullOrEmpty(result.StaticLibraryFile) Then Console.WriteLine("  lib:     " & result.StaticLibraryFile)
             Console.WriteLine("  obj:     " & result.ObjectFile)
             Console.WriteLine("  ir:      " & result.IrFile)
             If Not String.IsNullOrEmpty(result.InteropFile) Then Console.WriteLine("  interop: " & result.InteropFile)
@@ -819,7 +852,8 @@ Public Module CLI
         Dim projectFile = If(result.Project IsNot Nothing AndAlso result.Project.ProjectFile IsNot Nothing, result.Project.ProjectFile, "")
         sb.Append(",""file"":").Append(JsonDebug.Quote(projectFile))
         Dim isStatic = (result.Project IsNot Nothing AndAlso result.Project.IsStaticLibrary)
-        sb.Append(",""mode"":").Append(JsonDebug.Quote(If(isStatic, "staticlibrary", "library")))
+        Dim isExecutable = (result.Project IsNot Nothing AndAlso result.Project.IsExecutable)
+        sb.Append(",""mode"":").Append(JsonDebug.Quote(If(isStatic, "staticlibrary", If(isExecutable, "executable", "library"))))
         If result.Project IsNot Nothing Then
             sb.Append(",""project"":{")
             sb.Append("""name"":").Append(JsonDebug.Quote(result.Project.Name)).Append(",")
@@ -842,6 +876,7 @@ Public Module CLI
         sb.Append("""object"":").Append(JsonDebug.Quote(If(result.ObjectFile, ""))).Append(",")
         sb.Append("""staticLibrary"":").Append(JsonDebug.Quote(If(result.StaticLibraryFile, ""))).Append(",")
         sb.Append("""dll"":").Append(JsonDebug.Quote(If(result.DllFile, ""))).Append(",")
+        sb.Append("""executable"":").Append(JsonDebug.Quote(If(result.ExecutableFile, ""))).Append(",")
         sb.Append("""interopModule"":").Append(JsonDebug.Quote(If(result.InteropFile, ""))).Append(",")
         sb.Append("""header"":").Append(JsonDebug.Quote(If(result.HeaderFile, ""))).Append(",")
         sb.Append("""annotations"":").Append(JsonDebug.Quote(If(result.AnnotationManifestFile, "")))
