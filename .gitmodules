@@ -4,3 +4,6 @@
 [submodule "deepseek"]
 	path = deepseek
 	url = https://github.com/axiom-language/deepseek.git
+[submodule "unet"]
+	path = unet
+	url = https://github.com/axiom-si/unet.git

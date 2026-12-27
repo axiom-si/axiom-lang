@@ -202,7 +202,7 @@ The `axiom-bcl` repository submodule (`bcl/`) hosts AXIOM-language BCL projects 
 `bcl/src/Stats/Stats.axproj` (`Axiom.BCL.Stats`, `outputType: "staticLibrary"`) provides statistical hypothesis testing built entirely in AXIOM on top of the DataFrame/CSV BCL (`references: ["../DataFrame/DataFrame.axproj"]`, transitively exposing DataFrame and CSV exports).
 
 - **Descriptive statistics**: `stats_mean`, `stats_variance` (sample variance with n-1 denominator), `stats_sd`.
-- **Special functions**: `stats_lgamma` (Lanczos log-gamma), `stats_betacf` (continued fraction), `stats_betai` (regularized incomplete beta).
+- **Special functions**: `stats_lgamma` (Lanczos log-gamma), `stats_betacf` (continued fraction), `stats_betai` (regularized incomplete beta), `stats_gammp`/`stats_gammq` (regularized lower/upper incomplete gamma via series and continued fraction).
 - **Student's t distribution p-values**: `stats_t_pvalue_two_sided(t, df)` via `I_{df/(df+t^2)}(df/2, 1/2)`; `stats_t_pvalue_one_sided(t, df)` (upper tail).
 - **t-tests** returning `(Tuple F64 F64 F64)` = (t statistic, two-sided p-value, degrees of freedom):
   - `stats_t_test_one_sample(xs, mu0)`
@@ -210,9 +210,12 @@ The `axiom-bcl` repository submodule (`bcl/`) hosts AXIOM-language BCL projects 
   - `stats_t_test_welch(a, b)` (unequal variance, Welch–Satterthwaite df)
   - `stats_t_test_ind(a, b, equal_var)`
   - `stats_t_test_paired(a, b)` (paired differences)
+- **F distribution / F-test**: `stats_f_pvalue_upper(f, df1, df2)` uses `I_{df2/(df2+df1*f)}(df2/2, df1/2)`; `stats_f_pvalue_two_sided(f, df1, df2) = min(1, 2*min(P(F>=f), P(F<=f)))`; `stats_f_test(a, b)` returns `(Tuple F64 F64 F64 F64 F64)` = (f = var(a)/var(b), two-sided p, upper-tail p, df1, df2).
+- **Chi-square distribution and tests**: `stats_chisq_pvalue_upper(x, df) = Q(df/2, x/2)`; `stats_chisq_gof(observed, expected)` returns `(chi2, p, df)` with `df = k-1`; `stats_chisq_independence(table)` takes a rectangular `(Vec (Vec F64))` contingency table and returns `(chi2, p, df)` with `df = (r-1)(c-1)`.
+- **Fisher exact test**: `stats_fisher_exact(a, b, c, d)` for table `[[a,b],[c,d]]` sums hypergeometric probabilities over the feasible support: returns `(p_two_sided, p_less, p_greater)` where two-sided p sums `P(k) <= P(observed)` (relative tolerance 1e-7), `p_less = P(X <= a)` and `p_greater = P(X >= a)`.
 - **FDR**: `stats_fdr_bh(pvalues) -> (Vec F64)` Benjamini-Hochberg adjusted p-values: sort by p (ties by original index), raw `p*m/rank` capped at 1, backward cumulative minimum, returned in the original input order.
 - **DataFrame/CSV helpers**: `stats_t_test_df_groups(df, value_col, group_col, group_a, group_b, equal_var)` filters two groups from a DataFrame and runs the t-test; `stats_t_test_csv_groups(path, ...)` loads the CSV through `df_from_csv` first. Invalid/too-small samples, malformed numeric cells, missing columns/empty groups trap deterministically.
-- **Demo/test**: `demo/StatsAxiom/StatsDemo.axproj` references the Stats BCL and uses the existing DataFrame/CSV APIs to read `demo/bezdekIris.csv`; `demo/VbStatsDemo/VbStatsDemo.vbproj` verifies Student/Welch/paired/one-sample t statistics, p-values and 12-test BH FDR results against reference values, plus explicit BH ordering/monotonic-correction checks.
+- **Demo/test**: `demo/StatsAxiom/StatsDemo.axproj` references the Stats BCL and uses the existing DataFrame/CSV APIs to read `demo/bezdekIris.csv`; `demo/VbStatsDemo/VbStatsDemo.vbproj` verifies Student/Welch/paired/one-sample t statistics, p-values and 12-test BH FDR results against reference values, plus explicit BH ordering/monotonic-correction checks and closed-form/exact reference values for Fisher exact tables, F distribution p-values/F-tests, chi-square upper-tail p-values, goodness-of-fit and independence tests.
 - **Build/run**:
   ```bash
   axc build bcl/src/Stats/Stats.axproj

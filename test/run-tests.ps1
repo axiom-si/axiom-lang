@@ -693,6 +693,7 @@ try {
     Check "BCL Stats emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclStIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Stats IR exports t-test/FDR APIs" ($bclStIrText -like '*define dso_local ptr @axm_fn_stats_t_test_student*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_fdr_bh*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_t_pvalue_two_sided*')
+    Check "BCL Stats IR exports Fisher/F/chi-square APIs" ($bclStIrText -like '*define dso_local ptr @axm_fn_stats_fisher_exact*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_f_test*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_chisq_gof*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_chisq_independence*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_gammq*')
 
     # 2) Stats demo AXIOM project uses Stats BCL + DataFrame/CSV BCL and exposes APIs to VB.NET.
     $r = Invoke-Axc @("build", $stDemoProj, "--diags=json")
@@ -700,11 +701,11 @@ try {
     $j = Convert-Json $r.StdOut
     Check "Stats demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "Stats demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
-    Check "Stats demo exports 7 APIs" (@($j.exports).Count -eq 7)
+    Check "Stats demo exports 13 APIs" (@($j.exports).Count -eq 13)
     $stDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Stats demo IR declares BCL functions" ($stDemoIrText -like '*declare ptr @axm_fn_df_from_csv*' -and $stDemoIrText -like '*declare ptr @axm_fn_stats_t_test_ind*' -and $stDemoIrText -like '*declare ptr @axm_fn_stats_t_test_df_groups*')
     $stInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
-    Check "Stats demo VB interop APIs" ($stInteropText -like "*Public Function stats_demo_t_test_csv(path As String, value_col As Long, group_col As Long, group_a As String, group_b As String, equal_var As Boolean, dst As Double()) As Boolean*" -and $stInteropText -like "*Public Function stats_demo_pairwise_fdr(path As String, equal_var As Boolean, dst As Double()) As Long*")
+    Check "Stats demo VB interop APIs" ($stInteropText -like "*Public Function stats_demo_t_test_csv(path As String, value_col As Long, group_col As Long, group_a As String, group_b As String, equal_var As Boolean, dst As Double()) As Boolean*" -and $stInteropText -like "*Public Function stats_demo_pairwise_fdr(path As String, equal_var As Boolean, dst As Double()) As Long*" -and $stInteropText -like "*Public Function stats_demo_chisq_independence(table As Double(), rows As Long, cols As Long, dst As Double()) As Boolean*")
 
     # 3) VB.NET demo tests t-tests and BH FDR on demo/bezdekIris.csv through the AXIOM APIs.
     $dotnetExe = (Get-Command dotnet).Source
@@ -719,7 +720,7 @@ try {
         if (Test-Path $stExe) {
             $stRun = Invoke-Cmd $stExe @() $vbStDir $stDotnetTemp
             Check "VB Stats demo exits 0" ($stRun.ExitCode -eq 0)
-            Check "VB Stats demo checks pass" ($stRun.StdOut -like "*Stats BCL demo checks: 84, failures: 0*")
+            Check "VB Stats demo checks pass" ($stRun.StdOut -like "*Stats BCL demo checks: 143, failures: 0*")
         }
     }
 } finally {
