@@ -1140,6 +1140,132 @@ try {
     if (Test-Path $hcDotnetTemp) { Remove-Item $hcDotnetTemp -Recurse -Force }
 }
 
+# 12m. AXIOM BCL Tsne static library (tensor-based t-SNE) + Tsne AXIOM demo + VB.NET Iris embedding test.
+$bclTsDir = Join-Path $here "..\bcl\src\Tsne"
+$bclTsProj = Join-Path $bclTsDir "Tsne.axproj"
+$bclTsBin = Join-Path $bclTsDir "bin"
+$tsDemoDir = Join-Path $here "..\demo\TsneAxiom"
+$tsDemoProj = Join-Path $tsDemoDir "TsneDemo.axproj"
+$tsDemoBin = Join-Path $tsDemoDir "bin"
+$vbTsDir = Join-Path $here "..\demo\VbTsneDemo"
+$vbTsProj = Join-Path $vbTsDir "VbTsneDemo.vbproj"
+$tsDotnetTemp = Join-Path $here "tmp_tsne_dotnet"
+try {
+    if (Test-Path $bclTsBin) { Remove-Item $bclTsBin -Recurse -Force }
+    if (Test-Path $tsDemoBin) { Remove-Item $tsDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbTsDir "bin")) { Remove-Item (Join-Path $vbTsDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbTsDir "obj")) { Remove-Item (Join-Path $vbTsDir "obj") -Recurse -Force }
+    if (Test-Path $tsDotnetTemp) { Remove-Item $tsDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $tsDotnetTemp -Force | Out-Null
+
+    # 1) Tsne BCL static library (references the Tensor BCL).
+    $r = Invoke-Axc @("build", $bclTsProj, "--diags=json")
+    Check "BCL Tsne static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Tsne build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Tsne sources" ((@($j.sources) -join ",") -eq "tsne.axm")
+    Check "BCL Tsne outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Tsne emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclTsIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Tsne IR exports t-SNE APIs" ($bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_pairwise_d2*' -and $bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_affinities*' -and $bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_fit*')
+    Check "BCL Tsne IR references Tensor BCL" ($bclTsIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclTsIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+
+    # 2) Tsne demo AXIOM project uses Tsne BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
+    $r = Invoke-Axc @("build", $tsDemoProj, "--diags=json")
+    Check "Tsne demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Tsne demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Tsne demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Tsne demo exports 3 APIs" (@($j.exports).Count -eq 3)
+    $tsDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Tsne demo IR declares BCL functions" ($tsDemoIrText -like '*declare ptr @axm_fn_tsne_affinities*' -and $tsDemoIrText -like '*declare ptr @axm_fn_tsne_fit*' -and $tsDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $tsInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Tsne demo VB interop APIs" ($tsInteropText -like "*Public Function tsne_demo_iris_affinities(path As String, perplexity As Double, p_out As Double()) As Long*" -and $tsInteropText -like "*Public Function tsne_demo_iris_embed(path As String, perplexity As Double, max_iters As Long, learning_rate As Double, seed As Long, embedding_out As Double(), stats_out As Double()) As Long*")
+
+    # 3) VB.NET demo verifies affinity properties, embedding quality, determinism and second parameter set.
+    $dotnetExe = (Get-Command dotnet).Source
+    $tsBuild = Invoke-Cmd $dotnetExe @("build", $vbTsProj, "-v", "minimal", "--nologo", "-m:1") $here $tsDotnetTemp
+    Check "VB Tsne demo builds" ($tsBuild.ExitCode -eq 0)
+    if ($tsBuild.ExitCode -ne 0) {
+        Write-Host $tsBuild.StdOut
+        Write-Host $tsBuild.StdErr
+    } else {
+        $tsExe = Join-Path $vbTsDir "bin\Debug\net10.0\VbTsneDemo.exe"
+        Check "VB Tsne demo exe exists" (Test-Path $tsExe)
+        if (Test-Path $tsExe) {
+            $tsRun = Invoke-Cmd $tsExe @() $vbTsDir $tsDotnetTemp
+            Check "VB Tsne demo exits 0" ($tsRun.ExitCode -eq 0)
+            Check "VB Tsne demo checks pass" ($tsRun.StdOut -like "*Tsne BCL demo checks: 27, failures: 0*")
+            Check "VB Tsne demo reports embedding quality" ($tsRun.StdOut -like "*centroid_acc=0.9466666666666667, 5nn_agree=0.9533333333333334*")
+        }
+    }
+} finally {
+    if (Test-Path $tsDotnetTemp) { Remove-Item $tsDotnetTemp -Recurse -Force }
+}
+
+# 12n. AXIOM BCL Umap static library (tensor-based UMAP) + Umap AXIOM demo + VB.NET Iris embedding test.
+$bclUmDir = Join-Path $here "..\bcl\src\Umap"
+$bclUmProj = Join-Path $bclUmDir "Umap.axproj"
+$bclUmBin = Join-Path $bclUmDir "bin"
+$umDemoDir = Join-Path $here "..\demo\UmapAxiom"
+$umDemoProj = Join-Path $umDemoDir "UmapDemo.axproj"
+$umDemoBin = Join-Path $umDemoDir "bin"
+$vbUmDir = Join-Path $here "..\demo\VbUmapDemo"
+$vbUmProj = Join-Path $vbUmDir "VbUmapDemo.vbproj"
+$umDotnetTemp = Join-Path $here "tmp_umap_dotnet"
+try {
+    if (Test-Path $bclUmBin) { Remove-Item $bclUmBin -Recurse -Force }
+    if (Test-Path $umDemoBin) { Remove-Item $umDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbUmDir "bin")) { Remove-Item (Join-Path $vbUmDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbUmDir "obj")) { Remove-Item (Join-Path $vbUmDir "obj") -Recurse -Force }
+    if (Test-Path $umDotnetTemp) { Remove-Item $umDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $umDotnetTemp -Force | Out-Null
+
+    # 1) Umap BCL static library (references the Tensor BCL).
+    $r = Invoke-Axc @("build", $bclUmProj, "--diags=json")
+    Check "BCL Umap static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Umap build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Umap sources" ((@($j.sources) -join ",") -eq "umap.axm")
+    Check "BCL Umap outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Umap emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclUmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Umap IR exports UMAP APIs" ($bclUmIrText -like '*define dso_local ptr @axm_fn_umap_dist2*' -and $bclUmIrText -like '*define dso_local ptr @axm_fn_umap_fuzzy_graph*' -and $bclUmIrText -like '*define dso_local ptr @axm_fn_umap_fit*')
+    Check "BCL Umap IR references Tensor BCL" ($bclUmIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclUmIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+
+    # 2) Umap demo AXIOM project uses Umap BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
+    $r = Invoke-Axc @("build", $umDemoProj, "--diags=json")
+    Check "Umap demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Umap demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Umap demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Umap demo exports 3 APIs" (@($j.exports).Count -eq 3)
+    $umDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Umap demo IR declares BCL functions" ($umDemoIrText -like '*declare ptr @axm_fn_umap_fuzzy_graph*' -and $umDemoIrText -like '*declare ptr @axm_fn_umap_fit*' -and $umDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $umInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Umap demo VB interop APIs" ($umInteropText -like "*Public Function umap_demo_iris_graph(path As String, n_neighbors As Long, graph_out As Double()) As Long*" -and $umInteropText -like "*Public Function umap_demo_iris_embed(path As String, n_neighbors As Long, max_iters As Long, learning_rate As Double, seed As Long, embedding_out As Double(), stats_out As Double()) As Long*")
+
+    # 3) VB.NET demo verifies fuzzy graph properties, embedding quality, determinism and second parameter set.
+    $dotnetExe = (Get-Command dotnet).Source
+    $umBuild = Invoke-Cmd $dotnetExe @("build", $vbUmProj, "-v", "minimal", "--nologo", "-m:1") $here $umDotnetTemp
+    Check "VB Umap demo builds" ($umBuild.ExitCode -eq 0)
+    if ($umBuild.ExitCode -ne 0) {
+        Write-Host $umBuild.StdOut
+        Write-Host $umBuild.StdErr
+    } else {
+        $umExe = Join-Path $vbUmDir "bin\Debug\net10.0\VbUmapDemo.exe"
+        Check "VB Umap demo exe exists" (Test-Path $umExe)
+        if (Test-Path $umExe) {
+            $umRun = Invoke-Cmd $umExe @() $vbUmDir $umDotnetTemp
+            Check "VB Umap demo exits 0" ($umRun.ExitCode -eq 0)
+            Check "VB Umap demo checks pass" ($umRun.StdOut -like "*Umap BCL demo checks: 27, failures: 0*")
+            Check "VB Umap demo reports embedding quality" ($umRun.StdOut -like "*UMAP: loss=854.8430232092066, centroid_acc=0.9666666666666667*")
+        }
+    }
+} finally {
+    if (Test-Path $umDotnetTemp) { Remove-Item $umDotnetTemp -Recurse -Force }
+}
+
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.
 $demoDir = [System.IO.Path]::GetFullPath((Join-Path $here "..\demo"))
 $pcaProj = Join-Path $demoDir "PcaAxiom\PcaDemo.axproj"

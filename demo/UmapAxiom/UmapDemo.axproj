@@ -1,0 +1,28 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "UmapDemo",
+  "version": "1.0.0",
+  "description": "AXIOM UMAP demo/test project: consumes Axiom.BCL.Umap (built on Axiom.BCL.Tensor) and Axiom.BCL.DataFrame/Csv to build fuzzy graphs and 2D embeddings of demo/bezdekIris.csv, exposing VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "UmapDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.Umap",
+  "interopModule": "UmapDemoInterop",
+  "interopFile": "bin/UmapDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "umap_demo_iris_graph",
+    "umap_demo_iris_embed",
+    "umap_demo_selfcheck"
+  ],
+  "references": [
+    "../../bcl/src/Umap/Umap.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj"
+  ]
+}

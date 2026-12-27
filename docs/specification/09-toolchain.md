@@ -416,3 +416,30 @@ The `src/DotNetHost` executable AXIOM project makes a compiled AXIOM program the
   dotnet build demo/VbHclustDemo/VbHclustDemo.vbproj
   demo/VbHclustDemo/bin/Debug/net10.0/VbHclustDemo.exe
   ```
+### 9.22 AXIOM BCL — t-SNE Dimensionality Reduction (tensor-based)
+`bcl/src/Tsne/Tsne.axproj` (`Axiom.BCL.Tsne`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides t-SNE built on `Axiom.BCL.Tensor`.
+
+- **Distances/affinities**: `tsne_pairwise_d2(x)` computes the `[n n]` squared Euclidean distance matrix with tensor broadcasting; `tsne_affinities(d2, perplexity)` binary-searches per-point Gaussian precision `beta_i` so the conditional distribution `p_{j|i} ~ exp(-beta_i d2_ij)` has entropy `log(perplexity)` and returns the symmetrized matrix `P_ij = (p_{j|i}+p_{i|j})/(2n)`.
+- **Embedding**: `tsne_fit_tensor(x, perplexity, max_iters, learning_rate, seed)` and flat `tsne_fit(x_flat, n, d, perplexity, max_iters, learning_rate, seed)` return `(Tuple (Vec F64) F64)` = (embedding flat `[n*2]`, final KL divergence). Deterministic LCG initialization in `[-1e-4,1e-4]`; Student-t low-dimensional similarities `w_ij=(1+d2_ij)^(-1)`, `Q_ij = w_ij / sum_{a!=b} w_ab`; full-batch momentum gradient descent with early exaggeration 12 for the first third of iterations (momentum 0.5), then exaggeration 1 (momentum 0.8).
+- **Iris test flow**: `demo/TsneAxiom/TsneDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports affinity/embedding APIs; `demo/VbTsneDemo/VbTsneDemo.vbproj` verifies affinity symmetry/unit sum, embedding quality/determinism and a second parameter set. `perplexity=30, max_iters=600, lr=50, seed=42`: KL `0.13893515778377455`, centroid accuracy `0.9466666666666667`, 5-NN agreement `0.9533333333333334`.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Tsne/Tsne.axproj
+  axc build demo/TsneAxiom/TsneDemo.axproj
+  dotnet build demo/VbTsneDemo/VbTsneDemo.vbproj
+  demo/VbTsneDemo/bin/Debug/net10.0/VbTsneDemo.exe
+  ```
+
+### 9.23 AXIOM BCL — UMAP Dimensionality Reduction (tensor-based)
+`bcl/src/Umap/Umap.axproj` (`Axiom.BCL.Umap`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides a UMAP-style fuzzy-graph embedding built on `Axiom.BCL.Tensor`.
+
+- **Fuzzy graph**: `umap_dist2(x)` gives `[n n]` squared distances; `umap_fuzzy_graph(x, n_neighbors)` selects `k` nearest neighbors per point deterministically, sets `rho_i` to the nearest-neighbor distance, binary-searches `sigma_i` so `sum_j exp(-max(d_ij-rho_i,0)/sigma_i) = log2(k)`, and symmetrizes via fuzzy union `w_ij = v_{j|i}+v_{i|j}-v_{j|i}*v_{i|j}`.
+- **Embedding**: `umap_fit_tensor(x, n_neighbors, max_iters, learning_rate, seed)` and flat `umap_fit(x_flat, n, d, n_neighbors, max_iters, learning_rate, seed)` return `(Tuple (Vec F64) F64)` = (embedding flat `[n*2]`, final fuzzy cross-entropy). Deterministic LCG init in `[-0.1,0.1]`; default UMAP low-dimensional curve `q=1/(1+a*d^(2b))` with `a=1.5769434603113077`, `b=0.8950608781227859`; full-batch momentum gradient descent (0.9) with per-point gradient-norm clipping to 1.0.
+- **Iris test flow**: `demo/UmapAxiom/UmapDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports graph/embedding APIs; `demo/VbUmapDemo/VbUmapDemo.vbproj` verifies graph symmetry/diagonal/weight bounds/total weight, embedding quality/determinism and a second parameter set. `n_neighbors=15, max_iters=300, lr=0.1, seed=42`: graph total weight `922.0247902356496`, loss `854.8430232092066`, centroid accuracy `0.9666666666666667`, 5-NN agreement `0.956`.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Umap/Umap.axproj
+  axc build demo/UmapAxiom/UmapDemo.axproj
+  dotnet build demo/VbUmapDemo/VbUmapDemo.vbproj
+  demo/VbUmapDemo/bin/Debug/net10.0/VbUmapDemo.exe
+  ```

@@ -1,0 +1,79 @@
+; AXIOM UMAP demo project: consumes Axiom.BCL.Umap (tensor-based UMAP) and
+; Axiom.BCL.DataFrame/CSV to build fuzzy graphs and embeddings of demo/bezdekIris.csv.
+
+(use coll [vec len push! range])
+(use math [sqrt exp log abs])
+(use test [assert!])
+
+; --- internal helpers -------------------------------------------------------
+
+(defn umap_demo_iris_matrix (path Str) -> (Vec F64)
+  (let ((df (df_from_csv path)))
+    (let ((n (df_nrow df))
+          (c1 (df_col_f64 df 1))
+          (c2 (df_col_f64 df 2))
+          (c3 (df_col_f64 df 3))
+          (c4 (df_col_f64 df 4))
+          (out (Vec F64) (vec)))
+      (for (i (range 0 n))
+        (push! out (at c1 i))
+        (push! out (at c2 i))
+        (push! out (at c3 i))
+        (push! out (at c4 i)))
+      out)))
+
+; --- demo self check on small synthetic data --------------------------------
+
+(defn umap_demo_selfcheck -> Bool
+  (let ((x [0.0 0.0 0.0 1.0 10.0 10.0 10.0 11.0]))
+    (let ((g (umap_fuzzy_graph (tensor_f64_new [4 2] x) 2)))
+      (assert! (= (tensor_f64_size g) 16))
+      (assert! (= (tensor_f64_at g [0 0]) 0.0))
+      (assert! (= (tensor_f64_at g [0 1]) (tensor_f64_at g [1 0])))
+      (assert! (>= (tensor_f64_at g [0 1]) 0.0))
+      (assert! (<= (tensor_f64_at g [0 1]) 1.0))
+      (assert! (> (tensor_f64_item (tensor_f64_reduce_sum g)) 0.0)))
+    (let ((r1 (umap_fit x 4 2 2 20 0.1 7))
+          (r2 (umap_fit x 4 2 2 20 0.1 7)))
+      (let ((y1 (at r1 0))
+            (y2 (at r2 0))
+            (loss (at r1 1)))
+        (assert! (= (len y1) 8))
+        (assert! (= (len y2) 8))
+        (assert! (not (nan? loss)))
+        (assert! (>= loss 0.0))
+        (for (i (range 0 8))
+          (assert! (= (at y1 i) (at y2 i))))))
+    true))
+
+; --- public APIs ------------------------------------------------------------
+
+(defn umap_demo_iris_graph (path Str) (n_neighbors Int) (graph_out (Arr F64)) -> Int
+  (let ((x (umap_demo_iris_matrix path))
+        (n (div (len x) 4))
+        (d 4))
+    (let ((g (umap_fuzzy_graph (tensor_f64_new [n d] x) n_neighbors)))
+      (let ((flat (tensor_f64_to_vec g)))
+        (for (i (range 0 (* n n)))
+          (set! (at graph_out i) (at flat i)))
+        n))))
+
+(defn umap_demo_iris_embed (path Str) (n_neighbors Int) (max_iters Int)
+                            (learning_rate F64) (seed Int)
+                            (embedding_out (Arr F64)) (stats_out (Arr F64)) -> Int
+  (let ((x (umap_demo_iris_matrix path))
+        (n (div (len x) 4))
+        (d 4))
+    (let ((res (umap_fit x n d n_neighbors max_iters learning_rate seed)))
+      (let ((embedding (at res 0))
+            (loss (at res 1)))
+        (for (i (range 0 (* 2 n)))
+          (set! (at embedding_out i) (at embedding i)))
+        (set! (at stats_out 0) loss)
+        (set! (at stats_out 1) (toF64 n))
+        (set! (at stats_out 2) (toF64 d))
+        (set! (at stats_out 3) (toF64 n_neighbors))
+        (set! (at stats_out 4) (toF64 max_iters))
+        (set! (at stats_out 5) learning_rate)
+        (set! (at stats_out 6) (toF64 seed))
+        n))))

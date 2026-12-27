@@ -1,0 +1,28 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "TsneDemo",
+  "version": "1.0.0",
+  "description": "AXIOM t-SNE demo/test project: consumes Axiom.BCL.Tsne (built on Axiom.BCL.Tensor) and Axiom.BCL.DataFrame/Csv to compute 2D t-SNE embeddings of demo/bezdekIris.csv, exposing VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "TsneDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.Tsne",
+  "interopModule": "TsneDemoInterop",
+  "interopFile": "bin/TsneDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "tsne_demo_iris_affinities",
+    "tsne_demo_iris_embed",
+    "tsne_demo_selfcheck"
+  ],
+  "references": [
+    "../../bcl/src/Tsne/Tsne.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj"
+  ]
+}
