@@ -1,0 +1,43 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "NetCdfDemo",
+  "version": "1.0.0",
+  "description": "AXIOM NetCDF demo/test project: consumes Axiom.BCL.NetCdf plus DataFrame/Stats/KMeans to write CSV-loaded DataFrames as NetCDF classic files, reload them as DataFrames, and feed the reloaded frame into BCL statistical tests and K-Means clustering.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "NetCdfDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.NetCdf",
+  "interopModule": "NetCdfDemoInterop",
+  "interopFile": "bin/NetCdfDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "nc_demo_selfcheck",
+    "nc_demo_write_csv",
+    "nc_demo_read_info",
+    "nc_demo_colnames",
+    "nc_demo_cell",
+    "nc_demo_col_f64",
+    "nc_demo_var_f64",
+    "nc_demo_var_names",
+    "nc_demo_dim_names",
+    "nc_demo_dim_len",
+    "nc_demo_version",
+    "nc_demo_is_netcdf",
+    "nc_demo_stats_ttest",
+    "nc_demo_kmeans",
+    "nc_demo_kmeans_csv",
+    "nc_demo_stats_csv_ttest"
+  ],
+  "references": [
+    "../../bcl/src/NetCdf/NetCdf.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj",
+    "../../bcl/src/Stats/Stats.axproj",
+    "../../bcl/src/KMeans/KMeans.axproj"
+  ]
+}
