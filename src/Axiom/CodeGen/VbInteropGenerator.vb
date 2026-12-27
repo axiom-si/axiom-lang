@@ -1,325 +1,322 @@
-Imports System
-Imports System.Collections.Generic
-Imports System.Linq
 Imports System.Text
 
 Namespace CodeGen
 
-''' <summary>Generates a ready-to-compile VB.NET P/Invoke interop module for an AXIOM library.</summary>
-Public NotInheritable Class VbInteropGenerator
+    ''' <summary>Generates a ready-to-compile VB.NET P/Invoke interop module for an AXIOM library.</summary>
+    Public NotInheritable Class VbInteropGenerator
 
-    Private Shared ReadOnly VbKeywords As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
-        "AddHandler", "AddressOf", "Alias", "And", "AndAlso", "As", "Boolean", "ByRef", "Byte", "ByVal",
-        "Call", "Case", "Catch", "CBool", "CByte", "CChar", "CDate", "CDbl", "CDec", "CInt", "Class", "CLng",
-        "CObj", "Const", "Continue", "CSByte", "CShort", "CSng", "CStr", "CType", "CUInt", "CULng", "CUShort",
-        "Date", "Decimal", "Declare", "Default", "Delegate", "Dim", "DirectCast", "Do", "Double", "Each",
-        "Else", "ElseIf", "End", "EndIf", "Enum", "Erase", "Error", "Event", "Exit", "False", "Finally",
-        "For", "Friend", "Function", "Get", "GetType", "GetXMLNamespace", "Global", "GoSub", "GoTo", "Handles",
-        "If", "Implements", "Imports", "In", "Inherits", "Integer", "Interface", "Is", "IsNot", "Let", "Lib",
-        "Like", "Long", "Loop", "Me", "Mod", "Module", "MustInherit", "MustOverride", "MyBase", "MyClass",
-        "Namespace", "Narrowing", "New", "Next", "Not", "Nothing", "NotInheritable", "NotOverridable", "Object",
-        "Of", "On", "Operator", "Option", "Optional", "Or", "OrElse", "Out", "Overloads", "Overridable",
-        "Overrides", "ParamArray", "Partial", "Private", "Property", "Protected", "Public", "RaiseEvent",
-        "ReadOnly", "ReDim", "REM", "RemoveHandler", "Resume", "Return", "SByte", "Select", "Set", "Shadows",
-        "Shared", "Short", "Single", "Static", "Step", "Stop", "String", "Structure", "Sub", "SyncLock",
-        "Then", "Throw", "To", "True", "Try", "TryCast", "TypeOf", "UInteger", "ULong", "UShort", "Using",
-        "Variant", "Wend", "When", "While", "Widening", "With", "WithEvents", "WEnd", "WriteOnly", "Xor"
-    }
+        Private Shared ReadOnly VbKeywords As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+            "AddHandler", "AddressOf", "Alias", "And", "AndAlso", "As", "Boolean", "ByRef", "Byte", "ByVal",
+            "Call", "Case", "Catch", "CBool", "CByte", "CChar", "CDate", "CDbl", "CDec", "CInt", "Class", "CLng",
+            "CObj", "Const", "Continue", "CSByte", "CShort", "CSng", "CStr", "CType", "CUInt", "CULng", "CUShort",
+            "Date", "Decimal", "Declare", "Default", "Delegate", "Dim", "DirectCast", "Do", "Double", "Each",
+            "Else", "ElseIf", "End", "EndIf", "Enum", "Erase", "Error", "Event", "Exit", "False", "Finally",
+            "For", "Friend", "Function", "Get", "GetType", "GetXMLNamespace", "Global", "GoSub", "GoTo", "Handles",
+            "If", "Implements", "Imports", "In", "Inherits", "Integer", "Interface", "Is", "IsNot", "Let", "Lib",
+            "Like", "Long", "Loop", "Me", "Mod", "Module", "MustInherit", "MustOverride", "MyBase", "MyClass",
+            "Namespace", "Narrowing", "New", "Next", "Not", "Nothing", "NotInheritable", "NotOverridable", "Object",
+            "Of", "On", "Operator", "Option", "Optional", "Or", "OrElse", "Out", "Overloads", "Overridable",
+            "Overrides", "ParamArray", "Partial", "Private", "Property", "Protected", "Public", "RaiseEvent",
+            "ReadOnly", "ReDim", "REM", "RemoveHandler", "Resume", "Return", "SByte", "Select", "Set", "Shadows",
+            "Shared", "Short", "Single", "Static", "Step", "Stop", "String", "Structure", "Sub", "SyncLock",
+            "Then", "Throw", "To", "True", "Try", "TryCast", "TypeOf", "UInteger", "ULong", "UShort", "Using",
+            "Variant", "Wend", "When", "While", "Widening", "With", "WithEvents", "WEnd", "WriteOnly", "Xor"
+        }
 
-    Public Shared Function SanitizeVbIdentifier(name As String, fallback As String) As String
-        Dim sourceText = If(name, String.Empty).Trim()
-        Dim sb As New StringBuilder()
-        For Each ch In sourceText
-            Dim code = AscW(ch)
-            Dim isAsciiLetter = (code >= 65 AndAlso code <= 90) OrElse (code >= 97 AndAlso code <= 122)
-            Dim isDigit = code >= 48 AndAlso code <= 57
-            If isAsciiLetter OrElse isDigit OrElse ch = "_"c Then
-                sb.Append(ch)
-            Else
-                sb.Append("_"c)
+        Public Shared Function SanitizeVbIdentifier(name As String, fallback As String) As String
+            Dim sourceText = If(name, String.Empty).Trim()
+            Dim sb As New StringBuilder()
+            For Each ch In sourceText
+                Dim code = AscW(ch)
+                Dim isAsciiLetter = (code >= 65 AndAlso code <= 90) OrElse (code >= 97 AndAlso code <= 122)
+                Dim isDigit = code >= 48 AndAlso code <= 57
+                If isAsciiLetter OrElse isDigit OrElse ch = "_"c Then
+                    sb.Append(ch)
+                Else
+                    sb.Append("_"c)
+                End If
+            Next
+            Dim text = sb.ToString()
+            If text.Length = 0 Then text = If(String.IsNullOrWhiteSpace(fallback), "AxiomApi", fallback)
+            If Char.IsDigit(text(0)) Then text = "_" & text
+            If VbKeywords.Contains(text) Then text &= "_"
+            Return text
+        End Function
+
+        Public Shared Function SanitizeNamespace(name As String) As String
+            If String.IsNullOrWhiteSpace(name) Then Return String.Empty
+            Dim parts As New List(Of String)()
+            For Each part In name.Split("."c)
+                If String.IsNullOrWhiteSpace(part) Then Continue For
+                Dim clean = SanitizeVbIdentifier(part.Trim(), "Axiom")
+                If clean.Length > 0 Then parts.Add(clean)
+            Next
+            Return String.Join(".", parts)
+        End Function
+
+        Public Shared Function Generate(project As AxiomProject, functions As IEnumerable(Of AxiomApiFunction)) As String
+            If project Is Nothing Then Throw New ArgumentNullException(NameOf(project))
+            Dim apiList = If(functions Is Nothing, Enumerable.Empty(Of AxiomApiFunction)(), functions).ToList()
+            Dim libraryFile = EscapeVbString(project.GetDllFileName())
+            Dim indent = If(String.IsNullOrWhiteSpace(project.RootNamespace), 0, 1)
+            Dim sb As New StringBuilder()
+
+            sb.AppendLine("' <auto-generated>")
+            sb.AppendLine("'     Generated by axc from AXIOM project '" & SanitizeComment(project.Name) & "'" &
+                          If(String.IsNullOrWhiteSpace(project.Version), "", " v" & SanitizeComment(project.Version)) & ".")
+            If Not String.IsNullOrWhiteSpace(project.Description) Then
+                For Each line In project.Description.Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Split(ChrW(10))
+                    sb.AppendLine("'     " & SanitizeComment(line))
+                Next
             End If
-        Next
-        Dim text = sb.ToString()
-        If text.Length = 0 Then text = If(String.IsNullOrWhiteSpace(fallback), "AxiomApi", fallback)
-        If Char.IsDigit(text(0)) Then text = "_" & text
-        If VbKeywords.Contains(text) Then text &= "_"
-        Return text
-    End Function
+            If Not String.IsNullOrWhiteSpace(project.Author) Then
+                sb.AppendLine("'     Author: " & SanitizeComment(project.Author))
+            End If
+            sb.AppendLine("'     Native library file: " & libraryFile)
+            sb.AppendLine("'     Do not edit this file manually; rebuild the .axproj project with axc instead.")
+            sb.AppendLine("' </auto-generated>")
+            sb.AppendLine("Option Strict On")
+            sb.AppendLine("Option Explicit On")
+            sb.AppendLine()
+            sb.AppendLine("Imports System")
+            sb.AppendLine("Imports System.Runtime.InteropServices")
+            sb.AppendLine()
 
-    Public Shared Function SanitizeNamespace(name As String) As String
-        If String.IsNullOrWhiteSpace(name) Then Return String.Empty
-        Dim parts As New List(Of String)()
-        For Each part In name.Split("."c)
-            If String.IsNullOrWhiteSpace(part) Then Continue For
-            Dim clean = SanitizeVbIdentifier(part.Trim(), "Axiom")
-            If clean.Length > 0 Then parts.Add(clean)
-        Next
-        Return String.Join(".", parts)
-    End Function
+            If indent > 0 Then
+                AppendLine(sb, 0, "Namespace Global." & project.RootNamespace)
+            End If
 
-    Public Shared Function Generate(project As AxiomProject, functions As IEnumerable(Of AxiomApiFunction)) As String
-        If project Is Nothing Then Throw New ArgumentNullException(NameOf(project))
-        Dim apiList = If(functions Is Nothing, Enumerable.Empty(Of AxiomApiFunction)(), functions).ToList()
-        Dim libraryFile = EscapeVbString(project.GetDllFileName())
-        Dim indent = If(String.IsNullOrWhiteSpace(project.RootNamespace), 0, 1)
-        Dim sb As New StringBuilder()
+            AppendLine(sb, indent, "''' <summary>")
+            AppendLine(sb, indent, "''' P/Invoke interop module for AXIOM native library '" & XmlEscape(project.Name) & "'.")
+            AppendLine(sb, indent, "''' The native library exports C ABI functions (x86-64); put " & libraryFile & " next to the .NET assembly or configure a DLL search path.")
+            AppendLine(sb, indent, "''' </summary>")
+            AppendLine(sb, indent, "Public Module " & project.InteropModule)
+            AppendLine(sb, indent + 1, "''' <summary>Native AXIOM library file name (place it beside the .NET assembly or in a DLL search directory).</summary>")
+            AppendLine(sb, indent + 1, "Public Const LibraryFile As String = """ & libraryFile & """")
+            sb.AppendLine()
 
-        sb.AppendLine("' <auto-generated>")
-        sb.AppendLine("'     Generated by axc from AXIOM project '" & SanitizeComment(project.Name) & "'" &
-                      If(String.IsNullOrWhiteSpace(project.Version), "", " v" & SanitizeComment(project.Version)) & ".")
-        If Not String.IsNullOrWhiteSpace(project.Description) Then
-            For Each line In project.Description.Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Split(ChrW(10))
-                sb.AppendLine("'     " & SanitizeComment(line))
+            If apiList.Count = 0 Then
+                AppendLine(sb, indent + 1, "' This AXIOM library exports no API functions.")
+            Else
+                Dim usedPublic As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                Dim usedPrivate As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                For i As Integer = 0 To apiList.Count - 1
+                    AppendFunction(sb, indent + 1, project, apiList(i), usedPublic, usedPrivate)
+                    If i < apiList.Count - 1 Then sb.AppendLine()
+                Next
+            End If
+
+            AppendLine(sb, indent, "End Module")
+            If indent > 0 Then
+                AppendLine(sb, 0, "End Namespace")
+            End If
+            Return sb.ToString()
+        End Function
+
+        Private Shared Sub AppendFunction(sb As StringBuilder, baseIndent As Integer, project As AxiomProject,
+                                          fn As AxiomApiFunction, usedPublic As HashSet(Of String), usedPrivate As HashSet(Of String))
+            Dim publicName = MakeUniqueVbName(fn.Name, "axiom_api", usedPublic)
+            Dim rawBase = SanitizeVbIdentifier("__axm_raw_" & fn.SymbolName, "__axm_raw")
+            Dim rawName = MakeUniqueRawName(rawBase, usedPrivate)
+
+            Dim publicParams As New List(Of AxiomApiParameter)()
+            Dim paramNames As New List(Of String)()
+            Dim usedParams As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For i As Integer = 0 To fn.Parameters.Count - 1
+                Dim p = fn.Parameters(i)
+                publicParams.Add(p)
+                paramNames.Add(MakeUniqueParamName(p.Name, "p" & i.ToString(), usedParams))
             Next
-        End If
-        If Not String.IsNullOrWhiteSpace(project.Author) Then
-            sb.AppendLine("'     Author: " & SanitizeComment(project.Author))
-        End If
-        sb.AppendLine("'     Native library file: " & libraryFile)
-        sb.AppendLine("'     Do not edit this file manually; rebuild the .axproj project with axc instead.")
-        sb.AppendLine("' </auto-generated>")
-        sb.AppendLine("Option Strict On")
-        sb.AppendLine("Option Explicit On")
-        sb.AppendLine()
-        sb.AppendLine("Imports System")
-        sb.AppendLine("Imports System.Runtime.InteropServices")
-        sb.AppendLine()
 
-        If indent > 0 Then
-            AppendLine(sb, 0, "Namespace Global." & project.RootNamespace)
-        End If
+            ' Native raw DllImport declaration uses only blittable ABI types.
+            AppendLine(sb, baseIndent, "''' <summary>Raw native entry point for AXIOM function '" & XmlEscape(fn.Name) & "' (symbol " & XmlEscape(fn.SymbolName) & ").</summary>")
+            AppendLine(sb, baseIndent, "<DllImport(""" & EscapeVbString(project.GetDllFileName()) & """, EntryPoint:=""" & EscapeVbString(fn.SymbolName) & """, CallingConvention:=CallingConvention.Cdecl, ExactSpelling:=True)>")
+            Dim rawParamList = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbRawType(p.Type)))
+            If fn.ReturnType = AxiomApiType.Void Then
+                AppendLine(sb, baseIndent, "Private Sub " & rawName & "(" & rawParamList & ")")
+                AppendLine(sb, baseIndent, "End Sub")
+            Else
+                AppendLine(sb, baseIndent, "Private Function " & rawName & "(" & rawParamList & ") As " & VbRawType(fn.ReturnType))
+                AppendLine(sb, baseIndent, "End Function")
+            End If
+            sb.AppendLine()
 
-        AppendLine(sb, indent, "''' <summary>")
-        AppendLine(sb, indent, "''' P/Invoke interop module for AXIOM native library '" & XmlEscape(project.Name) & "'.")
-        AppendLine(sb, indent, "''' The native library exports C ABI functions (x86-64); put " & libraryFile & " next to the .NET assembly or configure a DLL search path.")
-        AppendLine(sb, indent, "''' </summary>")
-        AppendLine(sb, indent, "Public Module " & project.InteropModule)
-        AppendLine(sb, indent + 1, "''' <summary>Native AXIOM library file name (place it beside the .NET assembly or in a DLL search directory).</summary>")
-        AppendLine(sb, indent + 1, "Public Const LibraryFile As String = """ & libraryFile & """")
-        sb.AppendLine()
-
-        If apiList.Count = 0 Then
-            AppendLine(sb, indent + 1, "' This AXIOM library exports no API functions.")
-        Else
-            Dim usedPublic As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-            Dim usedPrivate As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-            For i As Integer = 0 To apiList.Count - 1
-                AppendFunction(sb, indent + 1, project, apiList(i), usedPublic, usedPrivate)
-                If i < apiList.Count - 1 Then sb.AppendLine()
+            Dim desc = "AXIOM API function '" & fn.Name & "'"
+            AppendLine(sb, baseIndent, "''' <summary>Call " & XmlEscape(desc) & " from native library " & EscapeVbString(project.GetDllFileName()) & ".</summary>")
+            For i As Integer = 0 To publicParams.Count - 1
+                AppendLine(sb, baseIndent, "''' <param name=""" & XmlEscape(paramNames(i)) & """>AXIOM parameter '" & XmlEscape(publicParams(i).Name) & "'.</param>")
             Next
-        End If
 
-        AppendLine(sb, indent, "End Module")
-        If indent > 0 Then
-            AppendLine(sb, 0, "End Namespace")
-        End If
-        Return sb.ToString()
-    End Function
+            Dim publicParamDecls = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbPublicType(p.Type)))
+            Dim publicSignature As String
+            If fn.ReturnType = AxiomApiType.Void Then
+                publicSignature = "Public Sub " & publicName & "(" & publicParamDecls & ")"
+            Else
+                publicSignature = "Public Function " & publicName & "(" & publicParamDecls & ") As " & VbPublicType(fn.ReturnType)
+            End If
+            AppendLine(sb, baseIndent, publicSignature)
 
-    Private Shared Sub AppendFunction(sb As StringBuilder, baseIndent As Integer, project As AxiomProject,
-                                      fn As AxiomApiFunction, usedPublic As HashSet(Of String), usedPrivate As HashSet(Of String))
-        Dim publicName = MakeUniqueVbName(fn.Name, "axiom_api", usedPublic)
-        Dim rawBase = SanitizeVbIdentifier("__axm_raw_" & fn.SymbolName, "__axm_raw")
-        Dim rawName = MakeUniqueRawName(rawBase, usedPrivate)
+            Dim fnIndent = baseIndent + 1
+            Dim usedLocal As New HashSet(Of String)(paramNames, StringComparer.OrdinalIgnoreCase)
+            Dim rawArgs As New List(Of String)()
+            Dim cleanupLines As New List(Of String)()
+            For i As Integer = 0 To publicParams.Count - 1
+                Dim p = publicParams(i)
+                Dim argName = paramNames(i)
+                Select Case p.Type
+                    Case AxiomApiType.Boolean
+                        Dim localName = MakeUniqueVbName("__axm_arg" & i.ToString(), "__axm_arg", usedLocal)
+                        AppendLine(sb, fnIndent, "Dim " & localName & " As Byte = If(" & argName & ", CByte(1), CByte(0))")
+                        rawArgs.Add(localName)
+                    Case AxiomApiType.F64Array
+                        AppendLine(sb, fnIndent, "If " & argName & " Is Nothing Then Throw New ArgumentNullException(NameOf(" & argName & "))")
+                        Dim handleName = MakeUniqueVbName("__axm_pin" & i.ToString(), "__axm_pin", usedLocal)
+                        Dim ptrName = MakeUniqueVbName("__axm_arg" & i.ToString(), "__axm_arg", usedLocal)
+                        AppendLine(sb, fnIndent, "Dim " & handleName & " As GCHandle = GCHandle.Alloc(" & argName & ", GCHandleType.Pinned)")
+                        AppendLine(sb, fnIndent, "Dim " & ptrName & " As IntPtr = " & handleName & ".AddrOfPinnedObject()")
+                        rawArgs.Add(ptrName)
+                        cleanupLines.Add("If " & handleName & ".IsAllocated Then " & handleName & ".Free()")
+                    Case AxiomApiType.Utf8String
+                        Dim localName = MakeUniqueVbName("__axm_arg" & i.ToString(), "__axm_arg", usedLocal)
+                        AppendLine(sb, fnIndent, "Dim " & localName & " As IntPtr = If(" & argName & " Is Nothing, IntPtr.Zero, Marshal.StringToCoTaskMemUTF8(" & argName & "))")
+                        rawArgs.Add(localName)
+                        cleanupLines.Add("If " & localName & " <> IntPtr.Zero Then Marshal.FreeCoTaskMem(" & localName & ")")
+                    Case Else
+                        rawArgs.Add(argName)
+                End Select
+            Next
+            Dim rawCall = rawName & "(" & String.Join(", ", rawArgs) & ")"
+            Dim hasCleanup = cleanupLines.Count > 0
 
-        Dim publicParams As New List(Of AxiomApiParameter)()
-        Dim paramNames As New List(Of String)()
-        Dim usedParams As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-        For i As Integer = 0 To fn.Parameters.Count - 1
-            Dim p = fn.Parameters(i)
-            publicParams.Add(p)
-            paramNames.Add(MakeUniqueParamName(p.Name, "p" & i.ToString(), usedParams))
-        Next
-
-        ' Native raw DllImport declaration uses only blittable ABI types.
-        AppendLine(sb, baseIndent, "''' <summary>Raw native entry point for AXIOM function '" & XmlEscape(fn.Name) & "' (symbol " & XmlEscape(fn.SymbolName) & ").</summary>")
-        AppendLine(sb, baseIndent, "<DllImport(""" & EscapeVbString(project.GetDllFileName()) & """, EntryPoint:=""" & EscapeVbString(fn.SymbolName) & """, CallingConvention:=CallingConvention.Cdecl, ExactSpelling:=True)>")
-        Dim rawParamList = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbRawType(p.Type)))
-        If fn.ReturnType = AxiomApiType.Void Then
-            AppendLine(sb, baseIndent, "Private Sub " & rawName & "(" & rawParamList & ")")
-            AppendLine(sb, baseIndent, "End Sub")
-        Else
-            AppendLine(sb, baseIndent, "Private Function " & rawName & "(" & rawParamList & ") As " & VbRawType(fn.ReturnType))
-            AppendLine(sb, baseIndent, "End Function")
-        End If
-        sb.AppendLine()
-
-        Dim desc = "AXIOM API function '" & fn.Name & "'"
-        AppendLine(sb, baseIndent, "''' <summary>Call " & XmlEscape(desc) & " from native library " & EscapeVbString(project.GetDllFileName()) & ".</summary>")
-        For i As Integer = 0 To publicParams.Count - 1
-            AppendLine(sb, baseIndent, "''' <param name=""" & XmlEscape(paramNames(i)) & """>AXIOM parameter '" & XmlEscape(publicParams(i).Name) & "'.</param>")
-        Next
-
-        Dim publicParamDecls = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbPublicType(p.Type)))
-        Dim publicSignature As String
-        If fn.ReturnType = AxiomApiType.Void Then
-            publicSignature = "Public Sub " & publicName & "(" & publicParamDecls & ")"
-        Else
-            publicSignature = "Public Function " & publicName & "(" & publicParamDecls & ") As " & VbPublicType(fn.ReturnType)
-        End If
-        AppendLine(sb, baseIndent, publicSignature)
-
-        Dim fnIndent = baseIndent + 1
-        Dim usedLocal As New HashSet(Of String)(paramNames, StringComparer.OrdinalIgnoreCase)
-        Dim rawArgs As New List(Of String)()
-        Dim cleanupLines As New List(Of String)()
-        For i As Integer = 0 To publicParams.Count - 1
-            Dim p = publicParams(i)
-            Dim argName = paramNames(i)
-            Select Case p.Type
+            Select Case fn.ReturnType
+                Case AxiomApiType.Void
+                    If hasCleanup Then
+                        AppendLine(sb, fnIndent, "Try")
+                        AppendLine(sb, fnIndent + 1, rawCall)
+                        AppendCleanups(sb, fnIndent, cleanupLines)
+                    Else
+                        AppendLine(sb, fnIndent, rawCall)
+                    End If
                 Case AxiomApiType.Boolean
-                    Dim localName = MakeUniqueVbName("__axm_arg" & i.ToString(), "__axm_arg", usedLocal)
-                    AppendLine(sb, fnIndent, "Dim " & localName & " As Byte = If(" & argName & ", CByte(1), CByte(0))")
-                    rawArgs.Add(localName)
-                Case AxiomApiType.F64Array
-                    AppendLine(sb, fnIndent, "If " & argName & " Is Nothing Then Throw New ArgumentNullException(NameOf(" & argName & "))")
-                    Dim handleName = MakeUniqueVbName("__axm_pin" & i.ToString(), "__axm_pin", usedLocal)
-                    Dim ptrName = MakeUniqueVbName("__axm_arg" & i.ToString(), "__axm_arg", usedLocal)
-                    AppendLine(sb, fnIndent, "Dim " & handleName & " As GCHandle = GCHandle.Alloc(" & argName & ", GCHandleType.Pinned)")
-                    AppendLine(sb, fnIndent, "Dim " & ptrName & " As IntPtr = " & handleName & ".AddrOfPinnedObject()")
-                    rawArgs.Add(ptrName)
-                    cleanupLines.Add("If " & handleName & ".IsAllocated Then " & handleName & ".Free()")
+                    If hasCleanup Then
+                        Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
+                        AppendLine(sb, fnIndent, "Dim " & localRet & " As Byte")
+                        AppendLine(sb, fnIndent, "Try")
+                        AppendLine(sb, fnIndent + 1, localRet & " = " & rawCall)
+                        AppendCleanups(sb, fnIndent, cleanupLines)
+                        AppendLine(sb, fnIndent, "Return " & localRet & " <> 0")
+                    Else
+                        AppendLine(sb, fnIndent, "Return (" & rawCall & ") <> 0")
+                    End If
                 Case AxiomApiType.Utf8String
-                    Dim localName = MakeUniqueVbName("__axm_arg" & i.ToString(), "__axm_arg", usedLocal)
-                    AppendLine(sb, fnIndent, "Dim " & localName & " As IntPtr = If(" & argName & " Is Nothing, IntPtr.Zero, Marshal.StringToCoTaskMemUTF8(" & argName & "))")
-                    rawArgs.Add(localName)
-                    cleanupLines.Add("If " & localName & " <> IntPtr.Zero Then Marshal.FreeCoTaskMem(" & localName & ")")
+                    Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
+                    AppendLine(sb, fnIndent, "Dim " & localRet & " As IntPtr")
+                    If hasCleanup Then
+                        AppendLine(sb, fnIndent, "Try")
+                        AppendLine(sb, fnIndent + 1, localRet & " = " & rawCall)
+                        AppendCleanups(sb, fnIndent, cleanupLines)
+                    Else
+                        AppendLine(sb, fnIndent, localRet & " = " & rawCall)
+                    End If
+                    AppendLine(sb, fnIndent, "If " & localRet & " = IntPtr.Zero Then Return Nothing")
+                    AppendLine(sb, fnIndent, "Return Marshal.PtrToStringUTF8(" & localRet & ")")
+                Case AxiomApiType.F64Array
+                    AppendLine(sb, fnIndent, "Throw New NotSupportedException(""Array return values are not supported by generated interop"")")
                 Case Else
-                    rawArgs.Add(argName)
+                    If hasCleanup Then
+                        Dim vtype = VbRawType(fn.ReturnType)
+                        Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
+                        AppendLine(sb, fnIndent, "Dim " & localRet & " As " & vtype)
+                        AppendLine(sb, fnIndent, "Try")
+                        AppendLine(sb, fnIndent + 1, localRet & " = " & rawCall)
+                        AppendCleanups(sb, fnIndent, cleanupLines)
+                        AppendLine(sb, fnIndent, "Return " & localRet)
+                    Else
+                        AppendLine(sb, fnIndent, "Return " & rawCall)
+                    End If
             End Select
-        Next
-        Dim rawCall = rawName & "(" & String.Join(", ", rawArgs) & ")"
-        Dim hasCleanup = cleanupLines.Count > 0
 
-        Select Case fn.ReturnType
-            Case AxiomApiType.Void
-                If hasCleanup Then
-                    AppendLine(sb, fnIndent, "Try")
-                    AppendLine(sb, fnIndent + 1, rawCall)
-                    AppendCleanups(sb, fnIndent, cleanupLines)
-                Else
-                    AppendLine(sb, fnIndent, rawCall)
-                End If
-            Case AxiomApiType.Boolean
-                If hasCleanup Then
-                    Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
-                    AppendLine(sb, fnIndent, "Dim " & localRet & " As Byte")
-                    AppendLine(sb, fnIndent, "Try")
-                    AppendLine(sb, fnIndent + 1, localRet & " = " & rawCall)
-                    AppendCleanups(sb, fnIndent, cleanupLines)
-                    AppendLine(sb, fnIndent, "Return " & localRet & " <> 0")
-                Else
-                    AppendLine(sb, fnIndent, "Return (" & rawCall & ") <> 0")
-                End If
-            Case AxiomApiType.Utf8String
-                Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
-                AppendLine(sb, fnIndent, "Dim " & localRet & " As IntPtr")
-                If hasCleanup Then
-                    AppendLine(sb, fnIndent, "Try")
-                    AppendLine(sb, fnIndent + 1, localRet & " = " & rawCall)
-                    AppendCleanups(sb, fnIndent, cleanupLines)
-                Else
-                    AppendLine(sb, fnIndent, localRet & " = " & rawCall)
-                End If
-                AppendLine(sb, fnIndent, "If " & localRet & " = IntPtr.Zero Then Return Nothing")
-                AppendLine(sb, fnIndent, "Return Marshal.PtrToStringUTF8(" & localRet & ")")
-            Case AxiomApiType.F64Array
-                AppendLine(sb, fnIndent, "Throw New NotSupportedException(""Array return values are not supported by generated interop"")")
-            Case Else
-                If hasCleanup Then
-                    Dim vtype = VbRawType(fn.ReturnType)
-                    Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
-                    AppendLine(sb, fnIndent, "Dim " & localRet & " As " & vtype)
-                    AppendLine(sb, fnIndent, "Try")
-                    AppendLine(sb, fnIndent + 1, localRet & " = " & rawCall)
-                    AppendCleanups(sb, fnIndent, cleanupLines)
-                    AppendLine(sb, fnIndent, "Return " & localRet)
-                Else
-                    AppendLine(sb, fnIndent, "Return " & rawCall)
-                End If
-        End Select
+            If fn.ReturnType = AxiomApiType.Void Then
+                AppendLine(sb, baseIndent, "End Sub")
+            Else
+                AppendLine(sb, baseIndent, "End Function")
+            End If
+        End Sub
 
-        If fn.ReturnType = AxiomApiType.Void Then
-            AppendLine(sb, baseIndent, "End Sub")
-        Else
-            AppendLine(sb, baseIndent, "End Function")
-        End If
-    End Sub
+        Private Shared Sub AppendCleanups(sb As StringBuilder, indent As Integer, cleanupLines As List(Of String))
+            AppendLine(sb, indent, "Finally")
+            For Each line In cleanupLines
+                AppendLine(sb, indent + 1, line)
+            Next
+            AppendLine(sb, indent, "End Try")
+        End Sub
 
-    Private Shared Sub AppendCleanups(sb As StringBuilder, indent As Integer, cleanupLines As List(Of String))
-        AppendLine(sb, indent, "Finally")
-        For Each line In cleanupLines
-            AppendLine(sb, indent + 1, line)
-        Next
-        AppendLine(sb, indent, "End Try")
-    End Sub
+        Private Shared Function VbPublicType(t As AxiomApiType) As String
+            Select Case t
+                Case AxiomApiType.Int64 : Return "Long"
+                Case AxiomApiType.Int32 : Return "Integer"
+                Case AxiomApiType.Int16 : Return "Short"
+                Case AxiomApiType.Int8 : Return "SByte"
+                Case AxiomApiType.Float64 : Return "Double"
+                Case AxiomApiType.Float32 : Return "Single"
+                Case AxiomApiType.Boolean : Return "Boolean"
+                Case AxiomApiType.Utf8String : Return "String"
+                Case AxiomApiType.F64Array : Return "Double()"
+                Case Else : Return "Void"
+            End Select
+        End Function
 
-    Private Shared Function VbPublicType(t As AxiomApiType) As String
-        Select Case t
-            Case AxiomApiType.Int64 : Return "Long"
-            Case AxiomApiType.Int32 : Return "Integer"
-            Case AxiomApiType.Int16 : Return "Short"
-            Case AxiomApiType.Int8 : Return "SByte"
-            Case AxiomApiType.Float64 : Return "Double"
-            Case AxiomApiType.Float32 : Return "Single"
-            Case AxiomApiType.Boolean : Return "Boolean"
-            Case AxiomApiType.Utf8String : Return "String"
-            Case AxiomApiType.F64Array : Return "Double()"
-            Case Else : Return "Void"
-        End Select
-    End Function
+        Private Shared Function VbRawType(t As AxiomApiType) As String
+            Select Case t
+                Case AxiomApiType.Boolean : Return "Byte"
+                Case AxiomApiType.Utf8String : Return "IntPtr"
+                Case AxiomApiType.F64Array : Return "IntPtr"
+                Case Else : Return VbPublicType(t)
+            End Select
+        End Function
 
-    Private Shared Function VbRawType(t As AxiomApiType) As String
-        Select Case t
-            Case AxiomApiType.Boolean : Return "Byte"
-            Case AxiomApiType.Utf8String : Return "IntPtr"
-            Case AxiomApiType.F64Array : Return "IntPtr"
-            Case Else : Return VbPublicType(t)
-        End Select
-    End Function
+        Private Shared Function MakeUniqueVbName(name As String, fallback As String, used As HashSet(Of String)) As String
+            Dim baseName = SanitizeVbIdentifier(name, fallback)
+            Dim candidate = baseName
+            Dim suffix As Integer = 2
+            While Not used.Add(candidate)
+                candidate = baseName & "_" & suffix.ToString()
+                suffix += 1
+            End While
+            Return candidate
+        End Function
 
-    Private Shared Function MakeUniqueVbName(name As String, fallback As String, used As HashSet(Of String)) As String
-        Dim baseName = SanitizeVbIdentifier(name, fallback)
-        Dim candidate = baseName
-        Dim suffix As Integer = 2
-        While Not used.Add(candidate)
-            candidate = baseName & "_" & suffix.ToString()
-            suffix += 1
-        End While
-        Return candidate
-    End Function
+        Private Shared Function MakeUniqueRawName(name As String, used As HashSet(Of String)) As String
+            Dim candidate = name
+            Dim suffix As Integer = 2
+            While Not used.Add(candidate)
+                candidate = name & "_" & suffix.ToString()
+                suffix += 1
+            End While
+            Return candidate
+        End Function
 
-    Private Shared Function MakeUniqueRawName(name As String, used As HashSet(Of String)) As String
-        Dim candidate = name
-        Dim suffix As Integer = 2
-        While Not used.Add(candidate)
-            candidate = name & "_" & suffix.ToString()
-            suffix += 1
-        End While
-        Return candidate
-    End Function
+        Private Shared Function MakeUniqueParamName(name As String, fallback As String, used As HashSet(Of String)) As String
+            Return MakeUniqueVbName(name, fallback, used)
+        End Function
 
-    Private Shared Function MakeUniqueParamName(name As String, fallback As String, used As HashSet(Of String)) As String
-        Return MakeUniqueVbName(name, fallback, used)
-    End Function
+        Private Shared Sub AppendLine(sb As StringBuilder, indent As Integer, text As String)
+            If indent > 0 Then sb.Append(New String(" "c, indent * 4))
+            sb.AppendLine(text)
+        End Sub
 
-    Private Shared Sub AppendLine(sb As StringBuilder, indent As Integer, text As String)
-        If indent > 0 Then sb.Append(New String(" "c, indent * 4))
-        sb.AppendLine(text)
-    End Sub
+        Private Shared Function EscapeVbString(text As String) As String
+            Return If(text, String.Empty).Replace(ChrW(34), ChrW(34) & ChrW(34))
+        End Function
 
-    Private Shared Function EscapeVbString(text As String) As String
-        Return If(text, String.Empty).Replace(ChrW(34), ChrW(34) & ChrW(34))
-    End Function
+        Private Shared Function SanitizeComment(text As String) As String
+            Return If(text, String.Empty).Replace(vbCrLf, " ").Replace(vbCr, " ").Replace(vbLf, " ")
+        End Function
 
-    Private Shared Function SanitizeComment(text As String) As String
-        Return If(text, String.Empty).Replace(vbCrLf, " ").Replace(vbCr, " ").Replace(vbLf, " ")
-    End Function
+        Private Shared Function XmlEscape(text As String) As String
+            Return System.Security.SecurityElement.Escape(If(text, String.Empty))
+        End Function
 
-    Private Shared Function XmlEscape(text As String) As String
-        Return System.Security.SecurityElement.Escape(If(text, String.Empty))
-    End Function
-
-End Class
+    End Class
 
 End Namespace
