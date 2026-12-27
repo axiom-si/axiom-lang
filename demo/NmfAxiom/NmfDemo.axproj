@@ -1,0 +1,30 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "NmfDemo",
+  "version": "1.0.0",
+  "description": "AXIOM NMF BCL demo/test project: consumes Axiom.BCL.Nmf (built on Axiom.BCL.Tensor) and Axiom.BCL.DataFrame/Csv to factorize demo/bezdekIris.csv and expose VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "NmfDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.Nmf",
+  "interopModule": "NmfDemoInterop",
+  "interopFile": "bin/NmfDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "nmf_demo_selfcheck",
+    "nmf_demo_fit_arrays",
+    "nmf_demo_iris_fit",
+    "nmf_demo_reconstruct_arrays"
+  ],
+  "references": [
+    "../../bcl/src/Nmf/Nmf.axproj",
+    "../../bcl/src/Tensor/Tensor.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj"
+  ]
+}

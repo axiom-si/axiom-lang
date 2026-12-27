@@ -1,0 +1,30 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "PcaTensorDemo",
+  "version": "1.0.0",
+  "description": "AXIOM PCA BCL demo/test project: consumes Axiom.BCL.Pca (built on Axiom.BCL.Tensor) and Axiom.BCL.DataFrame/Csv to compute PCA of demo/bezdekIris.csv and expose VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "PcaTensorDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.PcaTensor",
+  "interopModule": "PcaTensorDemoInterop",
+  "interopFile": "bin/PcaTensorDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "pca_demo_selfcheck",
+    "pca_demo_iris_fit",
+    "pca_demo_iris_covariance",
+    "pca_demo_iris_transform"
+  ],
+  "references": [
+    "../../bcl/src/Pca/Pca.axproj",
+    "../../bcl/src/Tensor/Tensor.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj"
+  ]
+}

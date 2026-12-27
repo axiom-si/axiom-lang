@@ -1,0 +1,35 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "LinregDemo",
+  "version": "1.0.0",
+  "description": "AXIOM linear fitting BCL demo/test project: consumes Axiom.BCL.Linreg (built on Axiom.BCL.Tensor) and Axiom.BCL.DataFrame/Csv to fit demo/bezdekIris.csv and expose VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "LinregDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.Linreg",
+  "interopModule": "LinregDemoInterop",
+  "interopFile": "bin/LinregDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "linreg_demo_selfcheck",
+    "linreg_demo_simple_arrays",
+    "linreg_demo_fit_arrays",
+    "linreg_demo_lstsq_arrays",
+    "linreg_demo_polyfit_arrays",
+    "linreg_demo_predict_arrays",
+    "linreg_demo_polyval_arrays",
+    "linreg_demo_iris_simple",
+    "linreg_demo_iris_multiple"
+  ],
+  "references": [
+    "../../bcl/src/Linreg/Linreg.axproj",
+    "../../bcl/src/Tensor/Tensor.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj"
+  ]
+}
