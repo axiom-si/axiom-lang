@@ -1,0 +1,153 @@
+; AXIOM Image BCL demo project: consumes Axiom.BCL.Image to write and read
+; BMP/PNG/JPEG images and exposes VB.NET-friendly test APIs.
+
+(use coll [vec len push! range])
+(use str [str fmt chars join])
+(use io [read_binary write_binary file_exists?])
+(use math [abs])
+(use test [assert!])
+
+(defn img_demo_pattern_pixel (x Int) (y Int) -> (Tuple Int Int Int)
+  (tuple (mod (+ (* x 7) (* y 3)) 256)
+         (mod (+ (* x 5) (* y 11)) 256)
+         (mod (+ (* x 13) (* y 17)) 256)))
+
+(defn img_demo_pattern (w Int) (h Int) -> (Tuple Int Int (Vec Int))
+  (let ((img (img_new w h)))
+    (for (y (range 0 h))
+      (for (x (range 0 w))
+        (let ((c (img_demo_pattern_pixel x y)))
+          (img_set_pixel img x y (at c 0) (at c 1) (at c 2)))))
+    img))
+
+(defn img_demo_image_from_f64 (pixels_in (Arr F64)) (w Int) (h Int) -> (Tuple Int Int (Vec Int))
+  (let ((pixels (Vec Int) (vec (* w h 3) 0)))
+    (for (i (range 0 (* w h 3)))
+      (let ((v (toInt (at pixels_in i))))
+        (when (or (< v 0) (> v 255))
+          (panic "image demo: pixel value out of range 0..255"))
+        (set! (at pixels i) v)))
+    (img_from_pixels w h pixels)))
+
+(defn img_demo_copy_out (img (Tuple Int Int (Vec Int))) (pixels_out (Arr F64))
+                        (meta_out (Arr F64)) (fmt Int) -> Int
+  (let ((w (img_width img))
+        (h (img_height img))
+        (pixels (at img 2)))
+    (for (i (range 0 (* w h 3)))
+      (set! (at pixels_out i) (toF64 (at pixels i))))
+    (set! (at meta_out 0) (toF64 w))
+    (set! (at meta_out 1) (toF64 h))
+    (set! (at meta_out 2) (toF64 fmt))
+    (set! (at meta_out 3) (toF64 (* w h 3)))
+    (* w h)))
+
+(defn img_demo_save_format (path Str) (fmt Int) (pixels_in (Arr F64))
+                            (w Int) (h Int) (quality Int) -> Int
+  (let ((img (img_demo_image_from_f64 pixels_in w h)))
+    (cond
+      ((= fmt (img_format_bmp)) (img_save_bmp path img))
+      ((= fmt (img_format_png)) (img_save_png path img))
+      ((= fmt (img_format_jpeg)) (img_save_jpeg_quality path img quality))
+      (else (panic (fmt "image demo: unsupported format code {}" fmt))))
+    (* w h 3)))
+
+(defn img_demo_save (path Str) (pixels_in (Arr F64)) (w Int) (h Int) -> Int
+  (let ((img (img_demo_image_from_f64 pixels_in w h)))
+    (img_save path img)
+    (* w h 3)))
+
+(defn img_demo_load_format (path Str) (fmt Int) (pixels_out (Arr F64))
+                            (meta_out (Arr F64)) -> Int
+  (let ((img (cond
+               ((= fmt (img_format_bmp)) (img_load_bmp path))
+               ((= fmt (img_format_png)) (img_load_png path))
+               ((= fmt (img_format_jpeg)) (img_load_jpeg path))
+               (else (panic (fmt "image demo: unsupported format code {}" fmt))))))
+    (img_demo_copy_out img pixels_out meta_out fmt)))
+
+(defn img_demo_load (path Str) (pixels_out (Arr F64)) (meta_out (Arr F64)) -> Int
+  (let ((fmt (img_detect_format path)))
+    (when (= fmt (img_format_unknown))
+      (panic (fmt "image demo: cannot detect image format of '{}'" path)))
+    (img_demo_load_format path fmt pixels_out meta_out)))
+
+(defn img_demo_info (path Str) (meta_out (Arr F64)) -> Int
+  (let ((fmt (img_detect_format path)))
+    (let ((img (img_load path)))
+      (let ((w (img_width img))
+            (h (img_height img)))
+        (set! (at meta_out 0) (toF64 w))
+        (set! (at meta_out 1) (toF64 h))
+        (set! (at meta_out 2) (toF64 fmt))
+        (set! (at meta_out 3) (toF64 (* w h 3)))
+        (* w h)))))
+
+(defn img_demo_create_pattern (path Str) (fmt Int) (w Int) (h Int) (quality Int) -> Int
+  (let ((img (img_demo_pattern w h)))
+    (cond
+      ((= fmt (img_format_bmp)) (img_save_bmp path img))
+      ((= fmt (img_format_png)) (img_save_png path img))
+      ((= fmt (img_format_jpeg)) (img_save_jpeg_quality path img quality))
+      (else (panic (fmt "image demo: unsupported format code {}" fmt))))
+    (* w h 3)))
+
+(defn img_demo_convert (src Str) (dst Str) -> Bool
+  (let ((img (img_load src)))
+    (img_save dst img)
+    true))
+
+(defn img_demo_mean_abs_error (a (Vec Int)) (b (Vec Int)) -> F64
+  (let ((n (len a)))
+    (when (not (= n (len b)))
+      (panic "image demo: image sizes differ"))
+    (let ((s (loop ((i 0) (acc 0.0))
+               (if (= i n)
+                   acc
+                   (recur (+ i 1) (+ acc (toF64 (abs (- (at a i) (at b i))))))))))
+      (/ s (toF64 n)))))
+
+(defn img_demo_selfcheck (tmp_dir Str) -> Bool
+  (let ((img (img_demo_pattern 16 12))
+        (pixels (at img 2)))
+    (let ((bmp_path (fmt "{}/selfcheck.bmp" tmp_dir))
+          (png_path (fmt "{}/selfcheck.png" tmp_dir))
+          (jpg_path (fmt "{}/selfcheck.jpg" tmp_dir)))
+      (img_save_bmp bmp_path img)
+      (img_save_png png_path img)
+      (img_save_jpeg_quality jpg_path img 90)
+      (assert! (= (img_detect_format bmp_path) (img_format_bmp)))
+      (assert! (= (img_detect_format png_path) (img_format_png)))
+      (assert! (= (img_detect_format jpg_path) (img_format_jpeg)))
+      (let ((bmp (img_load bmp_path))
+            (png (img_load png_path))
+            (jpg (img_load jpg_path)))
+        (assert! (= (img_width bmp) 16))
+        (assert! (= (img_height bmp) 12))
+        (assert! (= (img_width png) 16))
+        (assert! (= (img_height png) 12))
+        (assert! (= (img_width jpg) 16))
+        (assert! (= (img_height jpg) 12))
+        (assert! (= (img_demo_mean_abs_error pixels (at bmp 2)) 0.0))
+        (assert! (= (img_demo_mean_abs_error pixels (at png 2)) 0.0))
+        (assert! (< (img_demo_mean_abs_error pixels (at jpg 2)) 10.0)))
+      ; pixel accessors and copy/fill
+      (let ((px (img_get_pixel img 3 4)))
+        (assert! (= (at px 0) (mod (+ (* 3 7) (* 4 3)) 256)))
+        (assert! (= (at px 1) (mod (+ (* 3 5) (* 4 11)) 256)))
+        (assert! (= (at px 2) (mod (+ (* 3 13) (* 4 17)) 256))))
+      (let ((c (img_copy img)))
+        (img_set_pixel c 0 0 1 2 3)
+        (let ((px (img_get_pixel c 0 0)))
+          (assert! (= (at px 0) 1))
+          (assert! (= (at px 1) 2))
+          (assert! (= (at px 2) 3)))
+        (let ((px0 (img_get_pixel img 0 0)))
+          (assert! (not (= (at px0 0) 1)))))
+      (let ((f (img_new 4 4)))
+        (img_fill f 10 20 30)
+        (let ((px (img_get_pixel f 2 2)))
+          (assert! (= (at px 0) 10))
+          (assert! (= (at px 1) 20))
+          (assert! (= (at px 2) 30))))
+      true)))

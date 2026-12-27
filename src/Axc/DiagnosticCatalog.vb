@@ -1,11 +1,3 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
-Imports System.Linq
-
 ''' <summary>Human-readable explanation for a diagnostic code.</summary>
 Public NotInheritable Class DiagnosticHelpEntry
     Public ReadOnly Property Code As String

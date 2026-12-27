@@ -1,0 +1,32 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "ImageDemo",
+  "version": "1.0.0",
+  "description": "AXIOM Image BCL demo/test project: consumes Axiom.BCL.Image to write and read BMP/PNG/JPEG images and exposes VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "ImageDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.Image",
+  "interopModule": "ImageDemoInterop",
+  "interopFile": "bin/ImageDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "img_demo_selfcheck",
+    "img_demo_create_pattern",
+    "img_demo_save",
+    "img_demo_save_format",
+    "img_demo_load",
+    "img_demo_load_format",
+    "img_demo_info",
+    "img_demo_convert"
+  ],
+  "references": [
+    "../../bcl/src/Image/Image.axproj"
+  ]
+}

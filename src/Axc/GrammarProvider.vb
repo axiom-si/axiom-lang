@@ -1,9 +1,3 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
 Imports System.Text.Json
 
 ''' <summary>Exports the AXIOM v1.0 grammar and lexical summary as JSON (axc --grammar).</summary>
