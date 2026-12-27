@@ -1077,6 +1077,69 @@ try {
     if (Test-Path $dbDotnetTemp) { Remove-Item $dbDotnetTemp -Recurse -Force }
 }
 
+# 12l. AXIOM BCL Hclust static library (tensor-based hierarchical clustering) + Hclust AXIOM demo + VB.NET Iris dendrogram test.
+$bclHcDir = Join-Path $here "..\bcl\src\Hclust"
+$bclHcProj = Join-Path $bclHcDir "Hclust.axproj"
+$bclHcBin = Join-Path $bclHcDir "bin"
+$hcDemoDir = Join-Path $here "..\demo\HclustAxiom"
+$hcDemoProj = Join-Path $hcDemoDir "HclustDemo.axproj"
+$hcDemoBin = Join-Path $hcDemoDir "bin"
+$vbHcDir = Join-Path $here "..\demo\VbHclustDemo"
+$vbHcProj = Join-Path $vbHcDir "VbHclustDemo.vbproj"
+$hcDotnetTemp = Join-Path $here "tmp_hclust_dotnet"
+try {
+    if (Test-Path $bclHcBin) { Remove-Item $bclHcBin -Recurse -Force }
+    if (Test-Path $hcDemoBin) { Remove-Item $hcDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbHcDir "bin")) { Remove-Item (Join-Path $vbHcDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbHcDir "obj")) { Remove-Item (Join-Path $vbHcDir "obj") -Recurse -Force }
+    if (Test-Path $hcDotnetTemp) { Remove-Item $hcDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $hcDotnetTemp -Force | Out-Null
+
+    # 1) Hclust BCL static library (references the Tensor BCL).
+    $r = Invoke-Axc @("build", $bclHcProj, "--diags=json")
+    Check "BCL Hclust static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Hclust build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Hclust sources" ((@($j.sources) -join ",") -eq "hclust.axm")
+    Check "BCL Hclust outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Hclust emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclHcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Hclust IR exports hierarchical clustering APIs" ($bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_dist2*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_linkage*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_cut_k*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_cut_height*')
+    Check "BCL Hclust IR references Tensor BCL" ($bclHcIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclHcIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+
+    # 2) Hclust demo AXIOM project uses Hclust BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
+    $r = Invoke-Axc @("build", $hcDemoProj, "--diags=json")
+    Check "Hclust demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Hclust demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Hclust demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Hclust demo exports 5 APIs" (@($j.exports).Count -eq 5)
+    $hcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Hclust demo IR declares BCL functions" ($hcDemoIrText -like '*declare ptr @axm_fn_hclust_linkage*' -and $hcDemoIrText -like '*declare ptr @axm_fn_hclust_cut_k*' -and $hcDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $hcInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Hclust demo VB interop APIs" ($hcInteropText -like "*Public Function hclust_demo_iris_linkage(path As String, method As Long, linkage_out As Double(), stats_out As Double()) As Long*" -and $hcInteropText -like "*Public Function hclust_demo_cut_height(linkage_in As Double(), n As Long, height As Double, labels_out As Double()) As Long*")
+
+    # 3) VB.NET demo builds dendrograms on demo/bezdekIris.csv and verifies structure/purity/cuts/determinism.
+    $dotnetExe = (Get-Command dotnet).Source
+    $hcBuild = Invoke-Cmd $dotnetExe @("build", $vbHcProj, "-v", "minimal", "--nologo", "-m:1") $here $hcDotnetTemp
+    Check "VB Hclust demo builds" ($hcBuild.ExitCode -eq 0)
+    if ($hcBuild.ExitCode -ne 0) {
+        Write-Host $hcBuild.StdOut
+        Write-Host $hcBuild.StdErr
+    } else {
+        $hcExe = Join-Path $vbHcDir "bin\Debug\net10.0\VbHclustDemo.exe"
+        Check "VB Hclust demo exe exists" (Test-Path $hcExe)
+        if (Test-Path $hcExe) {
+            $hcRun = Invoke-Cmd $hcExe @() $vbHcDir $hcDotnetTemp
+            Check "VB Hclust demo exits 0" ($hcRun.ExitCode -eq 0)
+            Check "VB Hclust demo checks pass" ($hcRun.StdOut -like "*Hclust BCL demo checks: 42, failures: 0*")
+            Check "VB Hclust demo reports average k=3 purity" ($hcRun.StdOut -like "*Average k=3: sizes=50/64/36, purity=0.9066666666666666*")
+        }
+    }
+} finally {
+    if (Test-Path $hcDotnetTemp) { Remove-Item $hcDotnetTemp -Recurse -Force }
+}
+
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.
 $demoDir = [System.IO.Path]::GetFullPath((Join-Path $here "..\demo"))
 $pcaProj = Join-Path $demoDir "PcaAxiom\PcaDemo.axproj"
