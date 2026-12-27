@@ -1,0 +1,106 @@
+; AXIOM .NET (CoreCLR) host self-test for the .NET 10 runtime.
+;
+; The compiled AXIOM executable is the native host:
+;   __dotnet_probe   -> locates hostfxr.dll (DOTNET_ROOT / AXM_DOTNET_ROOT / AXM_DOTNET_HOSTFXR / default install)
+;   __dotnet_start   -> hostfxr_initialize_for_runtime_config + hostfxr_get_runtime_delegate
+;                       (hdt_load_assembly_and_get_function_pointer)
+;   __dotnet_resolve -> load_assembly_and_get_function_pointer for a public static
+;                       [UnmanagedCallersOnly] method, returning a native function pointer handle
+;   __dotnet_bind    -> binds a handle to an annotated AXIOM function type (-> ...), called through
+;                       the closure word ABI: long Method(IntPtr closure, long arg0, ...)
+;
+; Run from the repository root after building the two managed projects:
+;   dotnet build src/DotNetHost/managed/Axiom.DotNetHost.Managed.csproj -c Release
+;   dotnet build src/DotNetHost/sample/Axiom.DotNetHost.SampleLib.csproj -c Release
+;   dist/bin/axc.exe run src/DotNetHost/DotNetHost.axproj
+
+(use io [println])
+(use str [fmt])
+
+(def runtime_config Str "src/DotNetHost/managed/bin/Release/net10.0/Axiom.DotNetHost.Managed.runtimeconfig.json")
+(def managed_dll Str "src/DotNetHost/managed/bin/Release/net10.0/Axiom.DotNetHost.Managed.dll")
+(def sample_dll Str "src/DotNetHost/sample/bin/Release/net10.0/Axiom.DotNetHost.SampleLib.dll")
+(def managed_type Str "Axiom.DotNetHost.Managed.Bridge, Axiom.DotNetHost.Managed")
+(def sample_type Str "Axiom.DotNetHost.Sample.NetFunctions, Axiom.DotNetHost.SampleLib")
+
+(defn resolve_handle (assembly Str) (type_name Str) (method Str) -> Int
+  (let ((handle (__dotnet_resolve assembly type_name method)))
+    (if (= handle 0)
+        (panic (fmt "resolve {}::{} failed: {}" type_name method (__dotnet_error)))
+        handle)))
+
+(defn host_start -> Unit
+  (println (fmt "hostfxr: {}" (__dotnet_probe)))
+  (let ((rc (__dotnet_start runtime_config)))
+    (when (not (= rc 0))
+      (panic (fmt "dotnet host start failed (rc={}): {}" rc (__dotnet_error))))))
+
+(defn check_bcl -> Unit
+  ; System.Runtime.InteropServices.RuntimeInformation (runtime version check)
+  (let ((info (-> Str) (__dotnet_bind (resolve_handle managed_dll managed_type "Framework"))))
+    (let ((text (info)))
+      (println (fmt "runtime: {}" text))
+      (assert! (starts_with? text ".NET 10.0."))))
+  ; System.Math
+  (let ((sqrt_bcl (-> F64 F64) (__dotnet_bind (resolve_handle managed_dll managed_type "Sqrt"))))
+    (let ((v (sqrt_bcl 2.0)))
+      (println (fmt "Math.Sqrt(2.0) = {}" v))
+      (assert_close! v 1.4142135623730951 1.0e-15)))
+  ; System.String
+  (let ((upper (-> Str Str) (__dotnet_bind (resolve_handle managed_dll managed_type "Upper"))))
+    (let ((u (upper "axiom")))
+      (println (fmt "ToUpperInvariant = {}" u))
+      (assert= u "AXIOM")))
+  (let ((join (-> Str Str Str Str Str) (__dotnet_bind (resolve_handle managed_dll managed_type "Join"))))
+    (let ((j (join "," "a" "b" "c")))
+      (println (fmt "string.Join = {}" j))
+      (assert= j "a,b,c")))
+  ; System.Security.Cryptography
+  (let ((sha (-> Str Str) (__dotnet_bind (resolve_handle managed_dll managed_type "Sha256Hex"))))
+    (let ((h (sha "axiom")))
+      (println (fmt "SHA-256 = {}" h))
+      (assert= h "0acbf84757d057b4eaf593501359e26e0504de13993d6d08f8a383e97bdec5cd")))
+  ; System.Numerics.BigInteger
+  (let ((big_fact (-> Int Str) (__dotnet_bind (resolve_handle managed_dll managed_type "BigFactorial"))))
+    (let ((f (big_fact 25)))
+      (println (fmt "25! = {}" f))
+      (assert= f "15511210043330985984000000")))
+  ; System.Text.Json
+  (let ((json_sum (-> Str Int) (__dotnet_bind (resolve_handle managed_dll managed_type "JsonArraySum"))))
+    (let ((s (json_sum "[10,20,30,40]")))
+      (println (fmt "Json array sum = {}" s))
+      (assert= s 100)))
+  ; System.Linq
+  (let ((even_sq (-> Int Int) (__dotnet_bind (resolve_handle managed_dll managed_type "LinqEvenSquareSum"))))
+    (let ((s (even_sq 10)))
+      (println (fmt "LINQ even square sum = {}" s))
+      (assert= s 220))))
+
+(defn check_sample_lib -> Unit
+  (let ((add (-> Int Int Int) (__dotnet_bind (resolve_handle sample_dll sample_type "Add"))))
+    (let ((r (add 19 23)))
+      (println (fmt "SampleLib.Add = {}" r))
+      (assert= r 42)))
+  (let ((fib (-> Int Int) (__dotnet_bind (resolve_handle sample_dll sample_type "Fibonacci"))))
+    (let ((r (fib 10)))
+      (println (fmt "SampleLib.Fibonacci(10) = {}" r))
+      (assert= r 55)))
+  (let ((gcd (-> Int Int Int) (__dotnet_bind (resolve_handle sample_dll sample_type "Gcd"))))
+    (let ((r (gcd 48 18)))
+      (println (fmt "SampleLib.Gcd(48,18) = {}" r))
+      (assert= r 6)))
+  (let ((mean3 (-> F64 F64 F64 F64) (__dotnet_bind (resolve_handle sample_dll sample_type "Mean3"))))
+    (let ((r (mean3 1.0 2.0 6.0)))
+      (println (fmt "SampleLib.Mean3 = {}" r))
+      (assert_close! r 3.0 1.0e-15)))
+  (let ((rev (-> Str Str) (__dotnet_bind (resolve_handle sample_dll sample_type "Reverse"))))
+    (let ((r (rev "axiom")))
+      (println (fmt "SampleLib.Reverse = {}" r))
+      (assert= r "moixa"))))
+
+(defn main -> Int
+  (host_start)
+  (check_bcl)
+  (check_sample_lib)
+  (println "DOTNETHOST OK (.NET 10 runtime hosted from AXIOM)")
+  0)
