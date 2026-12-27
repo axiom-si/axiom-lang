@@ -1250,7 +1250,7 @@ try {
         $cr = [System.IO.File]::ReadAllText($cudaReport) | ConvertFrom-Json
         Check "CUDA audit failureCount 0" ($cr.failureCount -eq 0)
         $cudaTitles = @($cr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
-        Check "CUDA audit ran all four tests" (@($cudaTitles | Where-Object { $_ -like "*cuda:*" }).Count -ge 1 -and @($cudaTitles | Where-Object { $_ -like "*tensor:*" }).Count -ge 3)
+        Check "CUDA audit ran all five tests" (@($cudaTitles | Where-Object { $_ -like "*cuda:*" }).Count -ge 1 -and @($cudaTitles | Where-Object { $_ -like "*tensor:*" }).Count -ge 4)
     } else {
         Check "CUDA audit report exists" $false
     }
