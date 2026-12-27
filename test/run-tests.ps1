@@ -1301,6 +1301,46 @@ try {
     if (Test-Path $nnTmp) { Remove-Item -Path $nnTmp -Recurse -Force }
 }
 
+# 18d. Transformer, BERT, T5 and NLP tokenizer libraries
+$tfTmp = Join-Path $here "_tmp_transformers"
+New-Item -ItemType Directory -Force -Path $tfTmp | Out-Null
+try {
+    $repoRootTf = Split-Path -Parent $here
+    $tfProjects = @(
+        (Join-Path $repoRootTf "bcl\src\Transformer\Transformer.axproj"),
+        (Join-Path $repoRootTf "bcl\src\Bert\Bert.axproj"),
+        (Join-Path $repoRootTf "bcl\src\T5\T5.axproj"),
+        (Join-Path $repoRootTf "bcl\src\Nlp\Nlp.axproj")
+    )
+    foreach ($p in $tfProjects) {
+        $pn = [System.IO.Path]::GetFileNameWithoutExtension($p)
+        $b = Invoke-Axc @("build", $p, "--diags=json")
+        Check "$pn BCL library builds" ($b.ExitCode -eq 0)
+        if ($b.ExitCode -eq 0) {
+            $bj = $b.StdOut | ConvertFrom-Json
+            Check "$pn build ok" ($bj.ok -eq $true)
+            Check "$pn static library exists" (Test-Path $bj.outputs.staticLibrary)
+            Check "$pn header exists" (Test-Path $bj.outputs.header)
+        }
+    }
+
+    $tfAuditProj = Join-Path $here "Valid\TransformersNlpAudit\TransformersNlpAudit.axproj"
+    $tfReport = Join-Path $tfTmp "transformers_audit.json"
+    $tfAudit = Invoke-Axc @("audit", $tfAuditProj, "--report", $tfReport, "--out", (Join-Path $tfTmp "transformers_audit.exe"))
+    Check "Transformer/BERT/T5/NLP DebugAudit suite exits 0" ($tfAudit.ExitCode -eq 0)
+    Check "Transformer/BERT/T5/NLP DebugAudit suite has 0 failures" ($tfAudit.StdOut -like "*DebugAudit: * 0 failure(s)*")
+    if (Test-Path $tfReport) {
+        $tr = [System.IO.File]::ReadAllText($tfReport) | ConvertFrom-Json
+        Check "Transformer/BERT/T5/NLP audit failureCount 0" ($tr.failureCount -eq 0)
+        $tfTitles = @($tr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
+        Check "Transformer/BERT/T5/NLP audit ran all four tests" ($tfTitles.Count -ge 4 -and @($tfTitles | Where-Object { $_ -like "*nlp:*" }).Count -ge 1)
+    } else {
+        Check "Transformer/BERT/T5/NLP audit report exists" $false
+    }
+} finally {
+    if (Test-Path $tfTmp) { Remove-Item -Path $tfTmp -Recurse -Force }
+}
+
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
 if ($script:failures -gt 0) {
     exit 1

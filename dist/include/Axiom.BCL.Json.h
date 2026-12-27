@@ -48,6 +48,9 @@ int64_t axm_fn_json_parent(void* nodes, int64_t i);
 /* AXIOM API: json_child_count (symbol axm_fn_json_child_count) */
 int64_t axm_fn_json_child_count(void* nodes, int64_t parent);
 
+/* AXIOM API: json_child_indices (symbol axm_fn_json_child_indices) */
+void* axm_fn_json_child_indices(void* nodes, int64_t parent);
+
 /* AXIOM API: json_child_at (symbol axm_fn_json_child_at) */
 void* axm_fn_json_child_at(void* nodes, int64_t parent, int64_t k);
 

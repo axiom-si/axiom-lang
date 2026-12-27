@@ -286,6 +286,13 @@ Three additional AXIOM-only static libraries build on `Axiom.BCL.Tensor` (`refer
 
 Dense/propagation matmuls, reductions, softmax and gradient Tensor expressions use the standard Tensor operators (and CUDA when the Tensor backend selects it); convolution/max-pool and LIF temporal loops are AXIOM code. Deterministic Xavier-uniform initialization uses a caller-supplied LCG seed. Validation suite: `test/Valid/NeuralNetsAudit/NeuralNetsAudit.axproj` via `axc audit`.
 
+### 9.14c AXIOM BCL — Transformer, BERT, T5 and NLP tokenizer
+- **`bcl/src/Transformer/Transformer.axproj` (`Axiom.BCL.Transformer`)**: LayerNorm, RMSNorm, GELU, sinusoidal positions, embedding lookup/scaling, scaled dot-product and multi-head attention with additive/causal masks, position-wise FFN (ReLU/GELU/tanh), post-LN encoder layer and argmax helper for rank-2 token sequences.
+- **`bcl/src/Bert/Bert.axproj` (`Axiom.BCL.Bert`)**: two-layer post-LN BERT encoder with token/position/segment embeddings, CLS pooler, classification head and tied-embedding masked-language-model head (`bert_mlm_logits`, `bert_mlm_predict`, `bert_apply_mlm_mask`). Forward inference only.
+- **`bcl/src/T5/T5.axproj` (`Axiom.BCL.T5`)**: one-block T5-style encoder/decoder with shared embeddings, pre-RMSNorm, bucketed relative position bias, causal decoder self-attention, cross-attention, gated FFN, tied LM head and `t5_greedy_decode`. Forward inference only.
+- **`bcl/src/Nlp/Nlp.axproj` (`Axiom.BCL.Nlp`)**: loads Hugging Face `tokenizer.json` + `tokenizer_config.json` (bundled DeepSeek tokenizer: vocab size 128815, bos 0, eos/pad 1, unk -1), implements GPT-2 byte-level BPE encode/decode, special/added token lookup, practical pre-tokenization, UTF-8 mapping, batching and padding/mask/sliding-window utilities. Input data directory: `bcl/data/hugging_face_tokenizer`.
+- **Validation**: `test/Valid/TransformersNlpAudit/TransformersNlpAudit.axproj` (`axc audit`) checks Transformer primitives, BERT/T5 forward shapes and optional CUDA parity, tokenizer loading and multilingual/special-token roundtrips.
+
 ### 9.15 AXIOM BCL — Json and DebugAudit
 `bcl/src/Json/Json.axproj` (`Axiom.BCL.Json`, `outputType: "staticLibrary"`) provides RFC 8259 JSON
 parsing, DOM queries, compact/pretty serialization and document builders in pure AXIOM. A document is

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "TransformersNlpAudit",
+  "version": "1.0.0",
+  "description": "DebugAudit suite for Transformer primitives, BERT, T5 and the NLP Hugging Face tokenizer library.",
+  "author": "AXIOM BCL",
+  "outputType": "staticLibrary",
+  "outputName": "TransformersNlpAudit",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "references": [
+    "../../../bcl/src/Transformer/Transformer.axproj",
+    "../../../bcl/src/Bert/Bert.axproj",
+    "../../../bcl/src/T5/T5.axproj",
+    "../../../bcl/src/Nlp/Nlp.axproj",
+    "../../../bcl/src/DebugAudit/DebugAudit.axproj"
+  ],
+  "sources": { "include": [ "**/*.axm" ], "exclude": [ "bin/**", "obj/**" ] }
+}
