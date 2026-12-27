@@ -68,6 +68,8 @@ Namespace CodeGen
         Private Function IsCudaDataVec(t As AxType) As Boolean
             If IsCudaFloatVec(t) Then Return True
             If t Is Nothing OrElse Not t.IsVec OrElse t.ElementType Is Nothing Then Return False
+            ' The LLVM backend lowers both I16 and U16 to i16; AXIOM.BCL.Cuda
+            ' stores IEEE binary16 bit patterns in Vec U16 and preserves all 16 bits.
             Return t.ElementType.IRType.Kind = IRTypeKind.Integer AndAlso t.ElementType.IRType.BitWidth = 16
         End Function
 
