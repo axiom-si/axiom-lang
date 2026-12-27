@@ -72,9 +72,11 @@ Namespace CodeGen
                             errorMessage = "failed to start clang.exe for the AXIOM runtime"
                             Return Nothing
                         End If
-                        Dim stdout = proc.StandardOutput.ReadToEnd()
-                        Dim stderr = proc.StandardError.ReadToEnd()
+                        Dim stdoutTask = proc.StandardOutput.ReadToEndAsync()
+                        Dim stderrTask = proc.StandardError.ReadToEndAsync()
                         proc.WaitForExit()
+                        Dim stdout = stdoutTask.GetAwaiter().GetResult()
+                        Dim stderr = stderrTask.GetAwaiter().GetResult()
                         If proc.ExitCode <> 0 Then
                             errorMessage = "AXIOM runtime compile failed (clang exit " & proc.ExitCode & "): " & If(String.IsNullOrWhiteSpace(stderr), stdout, stderr).Trim()
                             Return Nothing
