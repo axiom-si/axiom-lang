@@ -65,7 +65,7 @@ Project schema (all keys except `name`/`outputName` have defaults; keys are case
   "exports": [ "add", "fib" ]
 }
 ```
-- **Output type**: `library` (aliases `dll`) emits a native DLL + static `.lib` + VB.NET interop; `staticLibrary` (aliases `static_library`/`static-library`) emits only `.ll`/`.obj`/`.lib` for linkage into other AXIOM projects (`generateInterop` is not allowed and defaults to `false`). `outputType`, `outputName`, `outputDirectory`, interop settings and metadata are validated (`J0001` invalid JSON, `J0002` invalid metadata, `J0003` no matching sources, `J0004` project I/O failure). Library projects also generate a C/C++ header for their exported C ABI functions by default (`generateHeader` defaults to `true`, `headerFile` defaults to `<outputDirectory>/<outputName>.h`; set `generateHeader` to `false` to disable).
+- **Output type**: `library` (aliases `dll`) emits a native DLL + static `.lib` + VB.NET interop; `staticLibrary` (aliases `static_library`/`static-library`) emits only `.ll`/`.obj`/`.lib` for linkage into other AXIOM projects (`generateInterop` is not allowed and defaults to `false`); `executable` (alias `exe`) emits a native `.exe` linked from the object, runtime object and referenced static libraries (no `.dll`/`.lib`/interop/header), and `axc run MyApp.axproj` builds and runs it. `outputType`, `outputName`, `outputDirectory`, interop settings and metadata are validated (`J0001` invalid JSON, `J0002` invalid metadata, `J0003` no matching sources, `J0004` project I/O failure). Library projects also generate a C/C++ header for their exported C ABI functions by default (`generateHeader` defaults to `true`, `headerFile` defaults to `<outputDirectory>/<outputName>.h`; set `generateHeader` to `false` to disable).
 - **Automatic source discovery (vbproj-like globbing)**: all `.axm` files under the project directory are collected recursively; default include is `**/*.axm`; default excludes are `bin/**`, `obj/**` and the configured output directory; custom `sources.include`/`sources.exclude` (or top-level `exclude`/`excludes`) are supported. Relative paths are sorted deterministically before compilation.
 - **Exports**: by default every top-level `defn` from all project sources is exported; a non-empty `exports` list restricts exports to those function names (unknown names fail with `G0002`). Each exported LLVM function uses `dllexport` linkage with symbol `axm_fn_<mangled-name>`.
 - **Library initialization**: in library mode there is no executable `main`; a private `axm_library_init` runs top-level `def`/expressions once (guarded by a module flag) and is invoked at the entry of each exported API function. Avoid concurrent first calls to the library (initialization is not atomically synchronized).
@@ -74,6 +74,7 @@ Project schema (all keys except `name`/`outputName` have defaults; keys are case
 - **Build artifacts** in `<outputDirectory>`:
   - for `library`: `.ll`, `.obj`, `.dll`, `.lib`, `<outputName>.h`, optional `<InteropModule>.vb`;
   - for `staticLibrary`: `.ll`, `.obj`, `.lib`, `<outputName>.h` only (no `.dll`, no interop module).
+  - for `executable`: `.ll`, `.obj`, `.exe` only (no `.dll`/`.lib`, no header or interop module);
   - `<outputName>.ll` — LLVM IR text (single module combining all project sources);
   - `<outputName>.obj` — x86-64 COFF object emitted by `LLVM-C.dll`;
   - `<outputName>.dll` — native x86-64 DLL linked with `clang -shared`, exporting the API symbols (used by VB.NET P/Invoke);
@@ -334,3 +335,23 @@ document parsing, DOM queries, serialization and document builders; all three ar
   axc audit test/Valid/BclFormatsAudit/BclFormatsAudit.axproj --report report.json
   ```
   `axc audit` on a `.axproj` recursively includes the `.axm` sources of its `references` (deduplicated with the Json/DebugAudit BCL sources), so a single test project can exercise several referenced BCL static libraries with `[@test]` functions and produce a DebugAudit JSON report.
+
+### 9.17 AXIOM .NET (CoreCLR) Hosting (`src/DotNetHost`)
+The `src/DotNetHost` executable AXIOM project makes a compiled AXIOM program the native host of the .NET runtime using the netcore-hosting protocol (`hostfxr` + `load_assembly_and_get_function_pointer`), so AXIOM code can call compiled .NET functions and use .NET BCL APIs.
+
+- **Compiler intrinsics** (implemented in `LlvmIRGenerator.DotNet.vb`, backed by the embedded C runtime bridge in `axiom_rt.c`; no link-time dependency on nethost/hostfxr):
+  - `(__dotnet_probe)` -> `Str`: `"ok: <hostfxr path>"` or `"unavailable: <reason>"`. Locates `hostfxr.dll` from `AXM_DOTNET_HOSTFXR`, `AXM_DOTNET_ROOT`, `DOTNET_ROOT_X64`/`DOTNET_ROOT`, `%ProgramFiles%\dotnet\host\fxr\*` and `dotnet.exe` on `PATH` (highest installed hostfxr version).
+  - `(__dotnet_start runtimeConfigPath)` -> `Int`: converts the path to an absolute path, calls `hostfxr_initialize_for_runtime_config` and `hostfxr_get_runtime_delegate(hdt_load_assembly_and_get_function_pointer)`; returns `0` on success, nonzero on failure (`(__dotnet_error)` returns details).
+  - `(__dotnet_resolve assemblyPath typeName methodName)` -> `Int`: calls `load_assembly_and_get_function_pointer` with `UNMANAGEDCALLERSONLY_METHOD` and returns the native function pointer as a handle (`0` on failure; the method must be public static and marked `[UnmanagedCallersOnly]`, e.g. type `"Namespace.Class, AssemblyName"`).
+  - `(__dotnet_bind handle)` (requires an expected function type `(-> ...)`, e.g. a `let` annotation `(let ((f (-> Int Int Int) (__dotnet_bind h))) ...)`) -> typed AXIOM function value. The handle is wrapped as a zero-capture AXIOM closure, so calls use the closure word ABI `int64_t Method(void* closure, int64_t word0, ...)`: `Int`/`Bool` pass raw words, `F64` passes IEEE-754 bits, `Str` passes UTF-8 `const char*`; the return value uses the same encoding. Managed methods declare `static long Method(IntPtr closure, long a, ...)` with `CallConvs = new[] { typeof(CallConvCdecl) }`.
+- **Runtime config**: `hostfxr_initialize_for_runtime_config` is initialized from the managed bridge assembly's generated `*.runtimeconfig.json` (set `<EnableDynamicLoading>true</EnableDynamicLoading>` in the managed class library); for .NET 10 the config requests `Microsoft.NETCore.App 10.0.0` with `LatestMinor` roll-forward (resolves to an installed .NET 10 runtime such as `10.0.16`). Resolved function pointers stay valid for the process lifetime; strings returned from managed code are allocated with `Marshal.StringToCoTaskMemUTF8` and intentionally live for the process lifetime.
+- **Project layout**: `src/DotNetHost/DotNetHost.axproj` (`outputType: "executable"`) with `dotnet_host.axm` (host self-test), `managed/Axiom.DotNetHost.Managed.csproj` (BCL bridge: runtime info, `Math`, `String`, SHA-256, `BigInteger`, `System.Text.Json`, LINQ), and `sample/Axiom.DotNetHost.SampleLib.csproj` (a separately compiled .NET function library resolved at run time).
+- **Build and test** (from the repository root):
+  ```powershell
+  dotnet build src/DotNetHost/managed/Axiom.DotNetHost.Managed.csproj -c Release
+  dotnet build src/DotNetHost/sample/Axiom.DotNetHost.SampleLib.csproj -c Release
+  dist/bin/axc.exe run src/DotNetHost/DotNetHost.axproj
+  # or the complete self-check:
+  powershell -ExecutionPolicy Bypass -File src/DotNetHost/run-test.ps1
+  ```
+  The host prints the located `hostfxr`, `runtime: .NET 10.0.16|...`, and passes assertions for BCL calls, compiled .NET function calls and the `DOTNETHOST OK` marker; the process exits `0`.
