@@ -1,0 +1,30 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "FuzzyCmeansDemo",
+  "version": "1.0.0",
+  "description": "AXIOM Fuzzy C-Means demo/test project: consumes Axiom.BCL.FuzzyCmeans (built on Axiom.BCL.Tensor) and Axiom.BCL.DataFrame/Csv to cluster demo/bezdekIris.csv and expose VB.NET-friendly test APIs.",
+  "author": "AXIOM demo",
+  "outputType": "library",
+  "outputName": "FuzzyCmeansDemo",
+  "outputDirectory": "bin",
+  "rootNamespace": "Axiom.Demo.FuzzyCmeans",
+  "interopModule": "FuzzyCmeansDemoInterop",
+  "interopFile": "bin/FuzzyCmeansDemoInterop.vb",
+  "generateInterop": true,
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "exports": [
+    "fcm_demo_iris_fit",
+    "fcm_demo_iris_labels",
+    "fcm_demo_iris_predict",
+    "fcm_demo_iris_purity",
+    "fcm_demo_selfcheck"
+  ],
+  "references": [
+    "../../bcl/src/FuzzyCmeans/FuzzyCmeans.axproj",
+    "../../bcl/src/DataFrame/DataFrame.axproj"
+  ]
+}

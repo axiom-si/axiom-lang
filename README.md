@@ -32,7 +32,7 @@ See also [`docs/README.md`](docs/README.md) for the full documentation index and
 - [`SKILL.md`](SKILL.md) — skill metadata and guide index
 - [`bcl/skill/command-line.md`](bcl/skill/command-line.md) — scibasic CLI v2 framework skill (`[@cli]`, `[@export_api]`, `[@argument]`, `axc cli`, hooks, help, C/C++ usage)
 - [`bcl/skill/debug-audit.md`](bcl/skill/debug-audit.md) — DebugAudit testing skill (`[@test]`, `axc audit`)
-- [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml, CommandLine)
+- [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, FuzzyCmeans, Dbscan, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml, CommandLine)
 - [`scripts/publish-bcl.ps1`](scripts/publish-bcl.ps1) — rebuild BCL static libraries and publish C/C++ headers to `dist/include` and `.lib` archives to `dist/lib`
 - [`demo/`](demo) — PCA, MLP and SIMD demo projects
 - [`deepseek/`](deepseek) — AXIOM DeepSeek-style LLM project (MoE, KV cache, from-scratch training, function calling and agent loop)

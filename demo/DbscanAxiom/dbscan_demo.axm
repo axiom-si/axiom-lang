@@ -1,0 +1,110 @@
+; AXIOM DBSCAN demo project: consumes Axiom.BCL.Dbscan (tensor-based DBSCAN)
+; and Axiom.BCL.DataFrame/CSV to run density clustering tests on demo/bezdekIris.csv.
+
+(use coll [vec len push! range])
+(use test [assert!])
+
+; --- internal helpers -------------------------------------------------------
+
+(defn dbscan_demo_iris_matrix (path Str) -> (Vec F64)
+  (let ((df (df_from_csv path)))
+    (let ((n (df_nrow df))
+          (c1 (df_col_f64 df 1))
+          (c2 (df_col_f64 df 2))
+          (c3 (df_col_f64 df 3))
+          (c4 (df_col_f64 df 4))
+          (out (Vec F64) (vec)))
+      (for (i (range 0 n))
+        (push! out (at c1 i))
+        (push! out (at c2 i))
+        (push! out (at c3 i))
+        (push! out (at c4 i)))
+      out)))
+
+; --- demo self check on synthetic clusters ---------------------------------
+
+(defn dbscan_demo_selfcheck -> Bool
+  (let ((x [0.0 0.0 0.0 1.0 1.0 0.0 10.0 10.0 10.0 11.0 100.0 100.0]))
+    (let ((r (dbscan_fit x 6 2 1.5 2)))
+      (let ((labels (at r 0))
+            (k (at r 1)))
+        (assert! (= k 2))
+        (assert! (= (len labels) 6))
+        (assert! (= (at labels 0) (at labels 1)))
+        (assert! (= (at labels 0) (at labels 2)))
+        (assert! (= (at labels 3) (at labels 4)))
+        (assert! (not (= (at labels 0) (at labels 3))))
+        (assert! (= (at labels 5) -1))
+        (let ((dist_t (dbscan_dist2 (tensor_f64_from_rows [[0.0 0.0] [0.0 1.0] [1.0 0.0] [10.0 10.0]]))))
+          (assert! (= (tensor_f64_ndim dist_t) 2))
+          (assert! (= (tensor_f64_at dist_t [0 1]) 1.0))
+          (assert! (= (tensor_f64_at dist_t [0 3]) 200.0)))
+        (let ((dist_t (dbscan_dist2 (tensor_f64_from_rows [[0.0 0.0] [0.0 1.0] [1.0 0.0] [10.0 10.0]])))
+              (nb (dbscan_region_query (dbscan_dist2 (tensor_f64_from_rows [[0.0 0.0] [0.0 1.0] [1.0 0.0] [10.0 10.0]])) 0 1.5)))
+          (assert! (= (len nb) 3))
+          (assert! (= (at nb 0) 0))
+          (assert! (= (at nb 1) 1))
+          (assert! (= (at nb 2) 2)))
+        true))))
+
+; --- public APIs ------------------------------------------------------------
+
+(defn dbscan_demo_iris_fit (path Str) (eps F64) (min_pts Int)
+                            (labels_out (Arr F64)) (stats_out (Arr F64)) -> Int
+  (let ((x (dbscan_demo_iris_matrix path))
+        (n (div (len x) 4))
+        (d 4))
+    (let ((res (dbscan_fit x n d eps min_pts)))
+      (let ((labels (at res 0))
+            (k (at res 1))
+            (noise (loop ((i 0) (acc 0))
+                       (if (= i n)
+                           acc
+                           (recur (+ i 1) (if (= (at labels i) -1) (+ acc 1) acc))))))
+        (for (i (range 0 n))
+          (set! (at labels_out i) (toF64 (at labels i))))
+        (set! (at stats_out 0) (toF64 k))
+        (set! (at stats_out 1) (toF64 noise))
+        (set! (at stats_out 2) (toF64 n))
+        (set! (at stats_out 3) (toF64 d))
+        (set! (at stats_out 4) eps)
+        (set! (at stats_out 5) (toF64 min_pts))
+        n))))
+
+(defn dbscan_demo_class_index (name Str) -> Int
+  (if (= name "Iris-setosa")
+      0
+      (if (= name "Iris-versicolor") 1 2)))
+
+(defn dbscan_demo_iris_purity (path Str) (labels_in (Arr F64)) (n Int) (k Int) -> F64
+  (let ((df (df_from_csv path))
+        (classes (df_col df 5)))
+    (when (not (= (df_nrow df) n))
+      (panic "dbscan_demo_iris_purity: n does not match row count"))
+    (let ((counts (Vec Int) (vec (* k 3) 0)))
+      (for (i (range 0 n))
+        (let ((lbl (toInt (at labels_in i)))
+              (cls (dbscan_demo_class_index (at classes i))))
+          (when (< lbl -1)
+            (panic "dbscan_demo_iris_purity: invalid cluster label"))
+          (when (>= lbl k)
+            (panic "dbscan_demo_iris_purity: cluster label out of range"))
+          (when (>= lbl 0)
+            (set! (at counts (+ (* lbl 3) cls))
+                  (+ (at counts (+ (* lbl 3) cls)) 1)))))
+      (let ((clustered (loop ((idx 0) (acc 0))
+                          (if (= idx (* k 3))
+                              acc
+                              (recur (+ idx 1) (+ acc (at counts idx)))))))
+        (if (= clustered 0)
+            0.0
+            (let ((maj (loop ((j 0) (acc 0))
+                         (if (= j k)
+                             acc
+                             (let ((a (at counts (* j 3)))
+                                   (b (at counts (+ (* j 3) 1)))
+                                   (c0 (at counts (+ (* j 3) 2))))
+                               (let ((m (if (> a b) a b)))
+                                 (let ((m2 (if (> m c0) m c0)))
+                                   (recur (+ j 1) (+ acc m2)))))))))
+              (/ (toF64 maj) (toF64 clustered))))))))

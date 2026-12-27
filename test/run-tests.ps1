@@ -465,7 +465,7 @@ try {
     # Project metadata/source diagnostics.
     New-Item -ItemType Directory -Path $badProjDir -Force | Out-Null
     New-Item -ItemType Directory -Path $emptyProjDir -Force | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $badProjDir "Bad.axproj"), '{"name":"Bad","outputType":"executable"}')
+    [System.IO.File]::WriteAllText((Join-Path $badProjDir "Bad.axproj"), '{"name":"Bad","outputType":"bogus"}')
     [System.IO.File]::WriteAllText((Join-Path $emptyProjDir "Empty.axproj"), '{"name":"Empty","outputType":"library"}')
 
     $r = Invoke-Axc @("build", (Join-Path $badProjDir "Bad.axproj"), "--diags=json")
@@ -948,6 +948,132 @@ Check "header: DataFrame BCL reports header output" ($j.ok -eq $true -and -not [
 if (Test-Path $dfHeader) {
     $dfHdrText = [System.IO.File]::ReadAllText($dfHeader)
     Check "header: DataFrame prototypes map string/opaque pointers" ($dfHdrText.Contains("void* axm_fn_df_from_csv(const char* path);") -and $dfHdrText.Contains("void* axm_fn_df_col_f64(void* df, int64_t col);") -and $dfHdrText.Contains("const char* axm_fn_df_to_csv_text(void* df);"))
+}
+
+# 12j. AXIOM BCL FuzzyCmeans static library (tensor-based FCM) + FuzzyCmeans AXIOM demo + VB.NET Iris clustering test.
+$bclFcDir = Join-Path $here "..\bcl\src\FuzzyCmeans"
+$bclFcProj = Join-Path $bclFcDir "FuzzyCmeans.axproj"
+$bclFcBin = Join-Path $bclFcDir "bin"
+$fcDemoDir = Join-Path $here "..\demo\FuzzyCmeansAxiom"
+$fcDemoProj = Join-Path $fcDemoDir "FuzzyCmeansDemo.axproj"
+$fcDemoBin = Join-Path $fcDemoDir "bin"
+$vbFcDir = Join-Path $here "..\demo\VbFuzzyCmeansDemo"
+$vbFcProj = Join-Path $vbFcDir "VbFuzzyCmeansDemo.vbproj"
+$fcDotnetTemp = Join-Path $here "tmp_fuzzycmeans_dotnet"
+try {
+    if (Test-Path $bclFcBin) { Remove-Item $bclFcBin -Recurse -Force }
+    if (Test-Path $fcDemoBin) { Remove-Item $fcDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbFcDir "bin")) { Remove-Item (Join-Path $vbFcDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbFcDir "obj")) { Remove-Item (Join-Path $vbFcDir "obj") -Recurse -Force }
+    if (Test-Path $fcDotnetTemp) { Remove-Item $fcDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $fcDotnetTemp -Force | Out-Null
+
+    # 1) FuzzyCmeans BCL static library (references the Tensor BCL).
+    $r = Invoke-Axc @("build", $bclFcProj, "--diags=json")
+    Check "BCL FuzzyCmeans static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL FuzzyCmeans build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL FuzzyCmeans sources" ((@($j.sources) -join ",") -eq "fuzzycmeans.axm")
+    Check "BCL FuzzyCmeans outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL FuzzyCmeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclFcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL FuzzyCmeans IR exports FCM APIs" ($bclFcIrText -like '*define dso_local ptr @axm_fn_fcm_fit*' -and $bclFcIrText -like '*define dso_local ptr @axm_fn_fcm_predict_labels*' -and $bclFcIrText -like '*define dso_local double @axm_fn_fcm_objective*')
+    Check "BCL FuzzyCmeans IR references Tensor BCL" ($bclFcIrText -like '*declare ptr @axm_fn_tensor_f64_matmul*')
+
+    # 2) FuzzyCmeans demo AXIOM project uses FuzzyCmeans BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
+    $r = Invoke-Axc @("build", $fcDemoProj, "--diags=json")
+    Check "FuzzyCmeans demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "FuzzyCmeans demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "FuzzyCmeans demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "FuzzyCmeans demo exports 5 APIs" (@($j.exports).Count -eq 5)
+    $fcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "FuzzyCmeans demo IR declares BCL functions" ($fcDemoIrText -like '*declare ptr @axm_fn_fcm_fit*' -and $fcDemoIrText -like '*declare ptr @axm_fn_fcm_memberships_to_labels*' -and $fcDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $fcInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "FuzzyCmeans demo VB interop APIs" ($fcInteropText -like "*Public Function fcm_demo_iris_fit(path As String, c As Long, m As Double, max_iters As Long, eps As Double, seed As Long, memberships_out As Double(), centers_out As Double(), stats_out As Double()) As Long*" -and $fcInteropText -like "*Public Function fcm_demo_iris_purity(path As String, labels_in As Double(), n As Long, c As Long) As Double*")
+
+    # 3) VB.NET demo clusters demo/bezdekIris.csv through the AXIOM APIs and verifies memberships/centers/objective/purity/determinism.
+    $dotnetExe = (Get-Command dotnet).Source
+    $fcBuild = Invoke-Cmd $dotnetExe @("build", $vbFcProj, "-v", "minimal", "--nologo", "-m:1") $here $fcDotnetTemp
+    Check "VB FuzzyCmeans demo builds" ($fcBuild.ExitCode -eq 0)
+    if ($fcBuild.ExitCode -ne 0) {
+        Write-Host $fcBuild.StdOut
+        Write-Host $fcBuild.StdErr
+    } else {
+        $fcExe = Join-Path $vbFcDir "bin\Debug\net10.0\VbFuzzyCmeansDemo.exe"
+        Check "VB FuzzyCmeans demo exe exists" (Test-Path $fcExe)
+        if (Test-Path $fcExe) {
+            $fcRun = Invoke-Cmd $fcExe @() $vbFcDir $fcDotnetTemp
+            Check "VB FuzzyCmeans demo exits 0" ($fcRun.ExitCode -eq 0)
+            Check "VB FuzzyCmeans demo checks pass" ($fcRun.StdOut -like "*FuzzyCmeans BCL demo checks: 30, failures: 0*")
+            Check "VB FuzzyCmeans demo reports objective/purity" ($fcRun.StdOut -like "*objective=60.505710629536594, iterations=35*" -and $fcRun.StdOut -like "*purity=0.8933333333333333*")
+        }
+    }
+} finally {
+    if (Test-Path $fcDotnetTemp) { Remove-Item $fcDotnetTemp -Recurse -Force }
+}
+
+# 12k. AXIOM BCL Dbscan static library (tensor-based DBSCAN) + Dbscan AXIOM demo + VB.NET Iris density clustering test.
+$bclDbDir = Join-Path $here "..\bcl\src\Dbscan"
+$bclDbProj = Join-Path $bclDbDir "Dbscan.axproj"
+$bclDbBin = Join-Path $bclDbDir "bin"
+$dbDemoDir = Join-Path $here "..\demo\DbscanAxiom"
+$dbDemoProj = Join-Path $dbDemoDir "DbscanDemo.axproj"
+$dbDemoBin = Join-Path $dbDemoDir "bin"
+$vbDbDir = Join-Path $here "..\demo\VbDbscanDemo"
+$vbDbProj = Join-Path $vbDbDir "VbDbscanDemo.vbproj"
+$dbDotnetTemp = Join-Path $here "tmp_dbscan_dotnet"
+try {
+    if (Test-Path $bclDbBin) { Remove-Item $bclDbBin -Recurse -Force }
+    if (Test-Path $dbDemoBin) { Remove-Item $dbDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbDbDir "bin")) { Remove-Item (Join-Path $vbDbDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbDbDir "obj")) { Remove-Item (Join-Path $vbDbDir "obj") -Recurse -Force }
+    if (Test-Path $dbDotnetTemp) { Remove-Item $dbDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $dbDotnetTemp -Force | Out-Null
+
+    # 1) Dbscan BCL static library (references the Tensor BCL).
+    $r = Invoke-Axc @("build", $bclDbProj, "--diags=json")
+    Check "BCL Dbscan static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Dbscan build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Dbscan sources" ((@($j.sources) -join ",") -eq "dbscan.axm")
+    Check "BCL Dbscan outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Dbscan emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclDbIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Dbscan IR exports DBSCAN APIs" ($bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_fit*' -and $bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_region_query*' -and $bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_dist2*')
+    Check "BCL Dbscan IR references Tensor BCL" ($bclDbIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclDbIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+
+    # 2) Dbscan demo AXIOM project uses Dbscan BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
+    $r = Invoke-Axc @("build", $dbDemoProj, "--diags=json")
+    Check "Dbscan demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Dbscan demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Dbscan demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Dbscan demo exports 3 APIs" (@($j.exports).Count -eq 3)
+    $dbDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Dbscan demo IR declares BCL functions" ($dbDemoIrText -like '*declare ptr @axm_fn_dbscan_fit*' -and $dbDemoIrText -like '*declare ptr @axm_fn_dbscan_dist2*' -and $dbDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    $dbInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Dbscan demo VB interop APIs" ($dbInteropText -like "*Public Function dbscan_demo_iris_fit(path As String, eps As Double, min_pts As Long, labels_out As Double(), stats_out As Double()) As Long*" -and $dbInteropText -like "*Public Function dbscan_demo_iris_purity(path As String, labels_in As Double(), n As Long, k As Long) As Double*")
+
+    # 3) VB.NET demo clusters demo/bezdekIris.csv through the AXIOM APIs and verifies DBSCAN structural properties/purity/determinism.
+    $dotnetExe = (Get-Command dotnet).Source
+    $dbBuild = Invoke-Cmd $dotnetExe @("build", $vbDbProj, "-v", "minimal", "--nologo", "-m:1") $here $dbDotnetTemp
+    Check "VB Dbscan demo builds" ($dbBuild.ExitCode -eq 0)
+    if ($dbBuild.ExitCode -ne 0) {
+        Write-Host $dbBuild.StdOut
+        Write-Host $dbBuild.StdErr
+    } else {
+        $dbExe = Join-Path $vbDbDir "bin\Debug\net10.0\VbDbscanDemo.exe"
+        Check "VB Dbscan demo exe exists" (Test-Path $dbExe)
+        if (Test-Path $dbExe) {
+            $dbRun = Invoke-Cmd $dbExe @() $vbDbDir $dbDotnetTemp
+            Check "VB Dbscan demo exits 0" ($dbRun.ExitCode -eq 0)
+            Check "VB Dbscan demo checks pass" ($dbRun.StdOut -like "*DBSCAN BCL demo checks: 26, failures: 0*")
+            Check "VB Dbscan demo reports clusters/noise/purity" ($dbRun.StdOut -like "*clusters=4, noise=25*" -and $dbRun.StdOut -like "*purity=0.976*")
+        }
+    }
+} finally {
+    if (Test-Path $dbDotnetTemp) { Remove-Item $dbDotnetTemp -Recurse -Force }
 }
 
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.

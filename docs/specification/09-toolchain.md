@@ -370,3 +370,31 @@ The `src/DotNetHost` executable AXIOM project makes a compiled AXIOM program the
 - **Parser library API** (all exported through `Axiom.BCL.CommandLine.h`/`.lib` for AXIOM, C and C++): `cli_parse_string`, `cli_parse_argv`, `cli_parse_os_argv`, `cli_tokenize`; `cli_name`, `cli_get`, `cli_has_param`, `cli_has_flag`, `cli_has`, `cli_require`, `cli_tokens`, `cli_params`, `cli_param_names`, `cli_bool_flags`, `cli_single_value`, `cli_env`, `cli_env_has`, `cli_env_names`; typed binding `cli_bind_str/int/f64/bool`, `cli_bind_str_or/int_or/f64_or`, `cli_opt_str/int/f64/bool`; `cli_help_command`, `cli_help_arguments`, `cli_help_summary`, `cli_help_manual`, `cli_related_commands`, `cli_help_suggest`; current context `cli_set_current`, `cli_current`, `cli_current_get`, `cli_current_has_flag`. Parsed command lines are `(Map Str Str)` values (opaque `void*` in C; UTF-8 `const char*` strings are runtime-owned).
 - **Parsing semantics**: whitespace split outside double quotes; outer double quotes stripped; `key=value`/`--key=value` split on the first unescaped `=` (not inside URLs or after `/@set`); bare switches (`-`/`/` prefix, not numeric, at most one `/`) go to `BoolFlags`; duplicate parameter keys trap; `/@set k=v;k2='v;v'` defines case-insensitive environment variables with `$name` interpolation in lookup values (`\$` escapes `$`).
 - **Build/publish**: `axc build bcl/src/CommandLine/CommandLine.axproj` emits `bin/Axiom.BCL.CommandLine.{ll,obj,lib,h}`; `scripts/publish-bcl.ps1` publishes the header/library to `dist/include` and `dist/lib` for C/C++ consumers.
+### 9.19 AXIOM BCL — Fuzzy C-Means (tensor-based)
+`bcl/src/FuzzyCmeans/FuzzyCmeans.axproj` (`Axiom.BCL.FuzzyCmeans`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides Fuzzy C-Means clustering built on `Axiom.BCL.Tensor`.
+
+- **Fuzzy model**: memberships `U [n c]` in `[0,1]` with row sums 1, fuzzifier `m > 1`, centers `v_j = sum_i u_ij^m x_i / sum_i u_ij^m`, membership update `u_ij = (max(d2_ij, 1e-12))^(-1/(m-1))` normalized per row, and objective `J_m = sum_i sum_j u_ij^m ||x_i - v_j||^2`.
+- **Tensor core**: `fcm_dist2` broadcasts `reshape(X, [n 1 d]) - reshape(C, [1 c d])`, squares and applies `sum_axis 2` to get `[n c]` squared distances; `fcm_update_centers` uses `pow` + `sum_axis 0` + `matmul(transpose(W), X)` + broadcast division; `fcm_update_memberships` uses elementwise `pow` and row-normalization; `fcm_init_memberships` creates deterministic positive random rows (LCG seeded by caller) normalized to sum to 1.
+- **Fit/predict**: `fcm_fit_tensor(x, c, m, max_iters, eps, seed)` and flat `fcm_fit(x_flat, n, d, c, m, max_iters, eps, seed)` return `(Tuple (Vec F64) (Vec F64) F64 Int)` = (memberships flat, centers flat, objective, iterations). `fcm_predict_memberships_tensor` / `fcm_predict_memberships` compute memberships for new points; `fcm_predict_labels` / `fcm_memberships_to_labels` return argmax cluster labels.
+- **Iris test flow**: `demo/FuzzyCmeansAxiom/FuzzyCmeansDemo.axproj` reads `demo/bezdekIris.csv` via `df_from_csv`/`df_col_f64` and exports fit/labels/predict/purity APIs; `demo/VbFuzzyCmeansDemo/VbFuzzyCmeansDemo.vbproj` independently recomputes weighted centers and objective, checks membership validity, labels, purity, prediction and determinism. For `c=3, m=2, max_iters=100, eps=1e-6, seed=7`: objective `60.505710629536594`, 35 iterations, cluster sizes 50/40/60, purity `0.8933333333333333`.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/FuzzyCmeans/FuzzyCmeans.axproj
+  axc build demo/FuzzyCmeansAxiom/FuzzyCmeansDemo.axproj
+  dotnet build demo/VbFuzzyCmeansDemo/VbFuzzyCmeansDemo.vbproj
+  demo/VbFuzzyCmeansDemo/bin/Debug/net10.0/VbFuzzyCmeansDemo.exe
+  ```
+
+### 9.20 AXIOM BCL — DBSCAN (tensor-based)
+`bcl/src/Dbscan/Dbscan.axproj` (`Axiom.BCL.Dbscan`, `outputType: "staticLibrary"`, `references: ["../Tensor/Tensor.axproj"]`) provides density-based spatial clustering of applications with noise built on `Axiom.BCL.Tensor`.
+
+- **Distance/neighborhood**: `dbscan_dist2(x)` computes the `[n n]` pairwise squared Euclidean distance matrix with tensor broadcasting (`reshape X [n 1 d] - reshape X [1 n d]`, square, `sum_axis 2`); `dbscan_region_query(dist2, point, eps)` returns sorted neighbor indices with squared distance `<= eps^2` (including the point itself).
+- **Fit**: `dbscan_fit_tensor(x, eps, min_pts)` and flat `dbscan_fit(x_flat, n, d, eps, min_pts)` return `(Tuple (Vec Int) Int)` = (labels, cluster count), where labels are `-1` for noise and `0..k-1` for clusters. Points whose `eps`-neighborhood has at least `min_pts` points are core points; clusters are formed by deterministic density-connected expansion, border points join a same-cluster core point's cluster, and all other points are noise.
+- **Iris test flow**: `demo/DbscanAxiom/DbscanDemo.axproj` reads `demo/bezdekIris.csv` via DataFrame/CSV and exports fit/purity APIs; `demo/VbDbscanDemo/VbDbscanDemo.vbproj` independently validates core/border/noise/connectivity properties, purity, determinism and a second parameter set. For `eps=0.4, min_pts=4`: 4 clusters, 25 noise, 125 clustered, purity `0.976`; for `eps=0.3, min_pts=2`: 21 clusters, 43 noise, purity `106/107`.
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Dbscan/Dbscan.axproj
+  axc build demo/DbscanAxiom/DbscanDemo.axproj
+  dotnet build demo/VbDbscanDemo/VbDbscanDemo.vbproj
+  demo/VbDbscanDemo/bin/Debug/net10.0/VbDbscanDemo.exe
+  ```

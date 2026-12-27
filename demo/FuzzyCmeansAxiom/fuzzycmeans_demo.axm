@@ -1,0 +1,128 @@
+; AXIOM Fuzzy C-Means demo project: consumes Axiom.BCL.FuzzyCmeans (tensor-based
+; FCM) and Axiom.BCL.DataFrame/CSV to run clustering tests on demo/bezdekIris.csv.
+
+(use coll [vec len push! range])
+(use math [abs])
+(use test [assert!])
+
+; --- internal helpers -------------------------------------------------------
+
+(defn fcm_demo_iris_matrix (path Str) -> (Vec F64)
+  (let ((df (df_from_csv path)))
+    (let ((n (df_nrow df))
+          (c1 (df_col_f64 df 1))
+          (c2 (df_col_f64 df 2))
+          (c3 (df_col_f64 df 3))
+          (c4 (df_col_f64 df 4))
+          (out (Vec F64) (vec)))
+      (for (i (range 0 n))
+        (push! out (at c1 i))
+        (push! out (at c2 i))
+        (push! out (at c3 i))
+        (push! out (at c4 i)))
+      out)))
+
+; --- demo self check on synthetic clusters ---------------------------------
+
+(defn fcm_demo_selfcheck -> Bool
+  (let ((x [0.0 0.0 0.0 1.0 1.0 0.0 1.0 1.0 10.0 10.0 10.0 11.0 11.0 10.0 11.0 11.0]))
+    (let ((r (fcm_fit x 8 2 2 2.0 100 1.0e-8 7)))
+      (let ((u (at r 0))
+            (centers (at r 1))
+            (obj (at r 2))
+            (iters (at r 3)))
+        (assert! (= (len u) 16))
+        (assert! (= (len centers) 4))
+        (assert! (> obj 0.0))
+        (assert! (>= iters 1))
+        (assert! (<= iters 100))
+        (for (i (range 0 8))
+          (let ((row_sum (+ (at u (* i 2)) (at u (+ (* i 2) 1)))))
+            (assert! (< (abs (- row_sum 1.0)) 1.0e-9))))
+        (let ((labels (fcm_memberships_to_labels u 8 2)))
+          (assert! (= (len labels) 8))
+          (assert! (= (at labels 0) (at labels 1)))
+          (assert! (= (at labels 0) (at labels 2)))
+          (assert! (= (at labels 0) (at labels 3)))
+          (assert! (= (at labels 4) (at labels 5)))
+          (assert! (= (at labels 4) (at labels 6)))
+          (assert! (= (at labels 4) (at labels 7)))
+          (assert! (not (= (at labels 0) (at labels 4)))))
+        (let ((pred (fcm_predict_labels x 8 2 centers 2 2.0)))
+          (assert! (= (len pred) 8))
+          (assert! (= (at pred 0) (at pred 1)))
+          (assert! (= (at pred 4) (at pred 5))))
+        true))))
+
+; --- public APIs ------------------------------------------------------------
+
+(defn fcm_demo_iris_fit (path Str) (c Int) (m F64) (max_iters Int) (eps F64) (seed Int)
+                         (memberships_out (Arr F64)) (centers_out (Arr F64)) (stats_out (Arr F64)) -> Int
+  (let ((x (fcm_demo_iris_matrix path))
+        (n (div (len x) 4))
+        (d 4))
+    (let ((res (fcm_fit x n d c m max_iters eps seed)))
+      (let ((u (at res 0))
+            (centers (at res 1))
+            (obj (at res 2))
+            (iters (at res 3)))
+        (for (i (range 0 (* n c)))
+          (set! (at memberships_out i) (at u i)))
+        (for (i (range 0 (* c d)))
+          (set! (at centers_out i) (at centers i)))
+        (set! (at stats_out 0) obj)
+        (set! (at stats_out 1) (toF64 iters))
+        (set! (at stats_out 2) (toF64 n))
+        (set! (at stats_out 3) (toF64 d))
+        (set! (at stats_out 4) (toF64 c))
+        (set! (at stats_out 5) m)
+        n))))
+
+(defn fcm_demo_iris_labels (memberships_in (Arr F64)) (n Int) (c Int) (labels_out (Arr F64)) -> Int
+  (let ((u (Vec F64) (vec)))
+    (for (i (range 0 (* n c)))
+      (push! u (at memberships_in i)))
+    (let ((labels (fcm_memberships_to_labels u n c)))
+      (for (i (range 0 n))
+        (set! (at labels_out i) (toF64 (at labels i))))
+      n)))
+
+(defn fcm_demo_iris_predict (path Str) (centers_in (Arr F64)) (c Int) (m F64) (labels_out (Arr F64)) -> Int
+  (let ((x (fcm_demo_iris_matrix path))
+        (n (div (len x) 4))
+        (centers (Vec F64) (vec)))
+    (for (i (range 0 (* c 4)))
+      (push! centers (at centers_in i)))
+    (let ((labels (fcm_predict_labels x n 4 centers c m)))
+      (for (i (range 0 n))
+        (set! (at labels_out i) (toF64 (at labels i))))
+      n)))
+
+(defn fcm_demo_class_index (name Str) -> Int
+  (if (= name "Iris-setosa")
+      0
+      (if (= name "Iris-versicolor") 1 2)))
+
+(defn fcm_demo_iris_purity (path Str) (labels_in (Arr F64)) (n Int) (c Int) -> F64
+  (let ((df (df_from_csv path))
+        (classes (df_col df 5)))
+    (when (not (= (df_nrow df) n))
+      (panic "fcm_demo_iris_purity: n does not match row count"))
+    (let ((counts (Vec Int) (vec (* c 3) 0)))
+      (for (i (range 0 n))
+        (let ((lbl (toInt (at labels_in i)))
+              (cls (fcm_demo_class_index (at classes i))))
+          (when (or (< lbl 0) (>= lbl c))
+            (panic "fcm_demo_iris_purity: invalid cluster label"))
+          (set! (at counts (+ (* lbl 3) cls))
+                (+ (at counts (+ (* lbl 3) cls)) 1))))
+      (let ((maj (loop ((j 0) (acc 0))
+                   (if (= j c)
+                       acc
+                       (let ((a (at counts (* j 3)))
+                             (b (at counts (+ (* j 3) 1)))
+                             (c0 (at counts (+ (* j 3) 2))))
+                         (let ((m (if (> a b) a b)))
+                           (let ((m2 (if (> m c0) m c0)))
+                             (recur (+ j 1) (+ acc m2)))))))))
+        (/ (toF64 maj) (toF64 n))))))
