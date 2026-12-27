@@ -264,6 +264,7 @@ Namespace Diagnostics
         Public Const InvalidDefinition As String = "P0108"
         Public Const InvalidAnnotationPlacement As String = "P0109"
         Public Const InvalidAnnotationTarget As String = "P0110"
+        Public Const InvalidCliAnnotation As String = "P0111"
 
         ' LLVM IR backend diagnostics
         Public Const IRUnsupported As String = "G0001"

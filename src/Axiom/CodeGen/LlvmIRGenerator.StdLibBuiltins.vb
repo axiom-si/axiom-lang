@@ -454,6 +454,9 @@ Namespace CodeGen
                     RequireStdArgCount(name, expr, 1, 1)
                     InferExprExpected(expr.Arguments(0), AxType.StrType, scope, "read_file path")
                     result = AxType.StrType
+                Case "command_line_args"
+                    RequireStdArgCount(name, expr, 0, 0)
+                    result = AxType.VecOf(AxType.StrType)
                 Case "write_file"
                     RequireStdArgCount(name, expr, 2, 2)
                     InferExprExpected(expr.Arguments(0), AxType.StrType, scope, "write_file path")
@@ -561,6 +564,8 @@ Namespace CodeGen
                 Case "read_file"
                     args = EvalArgs(ctx, callExpr)
                     value = CallRuntime(ctx, "axm_read_file", IRType.Ptr, args(0))
+                Case "command_line_args"
+                    value = CallRuntime(ctx, "axm_command_line_args", IRType.Ptr)
                 Case "write_file"
                     args = EvalArgs(ctx, callExpr)
                     CallRuntimeVoid(ctx, "axm_write_file", args(0), args(1))

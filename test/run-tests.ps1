@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Axc = ""
 )
 
@@ -1464,4 +1464,114 @@ try {
     Check "conditional call active with --define DEBUG" ($condDebug.ExitCode -ne 0)
 } finally {
     if (Test-Path $annTmp) { Remove-Item $annTmp -Recurse -Force }
+}
+
+# 20. Axiom.BCL.CommandLine: scibasic CLI v2 framework (annotations, axc cli, help, hooks)
+function Invoke-Exe([string]$FilePath, [string[]]$Arguments) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $FilePath
+    $psi.Arguments = (($Arguments | ForEach-Object { Quote-Arg $_ }) -join " ")
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    $stdout = $proc.StandardOutput.ReadToEnd()
+    $stderr = $proc.StandardError.ReadToEnd()
+    $proc.WaitForExit()
+    return [pscustomobject]@{
+        ExitCode = $proc.ExitCode
+        StdOut = $stdout
+        StdErr = $stderr
+    }
+}
+
+$cliTmp = Join-Path $here "_tmp_cli"
+New-Item -ItemType Directory -Force -Path $cliTmp | Out-Null
+try {
+    $repoRootCli = Split-Path -Parent $here
+    $cliProj = Join-Path $repoRootCli "bcl\src\CommandLine\CommandLine.axproj"
+    $cliAuditProj = Join-Path $here "Valid\CliFrameworkAudit\CliFrameworkAudit.axproj"
+    $cliDemo = Join-Path $here "Valid\cli_v2_demo.axm"
+    $cliHooks = Join-Path $here "Valid\cli_v2_hooks.axm"
+
+    $b = Invoke-Axc @("build", $cliProj, "--diags=json")
+    Check "CommandLine BCL builds" ($b.ExitCode -eq 0)
+    if ($b.ExitCode -eq 0) {
+        $bj = $b.StdOut | ConvertFrom-Json
+        Check "CommandLine BCL ok with static library + header" ($bj.ok -eq $true -and (Test-Path $bj.outputs.staticLibrary) -and (Test-Path $bj.outputs.header))
+        $cliHdrText = [System.IO.File]::ReadAllText($bj.outputs.header)
+        Check "CommandLine header exports parser/query APIs" ($cliHdrText.Contains("void* axm_fn_cli_parse_string(const char* text);") -and $cliHdrText.Contains("const char* axm_fn_cli_get(void* cli, const char* name);") -and $cliHdrText.Contains("bool axm_fn_cli_has_flag(void* cli, const char* name);"))
+    }
+
+    $cliAuditReport = Join-Path $cliTmp "cli_audit.json"
+    $ca = Invoke-Axc @("audit", $cliAuditProj, "--report", $cliAuditReport, "--out", (Join-Path $cliTmp "cli_audit.exe"))
+    Check "CommandLine DebugAudit suite exits 0" ($ca.ExitCode -eq 0)
+    Check "CommandLine DebugAudit 0 failures" ($ca.StdOut -like "*DebugAudit: 0 capture(s), 0 failure(s)*")
+    if (Test-Path $cliAuditReport) {
+        $car = [System.IO.File]::ReadAllText($cliAuditReport) | ConvertFrom-Json
+        Check "CommandLine DebugAudit report failureCount 0" ($car.failureCount -eq 0)
+        Check "CommandLine DebugAudit ran >= 6 tests" (@($car.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" }).Count -ge 6)
+    } else {
+        Check "CommandLine DebugAudit report exists" $false
+    }
+
+    $demoExe = Join-Path $cliTmp "cli_v2_demo.exe"
+    $runner = Join-Path $cliTmp "cli_v2_runner.axm"
+    $cb = Invoke-Axc @("cli", $cliDemo, "--out", $demoExe, "--emit-runner", $runner, "--diags=json")
+    Check "axc cli builds v2 demo" ($cb.ExitCode -eq 0)
+    if ($cb.ExitCode -eq 0) {
+        $cj = $cb.StdOut | ConvertFrom-Json
+        Check "axc cli JSON result mode=cli" ($cj.ok -eq $true -and $cj.mode -eq "cli" -and (Test-Path $cj.output))
+        $runnerText = [System.IO.File]::ReadAllText($runner)
+        Check "axc cli generated typed dispatcher" ($runnerText -like "*cli_bind_str*" -and $runnerText -like "*cli_bind_bool*" -and $runnerText -like "*cli_bind_int_or*" -and $runnerText -like "*cli_opt_str*")
+
+        $r1 = Invoke-Exe $demoExe @("/greet", "--name", "Alice", "--loud", "--times", "2", "--title", "Dr")
+        Check "CLI /greet typed params + bool + default + Opt" ($r1.ExitCode -eq 0 -and $r1.StdOut -like "*LOUD HELLO, Dr Alice!*LOUD HELLO, Dr Alice!*")
+        $r2 = Invoke-Exe $demoExe @("/sum", "--a", "2", "--b", "3", "--scale", "2.5", "--limit", "9")
+        Check "CLI /sum Int/F64 defaults + nullable" ($r2.ExitCode -eq 0 -and $r2.StdOut -like "*sum=12.5*" -and $r2.StdOut -like "*limit=9*")
+        $r3 = Invoke-Exe $demoExe @("/echo", "--data-dir", "/tmp/x")
+        Check "CLI derived --data-dir token binding" ($r3.ExitCode -eq 0 -and $r3.StdOut -like "*data_dir=/tmp/x*")
+        $r4 = Invoke-Exe $demoExe @()
+        Check "CLI no args prints command summary" ($r4.ExitCode -eq 0 -and $r4.StdOut -like "*GreetTool command*" -and $r4.StdOut -like "*  /greet:*")
+        $r5 = Invoke-Exe $demoExe @("?", "/greet")
+        Check "CLI ? /greet prints command help" ($r5.ExitCode -eq 0 -and $r5.StdOut -like "*Help for command ""/greet""*" -and $r5.StdOut -like "*Who to greet.*")
+        $r6 = Invoke-Exe $demoExe @("/greet")
+        Check "CLI missing required argument traps" ($r6.ExitCode -ne 0 -and $r6.StdErr -like "*missing the required argument(--name)*")
+        $r7 = Invoke-Exe $demoExe @("/greet", "--name", "Bob", "--loud=false")
+        Check "CLI explicit boolean=false" ($r7.ExitCode -eq 0 -and $r7.StdOut -like "*Hello, Bob!*" -and $r7.StdOut -notlike "*LOUD*")
+        $r8 = Invoke-Exe $demoExe @("/gret")
+        Check "CLI unknown command suggests related commands" ($r8.ExitCode -eq 0 -and $r8.StdOut -like "*Bad command*" -and $r8.StdOut -like "*   /greet*")
+        $r9 = Invoke-Exe $demoExe @("man")
+        Check "CLI man prints markdown manual" ($r9.ExitCode -eq 0 -and $r9.StdOut -like "*# GreetTool*" -and $r9.StdOut -like "*Help for command ""/sum""*")
+        $r10 = Invoke-Exe $demoExe @("/sum", "--a", "bad", "--b", "1")
+        Check "CLI invalid Int argument traps" ($r10.ExitCode -ne 0 -and $r10.StdErr -like "*invalid Int value*")
+        $r11 = Invoke-Exe $demoExe @("/sum", "--a", "1", "--b", "2", "--a", "3")
+        Check "CLI duplicate switch key traps" ($r11.ExitCode -ne 0 -and $r11.StdErr -like "*already been added*")
+    }
+
+    $hooksExe = Join-Path $cliTmp "cli_v2_hooks.exe"
+    $hb = Invoke-Axc @("cli", $cliHooks, "--out", $hooksExe)
+    Check "axc cli builds hooks demo" ($hb.ExitCode -eq 0)
+    if ($hb.ExitCode -eq 0) {
+        $h0 = Invoke-Exe $hooksExe @()
+        Check "CLI execute_empty hook returns exit code" ($h0.ExitCode -eq 42 -and $h0.StdOut -like "*EMPTY-HOOK*")
+        $hookFile = Join-Path $cliTmp "script.axm"
+        [System.IO.File]::WriteAllText($hookFile, "x", (New-Object System.Text.UTF8Encoding($false)))
+        $h1 = Invoke-Exe $hooksExe @($hookFile, "--debug")
+        Check "CLI execute_file hook gets path + current cli" ($h1.ExitCode -eq 11 -and $h1.StdOut -like "*FILE-HOOK path=*debug=true*")
+        $h2 = Invoke-Exe $hooksExe @("nosuchcmd", "--foo", "99")
+        Check "CLI execute_not_found hook gets command + cli" ($h2.ExitCode -eq 12 -and $h2.StdOut -like "*NOTFOUND cmd=nosuchcmd foo=99*")
+        $h3 = Invoke-Exe $hooksExe @("?", "/unknown", "--bar", "5")
+        Check "CLI execute_query hook gets query term + cli" ($h3.ExitCode -eq 13 -and $h3.StdOut -like "*QUERY term=/unknown bar=5*")
+        $h4 = Invoke-Exe $hooksExe @("/show", "--msg", "yo")
+        Check "CLI command dispatch still works with hooks" ($h4.ExitCode -eq 0 -and $h4.StdOut -like "*show=yo*")
+    }
+
+    $badCli = Join-Path $cliTmp "bad_cli.axm"
+    [System.IO.File]::WriteAllText($badCli, "(module bad_cli [@export_api ""/x""] (defn x ([@argument ""--n"" ""n"" ""oops""] n Int) -> Str ""x""))", (New-Object System.Text.UTF8Encoding($false)))
+    $bad = Invoke-Axc @("cli", $badCli, "--diags=json")
+    Check "axc cli reports P0111 for invalid CLI annotations" ($bad.ExitCode -ne 0 -and $bad.StdOut -like "*P0111*")
+} finally {
+    if (Test-Path $cliTmp) { Remove-Item $cliTmp -Recurse -Force }
 }

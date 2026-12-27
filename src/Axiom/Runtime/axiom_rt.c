@@ -3421,3 +3421,36 @@ AXM_EXPORT int64_t axm_dotnet_resolve(const char* assembly_path, const char* typ
     }
     return (int64_t)(intptr_t)fn;
 }
+
+/* ------------------------------------------------------------------ */
+/* Process command line helpers (for command-line frameworks)          */
+/* ------------------------------------------------------------------ */
+
+typedef wchar_t** (WINAPI *axm_command_line_to_argv_w_fn)(const wchar_t* cmdLine, int* argc);
+
+static char* axm_utf8_from_wide_alloc(const wchar_t* wide) {
+    if (!wide) return (char*)axm_str_dup("");
+    int need = WideCharToMultiByte(CP_UTF8, 0, wide, -1, NULL, 0, NULL, NULL);
+    if (need <= 0) return (char*)axm_str_dup("");
+    char* buf = (char*)axm_alloc((int64_t)need);
+    if (WideCharToMultiByte(CP_UTF8, 0, wide, -1, buf, need, NULL, NULL) <= 0) buf[0] = 0;
+    return buf;
+}
+
+/* Returns all process arguments after the executable name as a (Vec Str). */
+AXM_EXPORT void* axm_command_line_args(void) {
+    AxVec* out = (AxVec*)axm_vec_new(0);
+    HMODULE shell32 = LoadLibraryW(L"shell32.dll");
+    if (!shell32) return out;
+    axm_command_line_to_argv_w_fn splitter = (axm_command_line_to_argv_w_fn)(void*)GetProcAddress(shell32, "CommandLineToArgvW");
+    if (!splitter) return out;
+    int argc = 0;
+    wchar_t** argv = splitter(GetCommandLineW(), &argc);
+    if (!argv) return out;
+    for (int i = 1; i < argc; ++i) {
+        char* arg = axm_utf8_from_wide_alloc(argv[i]);
+        axm_vec_push(out, (int64_t)(uintptr_t)arg);
+    }
+    LocalFree(argv);
+    return out;
+}

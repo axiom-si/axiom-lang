@@ -1,0 +1,46 @@
+; AXIOM CLI v2 demonstration container (annotations drive axc cli).
+; Build:  axc cli test/Valid/cli_v2_demo.axm --out cli_v2_demo.exe
+; Run:    cli_v2_demo.exe /greet --name Alice --loud --times 2 --title Dr
+
+(use io [println])
+(use str [fmt])
+(use coll [len range])
+
+[@cli "GreetTool" "A demonstration AXIOM CLI v2 program."]
+(module greet_cli
+  [@export_api "/greet"]
+  [@description "Print a greeting."]
+  [@usage "/greet --name <value> [--loud] [--times <int>] [--title <value>]"]
+  [@example "/greet --name Alice --loud --times 2 --title Dr"]
+  [@note "Demonstrates annotation-driven v2 typed parameters."]
+  (defn greet
+    ([@argument "--name" "Who to greet."] name Str)
+    ([@argument "--loud" "Print in upper case."] loud Bool)
+    ([@argument "--times" "Repeat count." 1] times Int)
+    ([@argument "--title" "Optional title."] title (Opt Str))
+    -> Int
+    (let ((who (match title ((Some t) (fmt "{} {}" t name)) (None name)))
+          (prefix (if loud "LOUD HELLO" "Hello")))
+      (for (i (range 0 times))
+        (println (fmt "{}, {}!" prefix who)))
+      0))
+
+  [@export_api "/sum"]
+  [@description "Sum two integers and apply an optional scale."]
+  (defn sumcmd
+    ([@argument "--a" "First addend."] a Int)
+    ([@argument "--b" "Second addend."] b Int)
+    ([@argument "--scale" "Scale factor." 1.5] scale F64)
+    ([@argument "--limit" "Optional limit."] limit (Opt Int))
+    -> Int
+    (println (fmt "sum={}" (* (toF64 (+ a b)) scale)))
+    (match limit
+      ((Some lim) (println (fmt "limit={}" lim)))
+      (None ()))
+    0)
+
+  [@export_api "/echo"]
+  [@description "Echo a value bound by the derived parameter name."]
+  (defn echo (data_dir Str) -> Int
+    (println (fmt "data_dir={}" data_dir))
+    0))

@@ -20,6 +20,7 @@ The full agent guide is split by chapter into modular documents under [`docs/gui
 - `axc --annotations <file.axm>` writes a JSON manifest of every annotation; `.axproj` builds also produce `<outputName>.annotations.json`.
 - Five compiler-active annotations mirror the .NET attributes documented in `G:\GCModeller\...\Debugger\readme.md`: `[@conditional "DEBUG"]` (elides direct calls and argument evaluation unless `--define DEBUG` is given; only for `-> Unit` `defn`), `[@caller_arg "p"]`, `[@caller_file]`, `[@caller_line]`, `[@caller_member]` (compiler fills omitted trailing `Str`/`Int` parameters at the call site with expression text, file path, line, enclosing function name).
 - Use `axc audit <file.axm|file.axproj>` with `[@test "title"]` for DebugAudit-driven tests; see [`bcl/skill/debug-audit.md`](bcl/skill/debug-audit.md).
+- CLI v2 architecture: `[@cli "Tool" "desc"]` on `(module ...)`, `[@export_api "/cmd"]`, `[@description]`, `[@usage]`, `[@example]`, `[@note]` on command `defn`s, `[@argument "--token" "doc" [default]]` / `[@parameter "--alias"]` on v2 typed parameters and `[@execute_empty]`/`[@execute_file]`/`[@execute_not_found]`/`[@execute_query]` hooks; compile with `axc cli <file.axm|file.axproj>`. See [`bcl/skill/command-line.md`](bcl/skill/command-line.md).
 See also [`docs/README.md`](docs/README.md) for the full documentation index and [`docs/specification/`](docs/specification/README.md) for the language design specification.
 
 ## Guide Chapters
@@ -45,8 +46,9 @@ See also [`docs/README.md`](docs/README.md) for the full documentation index and
 
 - [`docs/README.md`](docs/README.md) — complete documentation index
 - [`README.md`](README.md) — design specification index
-- [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml)
+- [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml, CommandLine)
 - [`bcl/skill/debug-audit.md`](bcl/skill/debug-audit.md) — DebugAudit testing skill (`[@test]`, `axc audit`, captures, assertions, JSON reports)
+- [`bcl/skill/command-line.md`](bcl/skill/command-line.md) — scibasic CLI v2 framework skill (`[@cli]`/`[@export_api]`/`[@argument]`, `axc cli`, hooks, help, C/C++ interop)
 - [`scripts/publish-bcl.ps1`](scripts/publish-bcl.ps1) — rebuild BCL static libraries and publish C/C++ headers to `dist/include` and `.lib` archives to `dist/lib`
 - [`demo/`](demo) — PCA, MLP and SIMD demo projects
 - [`test/`](test) — test fixtures and `run-tests.ps1`

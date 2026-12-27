@@ -1,0 +1,33 @@
+; AXIOM CLI v2 hooks demonstration: empty / file / not-found / query hooks.
+; Build: axc cli test/Valid/cli_v2_hooks.axm --out cli_v2_hooks.exe
+
+(use io [println])
+(use str [fmt])
+
+[@cli "HookTool" "Hooks demo."]
+(module hooks_cli
+  [@export_api "/show"]
+  [@description "Show a message."]
+  (defn show ([@argument "--msg" "Message text." "hi"] msg Str) -> Int
+    (println (fmt "show={}" msg))
+    0)
+
+  [@execute_empty]
+  (defn run_empty -> Int
+    (println "EMPTY-HOOK")
+    42)
+
+  [@execute_file]
+  (defn run_file (path Str) -> Int
+    (println (fmt "FILE-HOOK path={} debug={}" path (cli_current_has_flag "--debug")))
+    11)
+
+  [@execute_not_found]
+  (defn run_not_found (cmd Str) -> Int
+    (println (fmt "NOTFOUND cmd={} foo={}" cmd (cli_current_get "--foo")))
+    12)
+
+  [@execute_query]
+  (defn run_query (term Str) -> Int
+    (println (fmt "QUERY term={} bar={}" term (cli_current_get "--bar")))
+    13))

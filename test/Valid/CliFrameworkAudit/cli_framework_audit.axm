@@ -1,0 +1,89 @@
+; DebugAudit suite for Axiom.BCL.CommandLine (scibasic CLI v2 architecture).
+; Run: axc audit test/Valid/CliFrameworkAudit/CliFrameworkAudit.axproj --report report.json
+
+[@test "cli: tokenizer, key=value splitting, quotes and prefixes"]
+(defn cli_test_tokenize_and_parse -> Bool
+  (let ((p (cli_parse_string "/greet --name \"Alice Smith\" /loud -n=3 --x 1.5 --title \"Dr X\"")))
+    (debug_audit_are_equal (cli_name p) "/greet")
+    (debug_audit_are_equal (cli_get p "--name") "Alice Smith")
+    (debug_audit_are_equal (cli_get p "--NAME") "Alice Smith")
+    (debug_audit_test (cli_has_flag p "--loud"))
+    (debug_audit_test (cli_has_flag p "/loud"))
+    (debug_audit_are_equal (cli_get p "--loud") "TRUE")
+    (debug_audit_test (cli_has_param p "--n"))
+    (debug_audit_are_equal (cli_get p "n") "3")
+    (debug_audit_are_equal (cli_get p "--x") "1.5")
+    (debug_audit_are_equal (cli_get p "--title") "Dr X")
+    (debug_audit_test (not (cli_has p "--missing")))
+    (debug_audit_are_equal (cli_get p "--missing") "")
+    (debug_audit_test (= (len (cli_tokens p)) 10))
+    true))
+
+[@test "cli: v2 typed binding (Str/Int/F64/Bool/Opt/defaults)"]
+(defn cli_test_typed_binding -> Bool
+  (let ((p (cli_parse_string "/run --data abc --count 7 --ratio 2.5 --verbose --nullable 99")))
+    (debug_audit_are_equal (cli_bind_str p "--data") "abc")
+    (debug_audit_test (= (cli_bind_int p "--count") 7))
+    (debug_audit_test (= (cli_bind_f64 p "--ratio") 2.5))
+    (debug_audit_test (cli_bind_bool p "--verbose" false))
+    (debug_audit_test (= (cli_bind_int_or p "--missing" 42) 42))
+    (debug_audit_are_equal (cli_bind_str_or p "--missing" "fallback") "fallback")
+    (debug_audit_test (= (match (cli_opt_int p "--nullable") ((Some v) v) (None -1)) 99))
+    (debug_audit_test (match (cli_opt_int p "--absent") ((Some v) false) (None true)))
+    (debug_audit_test (not (cli_bind_bool p "--no-such-flag" false)))
+    true))
+
+[@test "cli: dash/underscore alias matching and explicit boolean values"]
+(defn cli_test_alias_and_bools -> Bool
+  (let ((p (cli_parse_string "/run --no-passive yes --verbose=false --dry_run 1 --other true")))
+    (debug_audit_are_equal (cli_bind_str p "--no-passive") "yes")
+    (debug_audit_are_equal (cli_bind_str p "--no_passive") "yes")
+    (debug_audit_test (not (cli_bind_bool p "--verbose" true)))
+    (debug_audit_test (cli_bind_bool p "--dry-run" false))
+    (debug_audit_test (cli_bind_bool p "--other" false))
+    true))
+
+[@test "cli: /@set environment variables and $name interpolation"]
+(defn cli_test_environment -> Bool
+  (let ((p (cli_parse_string "/run /@set FOO=bar;MSG='hello;world' --msg $FOO --literal \\$FOO --unknown $NOPE")))
+    (debug_audit_test (cli_env_has p "foo"))
+    (debug_audit_are_equal (cli_env p "FOO") "bar")
+    (debug_audit_are_equal (cli_env p "MSG") "hello;world")
+    (debug_audit_are_equal (cli_get p "--msg") "bar")
+    (debug_audit_are_equal (cli_get p "--literal") "$FOO")
+    (debug_audit_are_equal (cli_get p "--unknown") "$NOPE")
+    (debug_audit_test (= (len (cli_env_names p)) 2))
+    true))
+
+[@test "cli: help rendering, related commands and suggestions"]
+(defn cli_test_help_and_suggest -> Bool
+  (let ((args (cli_help_arguments ["--name" "--loud"] ["Str" "Bool"] [false true] ["" "false"] ["Who to greet." "Loud output."]))
+        (help (cli_help_command "mytool" "/greet" "Print a greeting." "/greet --name <value> [--loud]" "/greet --name Alice" "Note text." args))
+        (summary (cli_help_summary "mytool" "Tool description." ["/greet" "/run"] ["Print a greeting." "Run the model."]))
+        (rel (cli_related_commands "greet" ["/greet" "/run" "/export"]))
+        (suggest (cli_help_suggest "gret" ["/greet" "/run"] ["Print a greeting." "Run the model."])))
+    (debug_audit_test (starts_with? help "Help for command \"/greet\":"))
+    (debug_audit_test (match (find_str help "Who to greet.") ((Some _i) true) (None false)))
+    (debug_audit_test (starts_with? summary "mytool command [/argument argument-value...]"))
+    (debug_audit_test (= (len rel) 1))
+    (debug_audit_are_equal (at rel 0) "/greet")
+    (debug_audit_test (starts_with? suggest "Bad command, no such a command named \"gret\""))
+    true))
+
+[@test "cli: current context, special command helpers and name normalization"]
+(defn cli_test_context_and_specials -> Bool
+  (let ((p (cli_parse_string "/run --foo 123 --flag")))
+    (cli_set_current p)
+    (debug_audit_are_equal (cli_current_get "--foo") "123")
+    (debug_audit_test (cli_current_has_flag "--flag"))
+    (debug_audit_are_equal (cli_trim_prefix "--foo") "foo")
+    (debug_audit_are_equal (cli_normalize "--No-Passive") "no_passive")
+    (debug_audit_test (cli_command_is p "/RUN"))
+    (debug_audit_test (cli_is_help_command (cli_parse_string "? /run")))
+    (debug_audit_test (cli_is_help_command (cli_parse_string "--help")))
+    (debug_audit_test (cli_is_double_query_command (cli_parse_string "??/run")))
+    (debug_audit_are_equal (cli_double_query_term (cli_parse_string "??/run")) "/run")
+    (debug_audit_test (not (cli_is_possible_file "definitely-no-such-file-xyz")))
+    (debug_audit_test (cli_is_possible_file "https://example.invalid/script"))
+    (debug_audit_are_equal (cli_first_param (cli_parse_string "? /run")) "/run")
+    true))
