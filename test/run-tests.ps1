@@ -1364,7 +1364,7 @@ try {
         $dr = [System.IO.File]::ReadAllText($dsReport) | ConvertFrom-Json
         Check "DeepSeek audit failureCount 0" ($dr.failureCount -eq 0)
         $dsTitles = @($dr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
-        Check "DeepSeek audit ran 3 tests" ($dsTitles.Count -ge 3 -and @($dsTitles | Where-Object { $_ -like "*agent loop*" }).Count -ge 1)
+        Check "DeepSeek audit ran 4 tests" ($dsTitles.Count -ge 4 -and @($dsTitles | Where-Object { $_ -like "*agent loop*" }).Count -ge 1)
     } else {
         Check "DeepSeek audit report exists" $false
     }

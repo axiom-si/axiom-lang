@@ -81,3 +81,17 @@
     (let ((out (deepseek_agent_run m t "hello" deepseek_default_tool 1 2)))
       (debug_audit_test (>= (len (chars out)) 0))))
   true)
+
+[@test "deepseek: tokenizer text training and completion helper"]
+(defn test_deepseek_text_training -> Bool
+  (let ((t (audit_tiny_tok))
+        (m0 (deepseek_model_init 16 4 1 2 4 2 8 8 31))
+        (inp (Vec Int) [3 4 5 5])
+        (tgt (Vec Int) [4 5 5 6]))
+    (let ((l0 (deepseek_loss m0 inp tgt)))
+      (let ((m1 (deepseek_fit_text m0 t "hello" 2 30 0.2)))
+        (let ((l1 (deepseek_loss m1 inp tgt))
+              (cont (deepseek_complete_text m1 t "h" 2)))
+          (debug_audit_test (< l1 l0))
+          (debug_audit_test (>= (len (chars cont)) 0))
+          true)))))
