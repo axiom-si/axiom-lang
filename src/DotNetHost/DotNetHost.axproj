@@ -1,0 +1,15 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "Axiom.DotNetHost",
+  "version": "1.0.0",
+  "description": "AXIOM program hosting the .NET 10 CoreCLR runtime via netcore-hosting (hostfxr): calls compiled .NET functions and .NET BCL.",
+  "author": "AXIOM",
+  "outputType": "executable",
+  "outputName": "Axiom.DotNetHost",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  }
+}
