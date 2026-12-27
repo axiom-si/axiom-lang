@@ -70,11 +70,11 @@ Module Program
         Return p
     End Function
 
-    Private Function LoadImage(path As String, ByRef meta As Double()) As Double()
+    Private Function LoadImage(filePath As String, ByRef meta As Double()) As Double()
         Dim pixels(W * H * 3 - 1) As Double
         meta = New Double(3) {}
-        Dim ret = ImageDemoInterop.img_demo_load(path, pixels, meta)
-        Check("load " & Path.GetFileName(path) & " returns W*H", ret = CLng(W * H))
+        Dim ret = ImageDemoInterop.img_demo_load(filePath, pixels, meta)
+        Check("load " & System.IO.Path.GetFileName(filePath) & " returns W*H", ret = CLng(W * H))
         Return pixels
     End Function
 
@@ -323,7 +323,7 @@ Module Program
             Check("Image BCL selfcheck", ImageDemoInterop.img_demo_selfcheck(workDir))
 
             ' 1. Decode external Pillow-generated fixtures (auto format detection).
-            Dim meta As Double()
+            Dim meta As Double() = New Double(3) {}
             Dim pixels As Double()
 
             pixels = LoadImage(Path.Combine(fixtureDir, "pattern_rgb.png"), meta)
@@ -377,7 +377,7 @@ Module Program
             ValidateJpeg(jpgOut)
 
             Dim loaded As Double()
-            Dim lmeta As Double()
+            Dim lmeta As Double() = New Double(3) {}
             loaded = LoadImage(bmpOut, lmeta)
             Check("written BMP reload exact", CheckPatternExact(loaded, "bmp"))
             loaded = LoadImage(pngOut, lmeta)
