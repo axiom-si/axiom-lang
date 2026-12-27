@@ -1509,6 +1509,64 @@ try {
     if (Test-Path $lrDotnetTemp) { Remove-Item $lrDotnetTemp -Recurse -Force }
 }
 
+# 12s. AXIOM BCL Image static library (BMP/PNG/JPEG codecs) + Image AXIOM demo + VB.NET codec/round-trip test.
+$bclImDir = Join-Path $here "..\bcl\src\Image"
+$bclImProj = Join-Path $bclImDir "Image.axproj"
+$bclImBin = Join-Path $bclImDir "bin"
+$imDemoDir = Join-Path $here "..\demo\ImageAxiom"
+$imDemoProj = Join-Path $imDemoDir "ImageDemo.axproj"
+$imDemoBin = Join-Path $imDemoDir "bin"
+$vbImDir = Join-Path $here "..\demo\VbImageDemo"
+$vbImProj = Join-Path $vbImDir "VbImageDemo.vbproj"
+$imDotnetTemp = Join-Path $here "tmp_image_dotnet"
+try {
+    if (Test-Path $bclImBin) { Remove-Item $bclImBin -Recurse -Force }
+    if (Test-Path $imDemoBin) { Remove-Item $imDemoBin -Recurse -Force }
+    if (Test-Path (Join-Path $vbImDir "bin")) { Remove-Item (Join-Path $vbImDir "bin") -Recurse -Force }
+    if (Test-Path (Join-Path $vbImDir "obj")) { Remove-Item (Join-Path $vbImDir "obj") -Recurse -Force }
+    if (Test-Path $imDotnetTemp) { Remove-Item $imDotnetTemp -Recurse -Force }
+    New-Item -ItemType Directory -Path $imDotnetTemp -Force | Out-Null
+
+    $r = Invoke-Axc @("build", $bclImProj, "--diags=json")
+    Check "BCL Image static lib build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "BCL Image build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
+    Check "BCL Image sources" ((@($j.sources) -join ",") -eq "image_api.axm,image_bmp.axm,image_bytes.axm,image_core.axm,image_jpeg_decode.axm,image_jpeg_encode.axm,image_jpeg_tables.axm,image_png.axm,image_zlib.axm")
+    Check "BCL Image outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Image emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
+    $bclImIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "BCL Image IR exports BMP/PNG/JPEG APIs" ($bclImIrText -like '*define dso_local ptr @axm_fn_img_load*' -and $bclImIrText -like '*define dso_local void @axm_fn_img_save*' -and $bclImIrText -like '*define dso_local i64 @axm_fn_img_detect_format*' -and $bclImIrText -like '*define dso_local ptr @axm_fn_img_load_bmp*' -and $bclImIrText -like '*define dso_local ptr @axm_fn_img_load_png*' -and $bclImIrText -like '*define dso_local ptr @axm_fn_img_load_jpeg*' -and $bclImIrText -like '*define dso_local void @axm_fn_img_save_jpeg_quality*')
+
+    $r = Invoke-Axc @("build", $imDemoProj, "--diags=json")
+    Check "Image demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
+    $j = Convert-Json $r.StdOut
+    Check "Image demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
+    Check "Image demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Image demo exports 8 APIs" (@($j.exports).Count -eq 8)
+    $imDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
+    Check "Image demo IR declares BCL functions" ($imDemoIrText -like '*declare ptr @axm_fn_img_load*' -and $imDemoIrText -like '*declare void @axm_fn_img_save*' -and $imDemoIrText -like '*declare i64 @axm_fn_img_detect_format*')
+    $imInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
+    Check "Image demo VB interop APIs" ($imInteropText -like "*Public Function img_demo_selfcheck(tmp_dir As String) As Boolean*" -and $imInteropText -like "*Public Function img_demo_load(path As String, pixels_out As Double(), meta_out As Double()) As Long*" -and $imInteropText -like "*Public Function img_demo_save_format(path As String, fmt As Long, pixels_in As Double(), w As Long, h As Long, quality As Long) As Long*")
+
+    $dotnetExe = (Get-Command dotnet).Source
+    $imBuild = Invoke-Cmd $dotnetExe @("build", $vbImProj, "-v", "minimal", "--nologo", "-m:1") $here $imDotnetTemp
+    Check "VB Image demo builds" ($imBuild.ExitCode -eq 0)
+    if ($imBuild.ExitCode -ne 0) {
+        Write-Host $imBuild.StdOut
+        Write-Host $imBuild.StdErr
+    } else {
+        $imExe = Join-Path $vbImDir "bin\Debug\net10.0\VbImageDemo.exe"
+        Check "VB Image demo exe exists" (Test-Path $imExe)
+        if (Test-Path $imExe) {
+            $imRun = Invoke-Cmd $imExe @() $vbImDir $imDotnetTemp
+            Check "VB Image demo exits 0" ($imRun.ExitCode -eq 0)
+            Check "VB Image demo checks pass" ($imRun.StdOut -like "*Image BCL demo checks: 66, failures: 0*")
+        }
+    }
+} finally {
+    if (Test-Path $imDotnetTemp) { Remove-Item $imDotnetTemp -Recurse -Force }
+}
+
 # 13. Demo: AXIOM PCA library project + VB.NET demo consuming bezdekIris.csv and the generated API.
 $demoDir = [System.IO.Path]::GetFullPath((Join-Path $here "..\demo"))
 $pcaProj = Join-Path $demoDir "PcaAxiom\PcaDemo.axproj"

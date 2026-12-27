@@ -30,7 +30,7 @@ The current `Axiom.LLVM` backend (in `Axiom.vbproj`, through `VisualStudio.NET5.
 Supported today:
 - Types: `Int` (lowered to signed `i64`), `I8/I16/I32/I64`, `U8/U16/U32/U64` (same-width integer storage; operations use signed semantics), `F32`/`F64`, `Bool`, `Char`, `Str`, `Ordering`, `Unit`, caller-provided one-dimensional arrays `(Arr T)` (raw `ptr` buffers; `(Arr F64)` is supported in interop APIs as `Double()`), dynamic vectors `(Vec T)`, optionals `(Opt T)`, results `(Res T E)`, lists `(List T)`, ordered sets `(Set T)`, ordered maps `(Map K V)`, references `(Ref T)`, tuples `(Tuple A B ...)`, first-class function values `(-> A B R)`, opaque standard-library handles (`Dsu`, `(Heap T)`, `(Deque T)`, `(SegTree T)`, `(Fenwick T)`, `Graph`, `Rng`), and fixed-width SIMD vectors `(V2 T)` / `(V4 T)` / `(V8 T)` / `(V16 T)` (lowered to LLVM `<N x T>`; see 9.7).
 - Forms: top-level `defn`, `def`, `use`, `module` (flattened; `use` is accepted for compatibility but names resolve globally), `let`, `if`, `when`, `cond`, `and`/`or` (short-circuit), `loop`/`recur`, `while`, `fn` expressions/closures, `for`/`for_collect` over `(range ...)`, `Vec`, `List`, `Set` and `Map`, collection literals `[...]` / `{...}` / `#{...}`, `match` over built-in `Opt`/`Res`/`List`/tuple/literal/guard patterns, top-level expressions, and zero-argument `main` entry convention.
-- Expressions/builtins: prelude numeric/math helpers (`pow gcd lcm floor ceil trunc round exp log sin cos tan sqrt fma nan? total_cmp cmp wrap+/wrap-/wrap* toI8..toU64 toF64 toF32 toInt even? odd?`), Euclidean `div`/`mod`, `min`/`max`/`abs`/`neg`, chained comparisons, SIMD constructors/splat/load/store/vsel/reductions, the standard library `coll` / `math` / `str` / `io` / `test` / `rand` / `algo` functions (see 9.8), array/vector/map/string/tuple/ref indexing `(at ...)` and `set!` (including chained places), string interpolation via `fmt`, canonical printing `str`/`print`/`println`/`eprint`/`eprintln`/`write`, and SIMD lane extraction `(at vector literal-index)`; binary byte buffers are supported through `read_binary`/`write_binary` (`(Vec Int)`), `str_to_bytes`, `bytes_slice_str`, `bytes_push_*!` and big-endian `bytes_get_*` codecs.
+- Expressions/builtins: prelude numeric/math helpers (`pow gcd lcm floor ceil trunc round exp log sin cos tan sqrt fma nan? total_cmp cmp wrap+/wrap-/wrap* toI8..toU64 toF64 toF32 toInt even? odd?`), Euclidean `div`/`mod`, `min`/`max`/`abs`/`neg`, chained comparisons, SIMD constructors/splat/load/store/vsel/reductions, the standard library `coll` / `math` / `str` / `io` / `test` / `rand` / `algo` functions (see 9.8), array/vector/map/string/tuple/ref indexing `(at ...)` and `set!` (including chained places), string interpolation via `fmt`, canonical printing `str`/`print`/`println`/`eprint`/`eprintln`/`write`, and SIMD lane extraction `(at vector literal-index)`; integer bitwise helpers `bit_and`, `bit_or`, `bit_xor`, `bit_shl`, `bit_shr`, `bit_ushr` are also available; binary byte buffers are supported through `read_binary`/`write_binary` (`(Vec Int)`), `str_to_bytes`, `bytes_slice_str`, `bytes_push_*!` and big-endian `bytes_get_*` codecs.
 - Standard-library runtime: an embedded C runtime (`src/Axiom/Runtime/axiom_rt.c`) is compiled with the toolchain `clang.exe` and linked into every executable or library; no external AXIOM runtime library is required.
 Limitations (reported as structured `G0001`/`G0003` diagnostics):
 - `Int` is not yet arbitrary precision (64-bit native); fixed-width overflow traps are not emitted; `Rat`/`toRat`/`parse_rat` and `Int / Int -> Rat` are not implemented.
@@ -500,4 +500,21 @@ The `src/DotNetHost` executable AXIOM project makes a compiled AXIOM program the
   axc build demo/LinregAxiom/LinregDemo.axproj
   dotnet build demo/VbLinregDemo/VbLinregDemo.vbproj
   demo/VbLinregDemo/bin/Debug/net10.0/VbLinregDemo.exe
+  ```
+
+### 9.28 AXIOM BCL — Image Codecs (BMP / PNG / JPEG)
+`bcl/src/Image/Image.axproj` (`Axiom.BCL.Image`, `outputType: "staticLibrary"`) provides pure-AXIOM BMP, PNG and JPEG readers/writers. Images are canonical `(Tuple Int Int (Vec Int))` = (width, height, RGB8 row-major pixels); alpha is ignored and grayscale/palette inputs expand to RGB.
+
+- **Format API**: `img_detect_format(path)` returns `0` unknown / `1` BMP / `2` PNG / `3` JPEG (see `img_format_*` helpers); `img_load(path)` / `img_save(path, img)` dispatch by signature or `.bmp/.png/.jpg/.jpeg` extension.
+- **Image helpers**: `img_new`, `img_from_pixels`, `img_width`, `img_height`, `img_pixels`, `img_copy`, `img_get_pixel`, `img_set_pixel`, `img_fill`.
+- **BMP**: reader supports BI_RGB 8-bit palette, 24-bit BGR and 32-bit BGRA (bottom-up/top-down); writer emits 24-bit BI_RGB bottom-up with 4-byte padded rows.
+- **PNG**: reader supports non-interlaced 8/16-bit color types 0/2/3/4/6, filters 0..4, and DEFLATE stored/fixed/dynamic Huffman blocks (`image_zlib.axm`, with Adler32/CRC32); writer emits 8-bit RGB with filter 0 rows and stored zlib blocks.
+- **JPEG**: baseline sequential SOF0 decoder supports 8-bit 1/3-component images, 4:4:4/4:2:2/4:2:0 with bilinear chroma upsampling and optional DRI restarts (progressive/arithmetic rejected); encoder writes 4:4:4 JFIF with Annex-K scaled quantization (quality 1..100) and standard Huffman tables.
+- **Iris-style test flow**: `demo/ImageAxiom/ImageDemo.axproj` exports path/array APIs (`img_demo_selfcheck`, `img_demo_load`, `img_demo_save_format`, `img_demo_convert`, ...) and `demo/VbImageDemo/VbImageDemo.vbproj` decodes Pillow-generated fixtures in `demo/ImageAxiom/fixtures/`, validates BMP headers/pixels, PNG chunk CRCs/zlib stored block/Adler32, JPEG markers/dimensions and round-trip quality (66 checks).
+- **Build/run**:
+  ```bash
+  axc build bcl/src/Image/Image.axproj
+  axc build demo/ImageAxiom/ImageDemo.axproj
+  dotnet build demo/VbImageDemo/VbImageDemo.vbproj
+  demo/VbImageDemo/bin/Debug/net10.0/VbImageDemo.exe
   ```
