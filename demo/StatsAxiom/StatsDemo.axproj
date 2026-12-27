@@ -23,7 +23,13 @@
     "stats_demo_one_sample",
     "stats_demo_paired",
     "stats_demo_pairwise_fdr",
-    "stats_demo_fdr"
+    "stats_demo_fdr",
+    "stats_demo_fisher",
+    "stats_demo_f_pvalues",
+    "stats_demo_f_test",
+    "stats_demo_chisq_pvalue",
+    "stats_demo_chisq_gof",
+    "stats_demo_chisq_independence"
   ],
   "references": [ "../../bcl/src/Stats/Stats.axproj" ]
 }
