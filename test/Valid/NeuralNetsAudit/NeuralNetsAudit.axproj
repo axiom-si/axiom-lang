@@ -1,0 +1,27 @@
+{
+  "outputName": "NeuralNetsAudit", 
+  "name": "NeuralNetsAudit", 
+  "author": "AXIOM BCL", 
+  "outputType": "staticLibrary", 
+  "outputDirectory": "bin", 
+  "sources": {
+    "exclude": [
+      "bin/**", 
+      "obj/**"
+    ], 
+    "include": [
+      "**/*.axm"
+    ]
+  }, 
+  "version": "1.0.0", 
+  "references": [
+    "../../../bcl/src/Cnn/Cnn.axproj", 
+    "../../../bcl/src/Gnn/Gnn.axproj", 
+    "../../../bcl/src/Snn/Snn.axproj", 
+    "../../../bcl/src/Lnn/Lnn.axproj", 
+    "../../../bcl/src/DebugAudit/DebugAudit.axproj"
+  ], 
+  "targetTriple": "x86_64-pc-windows-msvc", 
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json", 
+  "description": "DebugAudit suite for Axiom.BCL.Cnn, Axiom.BCL.Gnn, Axiom.BCL.Snn and Axiom.BCL.Lnn."
+}

@@ -1250,12 +1250,55 @@ try {
         $cr = [System.IO.File]::ReadAllText($cudaReport) | ConvertFrom-Json
         Check "CUDA audit failureCount 0" ($cr.failureCount -eq 0)
         $cudaTitles = @($cr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
-        Check "CUDA audit ran all five tests" (@($cudaTitles | Where-Object { $_ -like "*cuda:*" }).Count -ge 1 -and @($cudaTitles | Where-Object { $_ -like "*tensor:*" }).Count -ge 4)
+        Check "CUDA audit ran all six tests" (@($cudaTitles | Where-Object { $_ -like "*cuda:*" }).Count -ge 1 -and @($cudaTitles | Where-Object { $_ -like "*tensor:*" }).Count -ge 5)
     } else {
         Check "CUDA audit report exists" $false
     }
 } finally {
     if (Test-Path $cudaTmp) { Remove-Item -Path $cudaTmp -Recurse -Force }
+}
+
+# 18c. CNN, GNN, SNN and LNN neural model BCL libraries
+$nnTmp = Join-Path $here "_tmp_nn"
+New-Item -ItemType Directory -Force -Path $nnTmp | Out-Null
+try {
+    $repoRootNn = Split-Path -Parent $here
+    $nnProjects = @(
+        (Join-Path $repoRootNn "bcl\src\Cnn\Cnn.axproj"),
+        (Join-Path $repoRootNn "bcl\src\Gnn\Gnn.axproj"),
+        (Join-Path $repoRootNn "bcl\src\Snn\Snn.axproj"),
+        (Join-Path $repoRootNn "bcl\src\Lnn\Lnn.axproj")
+    )
+    foreach ($p in $nnProjects) {
+        $pn = [System.IO.Path]::GetFileNameWithoutExtension($p)
+        $b = Invoke-Axc @("build", $p, "--diags=json")
+        Check "$pn BCL library builds" ($b.ExitCode -eq 0)
+        if ($b.ExitCode -eq 0) {
+            $bj = $b.StdOut | ConvertFrom-Json
+            Check "$pn build ok" ($bj.ok -eq $true)
+            Check "$pn static library exists" (Test-Path $bj.outputs.staticLibrary)
+            Check "$pn header exists" (Test-Path $bj.outputs.header)
+        }
+    }
+
+    $nnAuditProj = Join-Path $here "Valid\NeuralNetsAudit\NeuralNetsAudit.axproj"
+    $nnReport = Join-Path $nnTmp "neural_audit.json"
+    $nnAudit = Invoke-Axc @("audit", $nnAuditProj, "--report", $nnReport, "--out", (Join-Path $nnTmp "neural_audit.exe"))
+    Check "CNN/GNN/SNN/LNN DebugAudit suite exits 0" ($nnAudit.ExitCode -eq 0)
+    Check "CNN/GNN/SNN/LNN DebugAudit suite has 0 failures" ($nnAudit.StdOut -like "*DebugAudit: * 0 failure(s)*")
+    if (Test-Path $nnReport) {
+        $nr = [System.IO.File]::ReadAllText($nnReport) | ConvertFrom-Json
+        Check "CNN/GNN/SNN/LNN audit failureCount 0" ($nr.failureCount -eq 0)
+        $nnTitles = @($nr.records | Where-Object { $_.kind -eq "Mark" -and $_.message -like "test = *" } | ForEach-Object { $_.message })
+        Check "Neural audit ran CNN test" (@($nnTitles | Where-Object { $_ -like "*cnn:*" }).Count -ge 1)
+        Check "Neural audit ran GNN test" (@($nnTitles | Where-Object { $_ -like "*gnn:*" }).Count -ge 1)
+        Check "Neural audit ran SNN test" (@($nnTitles | Where-Object { $_ -like "*snn:*" }).Count -ge 1)
+        Check "Neural audit ran LNN test" (@($nnTitles | Where-Object { $_ -like "*lnn:*" }).Count -ge 1)
+    } else {
+        Check "CNN/GNN/SNN/LNN audit report exists" $false
+    }
+} finally {
+    if (Test-Path $nnTmp) { Remove-Item -Path $nnTmp -Recurse -Force }
 }
 
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
