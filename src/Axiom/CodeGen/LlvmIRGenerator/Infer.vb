@@ -5,7 +5,7 @@ Imports Axiom.Project
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.LlvmIRGenerator
 
     Friend NotInheritable Class InferScope
         Public ReadOnly Parent As InferScope
@@ -26,7 +26,7 @@ Namespace CodeGen
         End Function
     End Class
 
-    Friend Partial Class LlvmIRGenerator
+    Partial Friend Class Infer
 
         Private ReadOnly _program As ProgramNode
         Private ReadOnly _unitList As IList(Of KeyValuePair(Of String, ProgramNode))

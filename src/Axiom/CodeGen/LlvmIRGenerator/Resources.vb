@@ -6,10 +6,10 @@ Imports Axiom.Project
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>Compile-time named resources exposed through resource_text.</summary>
-    Friend Partial Class LlvmIRGenerator
+    Partial Friend Class Resources
 
         Private ReadOnly _resourceGlobals As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Private _resourceGlobalCounter As Integer

@@ -5,9 +5,9 @@ Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.LlvmIRGenerator
 
-    Partial Friend Class LlvmIRGenerator
+    Partial Friend Class Emit
 
         ' -----------------------------------------------------------------
         ' Module / function emission

@@ -3,7 +3,7 @@ Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>
     ''' Internal compiler intrinsics for the optional .NET (CoreCLR) hosting bridge
@@ -20,7 +20,7 @@ Namespace CodeGen
     ''' [UnmanagedCallersOnly] using the AXIOM closure word ABI:
     ''' int64_t method(void* closure, int64_t word0, int64_t word1, ...).
     ''' </summary>
-    Friend Partial Class LlvmIRGenerator
+    Partial Friend Class DotNet
 
         Friend Function TryInferDotNetCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name

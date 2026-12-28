@@ -4,14 +4,14 @@ Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>
     ''' Core helpers shared by the AXIOM standard-library lowering:
     ''' runtime declaration/calls, uniform 64-bit word encoding, structural
     ''' equality/ordering/formatting helpers and closure utilities.
     ''' </summary>
-    Friend Partial Class LlvmIRGenerator
+    Partial Friend Class StdLibCore
 
         Private ReadOnly _stdCmpFuncs As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Private ReadOnly _stdEqFuncs As New Dictionary(Of String, String)(StringComparer.Ordinal)

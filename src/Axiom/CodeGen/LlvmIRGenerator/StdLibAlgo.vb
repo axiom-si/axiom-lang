@@ -3,10 +3,10 @@ Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>algo module builtins (Dsu, Heap, Deque, SegTree, Fenwick, Graph).</summary>
-    Friend Partial Class LlvmIRGenerator
+    Partial Friend Class StdLibAlgo
 
         Private Function TryInferAlgoStdCallImpl(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name
