@@ -536,8 +536,8 @@ Namespace CodeGen
 
         Private Shared Function ToolFailureText(tool As LLVMToolResult) As String
             If tool Is Nothing Then Return "unknown LLVM error"
-            Dim detail = If(String.IsNullOrWhiteSpace(tool.ErrorMessage), tool.StandardError, tool.ErrorMessage)
-            If String.IsNullOrWhiteSpace(detail) Then detail = tool.StandardOutput
+            Dim detail = If(String.IsNullOrWhiteSpace(tool.ErrorMessage), tool.StdErr, tool.ErrorMessage)
+            If String.IsNullOrWhiteSpace(detail) Then detail = tool.StdOut
             If String.IsNullOrWhiteSpace(detail) Then detail = "exit code " & tool.ExitCode.ToString()
             Return detail.Trim()
         End Function

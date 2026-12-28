@@ -151,8 +151,8 @@ Namespace CodeGen
                 Dim objectFile = Path.ChangeExtension(outputFile, ".obj")
                 Dim objTool = LLVMCompiler.CompileIR(irFile, objectFile, options, LLVMOutputKind.ObjectFile)
                 If Not objTool.Success Then
-                    Dim detailObj = If(String.IsNullOrWhiteSpace(objTool.ErrorMessage), objTool.StandardError, objTool.ErrorMessage)
-                    If String.IsNullOrWhiteSpace(detailObj) Then detailObj = objTool.StandardOutput
+                    Dim detailObj = If(String.IsNullOrWhiteSpace(objTool.ErrorMessage), objTool.StdErr, objTool.ErrorMessage)
+                    If String.IsNullOrWhiteSpace(detailObj) Then detailObj = objTool.StdOut
                     If String.IsNullOrWhiteSpace(detailObj) Then detailObj = "LLVM object emission failed without diagnostics"
                     Dim failedObjDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                                           "LLVM object emission failed (exit " & objTool.ExitCode & "): " & detailObj.Trim(),
