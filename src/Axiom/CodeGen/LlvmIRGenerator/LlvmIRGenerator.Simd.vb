@@ -1,10 +1,9 @@
 Imports System.Globalization
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>
     ''' SIMD (fixed-width vector) support for the AXIOM LLVM backend.
@@ -23,7 +22,7 @@ Namespace CodeGen.LlvmIRGenerator
     '''   lane access  : (at v constant-index)
     '''   conversions  : (toF64 x), (toF32 x) on scalar or vector numeric values
     ''' </summary>
-    Partial Friend Class Simd : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Private Shared Function TryParseSimdVectorHead(name As String, ByRef count As Integer, ByRef suffix As String) As Boolean
             suffix = Nothing

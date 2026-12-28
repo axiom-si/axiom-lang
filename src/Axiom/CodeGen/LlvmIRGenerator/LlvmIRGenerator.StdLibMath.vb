@@ -1,12 +1,11 @@
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>math module builtins (number theory, combinatorics, matrices).</summary>
-    Partial Friend Class StdLibMath : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Private Function TryInferMathStdCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name

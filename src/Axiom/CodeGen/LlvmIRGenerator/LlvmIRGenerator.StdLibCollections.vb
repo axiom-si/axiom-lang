@@ -1,12 +1,11 @@
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>coll module builtins (Vec, List, Set, Map, Ref, HOFs, sorting, sequences).</summary>
-    Partial Friend Class StdLibCollections : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Private Function InferCollStdCall_ArgsSame(expr As CallExprNode, scope As InferScope, minArgs As Integer, maxArgs As Integer, ByRef elemType As AxType) As Boolean
             If expr.Arguments.Count < minArgs OrElse expr.Arguments.Count > maxArgs Then Return False

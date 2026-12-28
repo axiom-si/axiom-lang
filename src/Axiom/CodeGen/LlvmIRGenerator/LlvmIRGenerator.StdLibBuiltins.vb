@@ -1,12 +1,11 @@
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>Prelude / str / io / test / rand standard-library builtins.</summary>
-    Partial Friend Class StdLibBuiltins : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Private Const StdTrapMsgAssertEq As String = "assert= failed: values are not equal"
         Private Const StdTrapMsgAssertClose As String = "assert_close!: condition failed"

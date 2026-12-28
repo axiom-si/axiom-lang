@@ -1,15 +1,14 @@
 Imports System.Globalization
 Imports System.Text
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>Compile-time named resources exposed through resource_text.</summary>
-    Partial Friend Class Resources : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Private ReadOnly _resourceGlobals As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Private _resourceGlobalCounter As Integer

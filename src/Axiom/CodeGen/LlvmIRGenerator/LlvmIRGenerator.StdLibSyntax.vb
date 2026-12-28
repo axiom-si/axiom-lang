@@ -1,12 +1,11 @@
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>Lowering for collection literals, iterables, constructors, indexing/mutation and match.</summary>
-    Partial Friend Class StdLibSyntax : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         ' -----------------------------------------------------------------
         ' Collection literals - inference

@@ -1,13 +1,12 @@
 Imports System.Globalization
 Imports System.Text
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
-    Partial Friend Class Emit : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         ' -----------------------------------------------------------------
         ' Module / function emission
@@ -520,6 +519,16 @@ Namespace CodeGen.LlvmIRGenerator
             Return reg
         End Function
 
+        Private Function EmitCall(ctx As FunctionContext, returnType As IRType, callee As IRValue, args As IEnumerable(Of IRValue)) As IRRegister
+            Dim result As IRRegister = Nothing
+            If returnType.Kind <> IRTypeKind.Void Then
+                result = NewRegister(ctx, returnType, "call")
+            End If
+            Dim inst As New IRCallInstruction(returnType, callee, args) With {.Result = result}
+            ctx.CurrentBlock.Add(inst)
+            Return result
+        End Function
+
         Private Function EmitRuntimeCall(ctx As FunctionContext, name As String, returnType As IRType, ParamArray args As IRValue()) As IRRegister
             Return EmitCall(ctx, returnType, New IRGlobalRef(name), args)
         End Function
@@ -689,6 +698,22 @@ Namespace CodeGen.LlvmIRGenerator
             Return Nothing
         End Function
 
+        Private Function EvalArgs(ctx As FunctionContext, callExpr As CallExprNode) As List(Of IRValue)
+            Return EvalArgs(ctx, CType(callExpr.Arguments, IEnumerable(Of ExprNode)))
+        End Function
+
+        Private Function EvalArgs(ctx As FunctionContext, argNodes As IEnumerable(Of ExprNode)) As List(Of IRValue)
+            Dim values As New List(Of IRValue)()
+            For Each arg In argNodes
+                Dim v = EmitExpr(ctx, arg)
+                If v Is Nothing Then
+                    Fail(arg.Span, DiagnosticCodes.IRTypeMismatch, "argument expression produced no value", "Unit values cannot be passed as arguments")
+                End If
+                values.Add(v)
+            Next
+            Return values
+        End Function
+
         Private Function EmitCallExpr(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
             Dim name = DirectCastName(callExpr.Callee)
             If name Is Nothing Then
@@ -848,7 +873,7 @@ Namespace CodeGen.LlvmIRGenerator
                     ' prelude min/max use cmp (total_cmp for F64), deterministic for NaN
                     Dim ord = EmitCompareValues(ctx, acc, args(i), argType)
                     Dim targetTag = If(name = "min", 0, 2)
-                    Dim pickAcc = EmitCompare(ctx, IRCompareOp.EQ, ord, IRConstant.Int(targetTag, 32), irType.I32)
+                    Dim pickAcc = EmitCompare(ctx, IRCompareOp.EQ, ord, IRConstant.Int(targetTag, 32), IRType.I32)
                     acc = EmitSelect(ctx, pickAcc, acc, args(i), irType)
                 Else
                     Dim op = If(name = "min", IRCompareOp.SLT, IRCompareOp.SGT)
@@ -897,14 +922,14 @@ Namespace CodeGen.LlvmIRGenerator
                     cmp = EmitEqualValues(ctx, args(i), args(i + 1), argType)
                 ElseIf name = "!=" Then
                     Dim eq = EmitEqualValues(ctx, args(i), args(i + 1), argType)
-                    cmp = EmitBinary(ctx, IRBinaryOp.Xor, eq, IRConstant.Bool(True), irType.I1)
+                    cmp = EmitBinary(ctx, IRBinaryOp.Xor, eq, IRConstant.Bool(True), IRType.I1)
                 Else
                     cmp = EmitOrderComparison(ctx, name, args(i), args(i + 1), argType)
                 End If
                 If result Is Nothing Then
                     result = cmp
                 Else
-                    result = EmitBinary(ctx, IRBinaryOp.[And], result, cmp, irType.I1)
+                    result = EmitBinary(ctx, IRBinaryOp.[And], result, cmp, IRType.I1)
                 End If
             Next
             Return result

@@ -1,15 +1,14 @@
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     ''' <summary>
     ''' Internal compiler intrinsics used by Axiom.BCL.Cuda. They only exchange
     ''' validated vector pointers and scalar words with the optional runtime bridge.
     ''' </summary>
-    Partial Friend Class Cuda : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Friend Function TryInferCudaCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name

@@ -1,10 +1,9 @@
 Imports System.Globalization
-Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen.LlvmIRGenerator
+Namespace CodeGen
 
     Friend NotInheritable Class StdOperatorSpec
         Public Property OpName As String
@@ -12,7 +11,7 @@ Namespace CodeGen.LlvmIRGenerator
     End Class
 
     ''' <summary>First-class function values, lambda lifting and closure conversion.</summary>
-    Partial Friend Class Closures : Inherits IRGenerator
+    Friend Partial Class LlvmIRGenerator
 
         Private ReadOnly _opValueSpecs As New Dictionary(Of String, StdOperatorSpec)(StringComparer.Ordinal)
 
