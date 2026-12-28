@@ -1,0 +1,25 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "MlSuiteAudit",
+  "version": "1.0.0",
+  "description": "DebugAudit suite for Axiom.BCL.Ridge, Lasso, Logistic, Svm/Svr, RandomForest and Xgboost.",
+  "author": "AXIOM BCL",
+  "outputType": "staticLibrary",
+  "outputName": "MlSuiteAudit",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "references": [
+    "../../../bcl/src/Ridge/Ridge.axproj",
+    "../../../bcl/src/Lasso/Lasso.axproj",
+    "../../../bcl/src/Logistic/Logistic.axproj",
+    "../../../bcl/src/Svm/Svm.axproj",
+    "../../../bcl/src/RandomForest/RandomForest.axproj",
+    "../../../bcl/src/Xgboost/Xgboost.axproj",
+    "../../../bcl/src/Tensor/Tensor.axproj",
+    "../../../bcl/src/DebugAudit/DebugAudit.axproj"
+  ]
+}
