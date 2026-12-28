@@ -6,7 +6,7 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.
 Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>Prelude / str / io / test / rand standard-library builtins.</summary>
-    Partial Friend Class StdLibBuiltins
+    Partial Friend Class StdLibBuiltins : Inherits IRGenerator
 
         Private Const StdTrapMsgAssertEq As String = "assert= failed: values are not equal"
         Private Const StdTrapMsgAssertClose As String = "assert_close!: condition failed"

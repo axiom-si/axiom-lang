@@ -6,7 +6,7 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.
 Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>Lowering for collection literals, iterables, constructors, indexing/mutation and match.</summary>
-    Partial Friend Class StdLibSyntax
+    Partial Friend Class StdLibSyntax : Inherits IRGenerator
 
         ' -----------------------------------------------------------------
         ' Collection literals - inference

@@ -12,7 +12,7 @@ Namespace CodeGen.LlvmIRGenerator
     End Class
 
     ''' <summary>First-class function values, lambda lifting and closure conversion.</summary>
-    Partial Friend Class Closures
+    Partial Friend Class Closures : Inherits IRGenerator
 
         Private ReadOnly _opValueSpecs As New Dictionary(Of String, StdOperatorSpec)(StringComparer.Ordinal)
 

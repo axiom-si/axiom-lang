@@ -11,7 +11,7 @@ Namespace CodeGen.LlvmIRGenerator
     ''' runtime declaration/calls, uniform 64-bit word encoding, structural
     ''' equality/ordering/formatting helpers and closure utilities.
     ''' </summary>
-    Partial Friend Class StdLibCore
+    Partial Friend Class StdLibCore : Inherits IRGenerator
 
         Private ReadOnly _stdCmpFuncs As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Private ReadOnly _stdEqFuncs As New Dictionary(Of String, String)(StringComparer.Ordinal)
@@ -20,29 +20,6 @@ Namespace CodeGen.LlvmIRGenerator
         Private _stdHelperCounter As Integer
         Private _stdLambdaCounter As Integer
         Private ReadOnly _exprFunctionTargets As New Dictionary(Of ExprNode, String)()
-
-        ' -----------------------------------------------------------------
-        ' Runtime function declaration / call helpers
-        ' -----------------------------------------------------------------
-
-        Friend Function DeclareRuntime(name As String, returnType As IRType, ParamArray parameterTypes As IRType()) As IRGlobalRef
-            If _module.GetFunction(name) Is Nothing Then
-                _module.DeclareFunction(name, returnType, parameterTypes)
-            End If
-            Return New IRGlobalRef(name, IRType.Ptr)
-        End Function
-
-        Friend Function CallRuntime(ctx As FunctionContext, name As String, returnType As IRType, ParamArray args As IRValue()) As IRRegister
-            Dim ptypes = args.Select(Function(a) a.Type).ToArray()
-            Dim callee = DeclareRuntime(name, returnType, ptypes)
-            Return EmitCall(ctx, returnType, callee, args)
-        End Function
-
-        Friend Sub CallRuntimeVoid(ctx As FunctionContext, name As String, ParamArray args As IRValue())
-            Dim ptypes = args.Select(Function(a) a.Type).ToArray()
-            Dim callee = DeclareRuntime(name, IRType.Void, ptypes)
-            EmitCall(ctx, IRType.Void, callee, args)
-        End Sub
 
         Private Function NextStdHelperName(prefix As String) As String
             _stdHelperCounter += 1

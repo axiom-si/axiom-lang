@@ -6,7 +6,7 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.
 Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>algo module builtins (Dsu, Heap, Deque, SegTree, Fenwick, Graph).</summary>
-    Partial Friend Class StdLibAlgo
+    Partial Friend Class StdLibAlgo : Inherits IRGenerator
 
         Private Function TryInferAlgoStdCallImpl(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name

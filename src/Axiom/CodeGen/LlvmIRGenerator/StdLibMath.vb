@@ -6,7 +6,7 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.
 Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>math module builtins (number theory, combinatorics, matrices).</summary>
-    Partial Friend Class StdLibMath
+    Partial Friend Class StdLibMath : Inherits IRGenerator
 
         Private Function TryInferMathStdCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name

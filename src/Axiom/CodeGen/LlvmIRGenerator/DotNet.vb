@@ -20,7 +20,7 @@ Namespace CodeGen.LlvmIRGenerator
     ''' [UnmanagedCallersOnly] using the AXIOM closure word ABI:
     ''' int64_t method(void* closure, int64_t word0, int64_t word1, ...).
     ''' </summary>
-    Partial Friend Class DotNet
+    Partial Friend Class DotNet : Inherits IRGenerator
 
         Friend Function TryInferDotNetCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name

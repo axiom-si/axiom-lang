@@ -26,32 +26,32 @@ Namespace CodeGen.LlvmIRGenerator
         End Function
     End Class
 
-    Partial Friend Class Infer
+    Partial Friend Class Infer : Inherits IRGenerator
 
         Private ReadOnly _program As ProgramNode
         Private ReadOnly _unitList As IList(Of KeyValuePair(Of String, ProgramNode))
         Private ReadOnly _bag As DiagnosticBag
-        Private ReadOnly _moduleName As String
+
         Private ReadOnly _sourceFileName As String
         Private ReadOnly _moduleKind As AxiomModuleKind
         Private ReadOnly _exportFilter As List(Of String)
         Private ReadOnly _externalFunctions As IReadOnlyList(Of AxiomExternalFunction)
         Private ReadOnly _resources As IReadOnlyDictionary(Of String, AxiomProjectResource)
 
-        Private _module As IRModule
+
         Private ReadOnly _forms As New List(Of AstNode)()
         Private ReadOnly _formFiles As New Dictionary(Of AstNode, String)()
         Private _currentFileName As String = String.Empty
         Private ReadOnly _functions As New Dictionary(Of String, FunctionSignature)(StringComparer.Ordinal)
-        Private ReadOnly _globals As New Dictionary(Of String, GlobalBinding)(StringComparer.Ordinal)
+
         Private ReadOnly _exports As New List(Of FunctionSignature)()
         Private ReadOnly _functionObjects As New Dictionary(Of String, IRFunction)(StringComparer.Ordinal)
         Private _libraryInitObject As IRFunction
         Public Property ExportedFunctions As IReadOnlyList(Of AxiomApiFunction)
-        Private ReadOnly _exprTypes As New Dictionary(Of ExprNode, AxType)()
+
         Private ReadOnly _inferLoopStack As New Stack(Of List(Of AxType))()
 
-        Private _stringGlobals As Dictionary(Of String, String)
+        Public _stringGlobals As Dictionary(Of String, String)
         Private _stringCounter As Integer
         Private _runtimeReady As Boolean
         Private _libraryInitedGlobal As String = "axm_library_inited"
@@ -559,12 +559,6 @@ Namespace CodeGen.LlvmIRGenerator
                 last = InferExpr(expr, scope)
             Next
             Return last
-        End Function
-
-        Private Function TypeOfExpr(expr As ExprNode) As AxType
-            Dim t As AxType = Nothing
-            If _exprTypes.TryGetValue(expr, t) Then Return t
-            Throw New InvalidOperationException("internal error: expression has no inferred type: " & expr.GetType().Name)
         End Function
 
         Private Function InferExpr(expr As ExprNode, scope As InferScope) As AxType

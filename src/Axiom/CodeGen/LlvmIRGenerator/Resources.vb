@@ -9,7 +9,7 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.
 Namespace CodeGen.LlvmIRGenerator
 
     ''' <summary>Compile-time named resources exposed through resource_text.</summary>
-    Partial Friend Class Resources
+    Partial Friend Class Resources : Inherits IRGenerator
 
         Private ReadOnly _resourceGlobals As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Private _resourceGlobalCounter As Integer

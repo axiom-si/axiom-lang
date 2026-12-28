@@ -23,7 +23,7 @@ Namespace CodeGen.LlvmIRGenerator
     '''   lane access  : (at v constant-index)
     '''   conversions  : (toF64 x), (toF32 x) on scalar or vector numeric values
     ''' </summary>
-    Partial Friend Class Simd
+    Partial Friend Class Simd : Inherits IRGenerator
 
         Private Shared Function TryParseSimdVectorHead(name As String, ByRef count As Integer, ByRef suffix As String) As Boolean
             suffix = Nothing

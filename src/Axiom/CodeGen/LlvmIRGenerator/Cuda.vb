@@ -9,7 +9,7 @@ Namespace CodeGen.LlvmIRGenerator
     ''' Internal compiler intrinsics used by Axiom.BCL.Cuda. They only exchange
     ''' validated vector pointers and scalar words with the optional runtime bridge.
     ''' </summary>
-    Partial Friend Class Cuda
+    Partial Friend Class Cuda : Inherits IRGenerator
 
         Friend Function TryInferCudaCall(name As String, expr As CallExprNode, scope As InferScope, ByRef result As AxType) As Boolean
             Select Case name
