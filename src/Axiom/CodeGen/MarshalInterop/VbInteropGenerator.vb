@@ -2,7 +2,7 @@ Imports System.Text
 Imports Axiom.CodeGen.Models
 Imports Axiom.Project
 
-Namespace CodeGen
+Namespace CodeGen.MarshalInterop
 
     ''' <summary>Generates a ready-to-compile VB.NET P/Invoke interop module for an AXIOM library.</summary>
     Public NotInheritable Class VbInteropGenerator

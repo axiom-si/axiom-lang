@@ -2,7 +2,7 @@ Imports System.Text
 Imports Axiom.CodeGen.Models
 Imports Axiom.Project
 
-Namespace CodeGen
+Namespace CodeGen.MarshalInterop
 
     ''' <summary>Generates a C/C++ compatible header for the exported C ABI functions of an AXIOM library.</summary>
     Public NotInheritable Class CHeaderGenerator

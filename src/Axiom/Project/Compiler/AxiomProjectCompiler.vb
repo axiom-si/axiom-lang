@@ -2,6 +2,7 @@ Imports System.IO
 Imports System.Text
 Imports Axiom.CodeGen
 Imports Axiom.CodeGen.Annotations
+Imports Axiom.CodeGen.MarshalInterop
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
