@@ -6,27 +6,6 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM
 
 Namespace CodeGen
 
-    ''' <summary>Result of compiling an *.axproj project into a native library and VB.NET interop module.</summary>
-    Public NotInheritable Class AxiomProjectBuildResult
-        Public Property Project As AxiomProject
-        Public Property SourceFiles As IReadOnlyList(Of String)
-        Public Property IrResult As AxiomIrResult
-        Public Property Diagnostics As IReadOnlyList(Of AxiomDiagnostic)
-        Public Property Success As Boolean
-        Public Property OutputDirectory As String
-        Public Property IrFile As String
-        Public Property ObjectFile As String
-        Public Property StaticLibraryFile As String
-        Public Property DllFile As String
-        Public Property ExecutableFile As String = String.Empty
-        Public Property InteropFile As String
-        Public Property HeaderFile As String = String.Empty
-        Public Property AnnotationManifestFile As String = String.Empty
-        Public Property ExportedFunctions As IReadOnlyList(Of AxiomApiFunction)
-        Public Property LlvmExitCode As Integer
-        Public Property LlvmErrorText As String
-    End Class
-
     ''' <summary>
     ''' Compiles an AXIOM project file (*.axproj):
     ''' discover *.axm sources -> parse/AST/IR objects -> LLVM IR text -> COFF object ->
@@ -563,7 +542,13 @@ Namespace CodeGen
         End Function
 
         Private NotInheritable Class ToolRun
-            Public Property Success As Boolean
+
+            Public ReadOnly Property Success As Boolean
+                Get
+                    Return ExitCode = 0
+                End Get
+            End Property
+
             Public Property ExitCode As Integer
             Public Property StdOut As String = String.Empty
             Public Property StdErr As String = String.Empty
@@ -608,10 +593,10 @@ Namespace CodeGen
                     result.StdOut = outTask.GetAwaiter().GetResult()
                     result.StdErr = errTask.GetAwaiter().GetResult()
                     result.ExitCode = proc.ExitCode
-                    result.Success = proc.ExitCode = 0
+                    ' result.Success = proc.ExitCode = 0
                 End Using
             Catch ex As Exception
-                result.Success = False
+                ' result.Success = False
                 result.ExitCode = -1
                 result.ErrorMessage = ex.Message
             End Try

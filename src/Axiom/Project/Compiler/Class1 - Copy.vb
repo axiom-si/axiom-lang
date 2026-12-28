@@ -1,0 +1,4 @@
+﻿Namespace CodeGen
+
+
+End Namespace
