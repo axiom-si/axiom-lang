@@ -1,5 +1,6 @@
 Imports System.IO
 Imports System.Text
+Imports Axiom.CodeGen.Annotations
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project

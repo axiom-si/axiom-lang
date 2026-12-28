@@ -1,4 +1,5 @@
-﻿Imports Axiom.Diagnostics
+﻿Imports Axiom.CodeGen.Annotations
+Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
@@ -16,7 +17,7 @@ Namespace CodeGen.Models
         ''' <summary>Functions exported as C ABI APIs (library mode).</summary>
         Public ReadOnly Property ExportedFunctions As IReadOnlyList(Of AxiomApiFunction)
         ''' <summary>Custom annotations collected from the parsed source units.</summary>
-        Public Property Annotations As List(Of AnnotationRecord) = New List(Of AnnotationRecord)()
+        Public Property Annotations As New List(Of AnnotationRecord)()
 
         Friend Sub New(success As Boolean, program As ProgramNode, diagnostics As IReadOnlyList(Of AxiomDiagnostic), irModule As IRModule, irText As String,
                        Optional exportedFunctions As IEnumerable(Of AxiomApiFunction) = Nothing,
