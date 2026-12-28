@@ -1,6 +1,7 @@
 Imports System.IO
 Imports System.Text
 Imports Axiom.Diagnostics
+Imports Axiom.Project
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR

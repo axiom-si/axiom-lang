@@ -1,11 +1,12 @@
 Imports System.IO
 Imports System.Text
+Imports Axiom.CodeGen
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM
 Imports Microsoft.VisualBasic.CommandLine.InteropService.Pipeline
 
-Namespace CodeGen
+Namespace Project.Compiler
 
     ''' <summary>
     ''' Compiles an AXIOM project file (*.axproj):

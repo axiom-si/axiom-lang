@@ -1,4 +1,0 @@
-﻿Namespace CodeGen
-
-
-End Namespace

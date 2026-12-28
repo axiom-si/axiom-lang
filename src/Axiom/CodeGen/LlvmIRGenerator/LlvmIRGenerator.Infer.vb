@@ -1,5 +1,6 @@
 Imports System.Numerics
 Imports Axiom.Diagnostics
+Imports Axiom.Project
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 

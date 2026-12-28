@@ -4,6 +4,8 @@ Imports System.IO
 Imports System.Text
 Imports Axiom.CodeGen
 Imports Axiom.Diagnostics
+Imports Axiom.Project
+Imports Axiom.Project.Compiler
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.CommandLine
 Imports Microsoft.VisualBasic.CommandLine.InteropService.SharedORM

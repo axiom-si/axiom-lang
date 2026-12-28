@@ -1,6 +1,7 @@
 Imports System.Globalization
 Imports System.Text
 Imports Axiom.Diagnostics
+Imports Axiom.Project
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 

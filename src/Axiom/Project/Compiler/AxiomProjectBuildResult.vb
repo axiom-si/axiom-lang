@@ -1,6 +1,7 @@
-﻿Imports Axiom.Diagnostics
+﻿Imports Axiom.CodeGen
+Imports Axiom.Diagnostics
 
-Namespace CodeGen
+Namespace Project.Compiler
 
 
     ''' <summary>Result of compiling an *.axproj project into a native library and VB.NET interop module.</summary>

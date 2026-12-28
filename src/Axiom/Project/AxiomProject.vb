@@ -2,9 +2,10 @@ Imports System.IO
 Imports System.Text
 Imports System.Text.Json
 Imports System.Text.RegularExpressions
+Imports Axiom.CodeGen
 Imports Axiom.Diagnostics
 
-Namespace CodeGen
+Namespace Project
 
     ''' <summary>Deserialized AXIOM project file (*.axproj, JSON).</summary>
     Public NotInheritable Class AxiomProject
