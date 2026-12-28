@@ -3,6 +3,7 @@ Imports System.Text
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM
+Imports Microsoft.VisualBasic.CommandLine.InteropService.Pipeline
 
 Namespace CodeGen
 
@@ -206,7 +207,7 @@ Namespace CodeGen
                 exeArgs.Add("-o")
                 exeArgs.Add(exeFile)
                 exeArgs.Add("--target=" & project.TargetTriple)
-                Dim exeRun = RunTool(exeClangExe, exeArgs.ToArray(), outDir, options.TimeoutMs)
+                Dim exeRun = TaskToolRun.RunTool(exeClangExe, exeArgs.ToArray(), outDir, options.TimeoutMs)
                 If Not exeRun.Success Then
                     Dim detail = If(String.IsNullOrWhiteSpace(exeRun.ErrorMessage), exeRun.StdErr, exeRun.ErrorMessage)
                     allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
@@ -246,7 +247,7 @@ Namespace CodeGen
                 ' 2s) AXIOM static library: only the COFF archive (.lib) is produced; no DLL and no VB interop.
                 Dim libArgsS As New List(Of String) From {"/nologo", "/out:" & libFile, objFile, runtimeObject}
                 libArgsS.AddRange(referenceLibraries)
-                Dim libRunS = RunTool(llvmLibExe, libArgsS.ToArray(), outDir, options.TimeoutMs)
+                Dim libRunS = TaskToolRun.RunTool(llvmLibExe, libArgsS.ToArray(), outDir, options.TimeoutMs)
                 If Not libRunS.Success Then
                     Dim detailS = If(String.IsNullOrWhiteSpace(libRunS.ErrorMessage), libRunS.StdErr, libRunS.ErrorMessage)
                     allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
@@ -298,7 +299,7 @@ Namespace CodeGen
                 "--target=" & project.TargetTriple
             }
             clangArgs.AddRange(referenceLibraries)
-            Dim dllRun = RunTool(clangExe, clangArgs.ToArray(), outDir, options.TimeoutMs)
+            Dim dllRun = TaskToolRun.RunTool(clangExe, clangArgs.ToArray(), outDir, options.TimeoutMs)
             If Not dllRun.Success Then
                 Dim detail = If(String.IsNullOrWhiteSpace(dllRun.ErrorMessage), dllRun.StdErr, dllRun.ErrorMessage)
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
@@ -310,7 +311,7 @@ Namespace CodeGen
             ' 3) Archive the object into a static COFF library (.lib) with llvm-lib.exe.
             Dim libArgs As New List(Of String) From {"/nologo", "/out:" & libFile, objFile, runtimeObject}
             libArgs.AddRange(referenceLibraries)
-            Dim libRun = RunTool(llvmLibExe, libArgs.ToArray(), outDir, options.TimeoutMs)
+            Dim libRun = TaskToolRun.RunTool(llvmLibExe, libArgs.ToArray(), outDir, options.TimeoutMs)
             If Not libRun.Success Then
                 Dim detail = If(String.IsNullOrWhiteSpace(libRun.ErrorMessage), libRun.StdErr, libRun.ErrorMessage)
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
