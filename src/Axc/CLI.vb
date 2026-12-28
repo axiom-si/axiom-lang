@@ -3,6 +3,7 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Text
 Imports Axiom.CodeGen
+Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project
 Imports Axiom.Project.Compiler

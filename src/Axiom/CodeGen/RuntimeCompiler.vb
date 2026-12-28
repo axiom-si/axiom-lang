@@ -1,9 +1,3 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Diagnostics
 Imports System.IO
 Imports System.Reflection
 Imports System.Security.Cryptography

@@ -2,7 +2,7 @@ Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
-Namespace CodeGen
+Namespace CodeGen.Models
 
     ''' <summary>Internal AXIOM type kinds supported by the LLVM backend.</summary>
     Friend Enum AxKind

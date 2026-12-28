@@ -3,6 +3,7 @@ Imports System.Text
 Imports System.Text.Json
 Imports System.Text.RegularExpressions
 Imports Axiom.CodeGen
+Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 
 Namespace Project

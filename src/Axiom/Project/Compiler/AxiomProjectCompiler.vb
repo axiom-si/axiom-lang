@@ -1,6 +1,7 @@
 Imports System.IO
 Imports System.Text
 Imports Axiom.CodeGen
+Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM
