@@ -4,7 +4,7 @@ Imports System.Text
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 
-Namespace CodeGen
+Namespace CodeGen.CommandLine
 
     ''' <summary>One v2 typed command-line parameter discovered from [@argument]/[@parameter] annotations.</summary>
     Public NotInheritable Class CliArgumentModel
