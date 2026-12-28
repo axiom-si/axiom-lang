@@ -1,0 +1,21 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "SvgGraphicsAudit",
+  "version": "1.0.0",
+  "description": "DebugAudit suite for Axiom.BCL.Svg and Axiom.BCL.Graphics: SVG parse/query/generate/file round-trip and .NET-Graphics-style drawing on SVG.",
+  "author": "AXIOM BCL",
+  "outputType": "staticLibrary",
+  "outputName": "SvgGraphicsAudit",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "references": [
+    "../../../bcl/src/Svg/Svg.axproj",
+    "../../../bcl/src/Graphics/Graphics.axproj",
+    "../../../bcl/src/Xml/Xml.axproj",
+    "../../../bcl/src/DebugAudit/DebugAudit.axproj"
+  ]
+}
