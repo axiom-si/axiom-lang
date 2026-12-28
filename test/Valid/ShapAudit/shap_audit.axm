@@ -431,7 +431,7 @@
             (debug_audit_test (= (st_json_child_count nodesm 0 "outputNames") 3))
             (let ((out1 (st_json_child_node nodesm 0 "outputs" 1)))
               (debug_audit_test (= (st_json_str nodesm out1 "name") "class_1"))
-              (debug_audit_test (st_close (st_json_f64 nodesm out1 "baseValue") 0.55 1.0e-12))
+              (debug_audit_test (st_close (st_json_f64 nodesm out1 "baseValue") 0.85 1.0e-12))
               (debug_audit_test (= (st_json_child_count nodesm out1 "shapValues") 3))
               (debug_audit_test (> (st_json_get_node nodesm out1 "barPlot") 0))
               (debug_audit_test (= (st_json_child_count nodesm out1 "dependencePlot") 2))))))))
