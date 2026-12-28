@@ -1,4 +1,5 @@
 Imports System.Text.Json
+Imports Axiom.Diagnostics
 
 ''' <summary>Exports the AXIOM v1.0 grammar and lexical summary as JSON (axc --grammar).</summary>
 Public Module GrammarProvider

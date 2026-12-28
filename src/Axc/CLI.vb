@@ -5,6 +5,7 @@ Imports System.Text
 Imports Axiom.CodeGen
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
+Imports Axiom.Formatter
 Imports Axiom.Project
 Imports Axiom.Project.Compiler
 Imports Axiom.Syntax
