@@ -327,7 +327,7 @@ Namespace Project.Compiler
             ' 4) Generate the VB.NET marshal interop module.
             If project.GenerateInterop Then
                 Try
-                    Dim interopCode = VbInteropGenerator.Generate(project, irResult.ExportedFunctions)
+                    Dim interopCode = VBMarshal.Generate(project, irResult.ExportedFunctions)
                     Dim interopDir = Path.GetDirectoryName(Path.GetFullPath(interopFile))
                     If Not String.IsNullOrEmpty(interopDir) AndAlso Not Directory.Exists(interopDir) Then Directory.CreateDirectory(interopDir)
                     File.WriteAllText(interopFile, interopCode, New UTF8Encoding(False))
@@ -372,7 +372,7 @@ Namespace Project.Compiler
 
         Private Shared Function TryWriteHeader(project As AxiomProject, functions As IReadOnlyList(Of AxiomApiFunction), headerFile As String, ByRef errorText As String) As Boolean
             Try
-                Dim headerCode = CHeaderGenerator.Generate(project, functions)
+                Dim headerCode = CppHeaders.Generate(project, functions)
                 Dim headerDir = Path.GetDirectoryName(Path.GetFullPath(headerFile))
                 If Not String.IsNullOrEmpty(headerDir) AndAlso Not Directory.Exists(headerDir) Then Directory.CreateDirectory(headerDir)
                 File.WriteAllText(headerFile, headerCode, New UTF8Encoding(False))

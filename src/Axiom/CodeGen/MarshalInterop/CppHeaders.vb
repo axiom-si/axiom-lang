@@ -5,7 +5,7 @@ Imports Axiom.Project
 Namespace CodeGen.MarshalInterop
 
     ''' <summary>Generates a C/C++ compatible header for the exported C ABI functions of an AXIOM library.</summary>
-    Public NotInheritable Class CHeaderGenerator
+    Public NotInheritable Class CppHeaders
 
         Private Shared ReadOnly CKeywords As New HashSet(Of String)(StringComparer.Ordinal) From {
             "auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else",

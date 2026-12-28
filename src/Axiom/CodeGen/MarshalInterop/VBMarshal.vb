@@ -5,7 +5,7 @@ Imports Axiom.Project
 Namespace CodeGen.MarshalInterop
 
     ''' <summary>Generates a ready-to-compile VB.NET P/Invoke interop module for an AXIOM library.</summary>
-    Public NotInheritable Class VbInteropGenerator
+    Public NotInheritable Class VBMarshal
 
         Private Shared ReadOnly VbKeywords As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
             "AddHandler", "AddressOf", "Alias", "And", "AndAlso", "As", "Boolean", "ByRef", "Byte", "ByVal",

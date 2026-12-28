@@ -136,16 +136,16 @@ Namespace Project
 
             Dim nsValue = ReadString(root, None, "rootNamespace", CStr(Nothing))
             If nsValue Is Nothing Then
-                project.RootNamespace = VbInteropGenerator.SanitizeNamespace(project.Name)
+                project.RootNamespace = VBMarshal.SanitizeNamespace(project.Name)
             Else
-                project.RootNamespace = VbInteropGenerator.SanitizeNamespace(nsValue)
+                project.RootNamespace = VBMarshal.SanitizeNamespace(nsValue)
             End If
 
             Dim requestedModule = ReadString(root, None, "interopModule", Nothing)
             If String.IsNullOrWhiteSpace(requestedModule) Then
-                project.InteropModule = VbInteropGenerator.SanitizeVbIdentifier(project.OutputName & "Interop", "AxiomInterop")
+                project.InteropModule = VBMarshal.SanitizeVbIdentifier(project.OutputName & "Interop", "AxiomInterop")
             Else
-                project.InteropModule = VbInteropGenerator.SanitizeVbIdentifier(requestedModule, "AxiomInterop")
+                project.InteropModule = VBMarshal.SanitizeVbIdentifier(requestedModule, "AxiomInterop")
             End If
 
             project.InteropFile = ReadString(root, None, "interopFile", Nothing)
