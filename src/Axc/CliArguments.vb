@@ -1,10 +1,3 @@
-Option Strict On
-Option Explicit On
-Option Infer On
-
-Imports System
-Imports System.Collections.Generic
-Imports System.Linq
 Imports Microsoft.VisualBasic.CommandLine
 
 ''' <summary>Argument values parsed from the raw tokens of a CommandLine.</summary>
