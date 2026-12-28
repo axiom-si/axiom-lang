@@ -34,7 +34,7 @@ See also [`docs/README.md`](docs/README.md) for the full documentation index and
 - [`SKILL.md`](SKILL.md) — skill metadata and guide index
 - [`bcl/skill/command-line.md`](bcl/skill/command-line.md) — scibasic CLI v2 framework skill (`[@cli]`, `[@export_api]`, `[@argument]`, `axc cli`, hooks, help, C/C++ usage)
 - [`bcl/skill/debug-audit.md`](bcl/skill/debug-audit.md) — DebugAudit testing skill (`[@test]`, `axc audit`)
-- [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, FuzzyCmeans, Dbscan, Hclust, Tsne, Umap, NetCdf, Pca, Nmf, Linreg, Ridge, Lasso, Logistic, Svm, RandomForest, Xgboost, Shap, Image, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml, CommandLine, Svg, Graphics)
+- [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, FuzzyCmeans, Dbscan, Hclust, Tsne, Umap, NetCdf, Pca, Nmf, Linreg, Ridge, Lasso, Logistic, Svm, RandomForest, Xgboost, Shap, Image, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml, CommandLine, Svg, Graphics, Rk45, Cvode)
 - [`scripts/publish-bcl.ps1`](scripts/publish-bcl.ps1) — rebuild BCL static libraries and publish C/C++ headers to `dist/include` and `.lib` archives to `dist/lib`
 - [`demo/`](demo) — PCA, MLP and SIMD demo projects
 - [`unet/`](unet) — AXIOM U-Net segmentation project (`unet/src/Unet.axproj`, trained/tested on `unet/data` derived 32x32 dataset)

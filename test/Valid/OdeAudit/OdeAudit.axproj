@@ -1,0 +1,20 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "OdeAudit",
+  "version": "1.0.0",
+  "description": "DebugAudit suite for Axiom.BCL.Rk45 (Dormand-Prince RK45) and Axiom.BCL.Cvode (CVODE-style Adams-Moulton PECE and variable-order BDF Newton stiff solver).",
+  "author": "AXIOM BCL",
+  "outputType": "staticLibrary",
+  "outputName": "OdeAudit",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "references": [
+    "../../../bcl/src/Rk45/Rk45.axproj",
+    "../../../bcl/src/Cvode/Cvode.axproj",
+    "../../../bcl/src/DebugAudit/DebugAudit.axproj"
+  ]
+}
