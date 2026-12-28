@@ -1,4 +1,5 @@
 Imports System.Numerics
+Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project
 Imports Axiom.Syntax

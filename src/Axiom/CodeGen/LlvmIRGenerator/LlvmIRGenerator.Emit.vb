@@ -1,12 +1,13 @@
 Imports System.Globalization
 Imports System.Text
+Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
 
 Namespace CodeGen
 
-    Friend Partial Class LlvmIRGenerator
+    Partial Friend Class LlvmIRGenerator
 
         ' -----------------------------------------------------------------
         ' Module / function emission
@@ -873,7 +874,7 @@ Namespace CodeGen
                     ' prelude min/max use cmp (total_cmp for F64), deterministic for NaN
                     Dim ord = EmitCompareValues(ctx, acc, args(i), argType)
                     Dim targetTag = If(name = "min", 0, 2)
-                    Dim pickAcc = EmitCompare(ctx, IRCompareOp.EQ, ord, IRConstant.Int(targetTag, 32), IRType.I32)
+                    Dim pickAcc = EmitCompare(ctx, IRCompareOp.EQ, ord, IRConstant.Int(targetTag, 32), irType.I32)
                     acc = EmitSelect(ctx, pickAcc, acc, args(i), irType)
                 Else
                     Dim op = If(name = "min", IRCompareOp.SLT, IRCompareOp.SGT)
@@ -922,14 +923,14 @@ Namespace CodeGen
                     cmp = EmitEqualValues(ctx, args(i), args(i + 1), argType)
                 ElseIf name = "!=" Then
                     Dim eq = EmitEqualValues(ctx, args(i), args(i + 1), argType)
-                    cmp = EmitBinary(ctx, IRBinaryOp.Xor, eq, IRConstant.Bool(True), IRType.I1)
+                    cmp = EmitBinary(ctx, IRBinaryOp.Xor, eq, IRConstant.Bool(True), irType.I1)
                 Else
                     cmp = EmitOrderComparison(ctx, name, args(i), args(i + 1), argType)
                 End If
                 If result Is Nothing Then
                     result = cmp
                 Else
-                    result = EmitBinary(ctx, IRBinaryOp.[And], result, cmp, IRType.I1)
+                    result = EmitBinary(ctx, IRBinaryOp.[And], result, cmp, irType.I1)
                 End If
             Next
             Return result

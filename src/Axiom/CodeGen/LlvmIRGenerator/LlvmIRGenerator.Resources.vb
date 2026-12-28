@@ -1,5 +1,6 @@
 Imports System.Globalization
 Imports System.Text
+Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project
 Imports Axiom.Syntax
