@@ -17,9 +17,9 @@
 (defn stats_demo_t_test_csv (path Str) (value_col Int) (group_col Int)
                             (group_a Str) (group_b Str) (equal_var Bool) (dst (Arr F64)) -> Bool
   (let ((res (stats_t_test_csv_groups path value_col group_col group_a group_b equal_var)))
-    (set! (at dst 0) (at res 0))
-    (set! (at dst 1) (at res 1))
-    (set! (at dst 2) (at res 2))
+    (set! (at dst 0) (.t res))
+    (set! (at dst 1) (.p res))
+    (set! (at dst 2) (.df res))
     true))
 
 ; --- explicit DataFrame API + Stats BCL: 4 feature t-tests between 2 groups -
@@ -34,9 +34,9 @@
           12
           (let ((res (stats_t_test_ind (df_col_f64 sub_a col) (df_col_f64 sub_b col) equal_var)))
             (let ((base (* (- col 1) 3)))
-              (set! (at dst (+ base 0)) (at res 0))
-              (set! (at dst (+ base 1)) (at res 1))
-              (set! (at dst (+ base 2)) (at res 2))
+              (set! (at dst (+ base 0)) (.t res))
+              (set! (at dst (+ base 1)) (.p res))
+              (set! (at dst (+ base 2)) (.df res))
               (recur (+ col 1))))))))
 
 ; --- one-sample t-test on a DataFrame column --------------------------------
@@ -44,9 +44,9 @@
 (defn stats_demo_one_sample (path Str) (col Int) (mu F64) (dst (Arr F64)) -> Bool
   (let ((xs (df_col_f64 (df_from_csv path) col)))
     (let ((res (stats_t_test_one_sample xs mu)))
-      (set! (at dst 0) (at res 0))
-      (set! (at dst 1) (at res 1))
-      (set! (at dst 2) (at res 2))
+      (set! (at dst 0) (.t res))
+      (set! (at dst 1) (.p res))
+      (set! (at dst 2) (.df res))
       true)))
 
 ; --- paired t-test between two DataFrame columns ----------------------------
@@ -54,9 +54,9 @@
 (defn stats_demo_paired (path Str) (col_a Int) (col_b Int) (dst (Arr F64)) -> Bool
   (let ((df (df_from_csv path)))
     (let ((res (stats_t_test_paired (df_col_f64 df col_a) (df_col_f64 df col_b))))
-      (set! (at dst 0) (at res 0))
-      (set! (at dst 1) (at res 1))
-      (set! (at dst 2) (at res 2))
+      (set! (at dst 0) (.t res))
+      (set! (at dst 1) (.p res))
+      (set! (at dst 2) (.df res))
       true)))
 
 ; --- 12 pairwise t-tests (3 class pairs x 4 features) + BH FDR --------------
@@ -72,7 +72,7 @@
               (gb (at pair 1)))
           (for (col (range 1 5))
             (let ((res (stats_t_test_df_groups df col 5 ga gb equal_var)))
-              (push! pvals (at res 1))))))
+              (push! pvals (.p res))))))
       (let ((qvals (stats_fdr_bh pvals)))
         (for (i (range 0 12))
           (set! (at dst i) (at pvals i))
@@ -98,9 +98,9 @@
 
 (defn stats_demo_fisher (a Int) (b Int) (c Int) (d Int) (dst (Arr F64)) -> Bool
   (let ((res (stats_fisher_exact a b c d)))
-    (set! (at dst 0) (at res 0))
-    (set! (at dst 1) (at res 1))
-    (set! (at dst 2) (at res 2))
+    (set! (at dst 0) (.p_two_sided res))
+    (set! (at dst 1) (.p_less res))
+    (set! (at dst 2) (.p_greater res))
     true))
 
 (defn stats_demo_f_pvalues (f_stat F64) (df1 F64) (df2 F64) (dst (Arr F64)) -> Bool
@@ -112,11 +112,11 @@
   (let ((va (stats_demo_vec a n_a))
         (vb (stats_demo_vec b n_b)))
     (let ((res (stats_f_test va vb)))
-      (set! (at dst 0) (at res 0))
-      (set! (at dst 1) (at res 1))
-      (set! (at dst 2) (at res 2))
-      (set! (at dst 3) (at res 3))
-      (set! (at dst 4) (at res 4))
+      (set! (at dst 0) (.f res))
+      (set! (at dst 1) (.p_two_sided res))
+      (set! (at dst 2) (.p_upper res))
+      (set! (at dst 3) (.df1 res))
+      (set! (at dst 4) (.df2 res))
       true)))
 
 (defn stats_demo_chisq_pvalue (x F64) (df F64) (dst (Arr F64)) -> Bool
@@ -127,9 +127,9 @@
                             (expected (Arr F64)) (n_exp Int) (dst (Arr F64)) -> Bool
   (let ((res (stats_chisq_gof (stats_demo_vec observed n_obs)
                               (stats_demo_vec expected n_exp))))
-    (set! (at dst 0) (at res 0))
-    (set! (at dst 1) (at res 1))
-    (set! (at dst 2) (at res 2))
+    (set! (at dst 0) (.stat res))
+    (set! (at dst 1) (.p res))
+    (set! (at dst 2) (.df res))
     true))
 
 (defn stats_demo_chisq_independence (table (Arr F64)) (rows Int) (cols Int) (dst (Arr F64)) -> Bool
@@ -140,7 +140,7 @@
           (push! row (at table (+ (* i cols) j))))
         (push! tbl row)))
     (let ((res (stats_chisq_independence tbl)))
-      (set! (at dst 0) (at res 0))
-      (set! (at dst 1) (at res 1))
-      (set! (at dst 2) (at res 2))
+      (set! (at dst 0) (.stat res))
+      (set! (at dst 1) (.p res))
+      (set! (at dst 2) (.df res))
       true)))
