@@ -1,0 +1,140 @@
+; AXIOM project logo generator.
+;
+; A dark, flat-colour sci-fi mark: a faceted "A" prism inside a hexagonal core,
+; surrounded by a circuit-style hexagonal reticle and six accent nodes.
+; No gradients are used anywhere; every shape is drawn with a solid flat fill.
+
+(use coll [vec len push! range])
+(use str [fmt])
+(use svg [svg_new svg_add_rect svg_add_circle svg_add_line svg_add_polygon
+          svg_add_polyline svg_add_text svg_root svg_number svg_attrs_join
+          svg_append_element svg_write_file])
+
+(defn logo_element (nodes (Vec XmlNode)) (root Int) (tagName Str)
+                    (keys (Vec Str)) (vals (Vec Str)) -> Unit
+  (let ((attrs (svg_attrs_join keys vals)))
+    (svg_append_element nodes root tagName attrs)
+    ()))
+
+(defn logo_rounded_rect (nodes (Vec XmlNode)) (root Int)
+                         (x F64) (y F64) (w F64) (h F64) (r F64)
+                         (fill Str) (stroke Str) (sw F64) -> Unit
+  (let ((keys (Vec Str) (vec))
+        (vals (Vec Str) (vec)))
+    (push! keys "x") (push! vals (svg_number x))
+    (push! keys "y") (push! vals (svg_number y))
+    (push! keys "width") (push! vals (svg_number w))
+    (push! keys "height") (push! vals (svg_number h))
+    (push! keys "rx") (push! vals (svg_number r))
+    (push! keys "ry") (push! vals (svg_number r))
+    (push! keys "fill") (push! vals fill)
+    (push! keys "stroke") (push! vals stroke)
+    (push! keys "stroke-width") (push! vals (svg_number sw))
+    (logo_element nodes root "rect" keys vals)))
+
+(defn logo_polygon (nodes (Vec XmlNode)) (root Int) (points (Vec F64))
+                   (fill Str) (stroke Str) (sw F64) -> Unit
+  (let ((idx (svg_add_polygon nodes root points fill stroke sw))) ()))
+
+(defn logo_polyline (nodes (Vec XmlNode)) (root Int) (points (Vec F64))
+                    (stroke Str) (sw F64) -> Unit
+  (let ((idx (svg_add_polyline nodes root points "none" stroke sw))) ()))
+
+(defn logo_line (nodes (Vec XmlNode)) (root Int) (x1 F64) (y1 F64) (x2 F64) (y2 F64)
+                 (stroke Str) (sw F64) -> Unit
+  (let ((idx (svg_add_line nodes root x1 y1 x2 y2 stroke sw))) ()))
+
+(defn logo_circle (nodes (Vec XmlNode)) (root Int) (cx F64) (cy F64) (r F64)
+                   (fill Str) (stroke Str) (sw F64) -> Unit
+  (let ((idx (svg_add_circle nodes root cx cy r fill stroke sw))) ()))
+
+(defn logo_hex_points (cx F64) (cy F64) (r F64) -> (Vec F64)
+  (let ((dx (* r 0.8660254037844386))
+        (dy (* r 0.5))
+        (out (Vec F64) (vec)))
+    (push! out cx) (push! out (- cy r))
+    (push! out (+ cx dx)) (push! out (- cy dy))
+    (push! out (+ cx dx)) (push! out (+ cy dy))
+    (push! out cx) (push! out (+ cy r))
+    (push! out (- cx dx)) (push! out (+ cy dy))
+    (push! out (- cx dx)) (push! out (- cy dy))
+    out))
+
+(defn logo_diamond_points (cx F64) (cy F64) (r F64) -> (Vec F64)
+  (let ((out (Vec F64) (vec)))
+    (push! out cx) (push! out (- cy r))
+    (push! out (+ cx r)) (push! out cy)
+    (push! out cx) (push! out (+ cy r))
+    (push! out (- cx r)) (push! out cy)
+    out))
+
+(defn axiom_logo_document -> (Vec XmlNode)
+  (let ((cx 256.0)
+        (cy 256.0)
+        (nodes (svg_new 512.0 512.0))
+        (root (svg_root nodes))
+        (bg "#050A14")
+        (panel "#07131F")
+        (cyan "#22D3EE")
+        (cyanLight "#7DEBFF")
+        (violet "#8B5CF6")
+        (blue "#4F8BFF")
+        (white "#E8FBFF")
+        (frameOuter "#1A4E6E")
+        (frameInner "#0B2236")
+        (panelStroke "#2C8BB5")
+        (spoke "#246E8C")
+        (uxs [0.0 0.8660254037844386 0.8660254037844386 0.0 -0.8660254037844386 -0.8660254037844386])
+        (uys [-1.0 -0.5 0.5 1.0 0.5 -0.5])
+        (accents [cyan violet blue cyan violet blue]))
+    (let ((root0 root))
+      ; --- rounded dark tile and subtle inner frame -----------------------
+      (logo_rounded_rect nodes root0 16.0 16.0 480.0 480.0 104.0 bg "#153A57" 3.0)
+      (logo_rounded_rect nodes root0 32.0 32.0 448.0 448.0 90.0 "none" frameInner 2.0)
+      (logo_polyline nodes root0 [76.0 116.0 76.0 76.0 116.0 76.0] frameOuter 3.0)
+      (logo_polyline nodes root0 [396.0 76.0 436.0 76.0 436.0 116.0] frameOuter 3.0)
+      (logo_polyline nodes root0 [436.0 396.0 436.0 436.0 396.0 436.0] frameOuter 3.0)
+      (logo_polyline nodes root0 [116.0 436.0 76.0 436.0 76.0 396.0] frameOuter 3.0)
+      (logo_line nodes root0 48.0 236.0 66.0 236.0 frameOuter 2.0)
+      (logo_line nodes root0 48.0 256.0 60.0 256.0 cyan 2.0)
+      (logo_line nodes root0 48.0 276.0 66.0 276.0 frameOuter 2.0)
+      (logo_line nodes root0 464.0 236.0 446.0 236.0 frameOuter 2.0)
+      (logo_line nodes root0 464.0 256.0 452.0 256.0 cyan 2.0)
+      (logo_line nodes root0 464.0 276.0 446.0 276.0 frameOuter 2.0)
+      (logo_polygon nodes root0 (logo_hex_points cx cy 198.0) "none" frameOuter 3.0)
+      (for (i (range 0 6))
+        (let ((ux (at uxs i))
+              (uy (at uys i))
+              (accent (at accents i)))
+          (logo_line nodes root0
+                     (+ cx (* ux 166.0)) (+ cy (* uy 166.0))
+                     (+ cx (* ux 191.0)) (+ cy (* uy 191.0))
+                     spoke 2.5)
+          (logo_line nodes root0
+                     (+ cx (* ux 207.0)) (+ cy (* uy 207.0))
+                     (+ cx (* ux 219.0)) (+ cy (* uy 219.0))
+                     accent 2.5)
+          (logo_circle nodes root0
+                       (+ cx (* ux 198.0)) (+ cy (* uy 198.0))
+                       7.0 panel accent 2.5)
+          (logo_circle nodes root0
+                       (+ cx (* ux 198.0)) (+ cy (* uy 198.0))
+                       11.5 "none" accent 1.2)))
+      (logo_polygon nodes root0 (logo_hex_points cx cy 166.0) panel panelStroke 4.0)
+      (logo_polygon nodes root0 (logo_hex_points cx cy 153.0) "none" "#103750" 2.0)
+      (logo_polygon nodes root0
+                    [256.0 120.0 156.0 362.0 204.0 362.0 256.0 186.0]
+                    cyan cyanLight 1.5)
+      (logo_polygon nodes root0
+                    [256.0 120.0 356.0 362.0 308.0 362.0 256.0 186.0]
+                    violet "#C4B5FD" 1.5)
+      (logo_polygon nodes root0
+                    [190.0 280.0 322.0 280.0 334.0 314.0 178.0 314.0]
+                    white cyanLight 1.5)
+      (logo_polygon nodes root0
+                    (logo_diamond_points 256.0 297.0 11.0)
+                    bg cyan 2.5))
+    nodes))
+
+(defn main -> Unit
+  (svg_write_file "docs/axiom-logo.svg" (axiom_logo_document)))

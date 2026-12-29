@@ -1,5 +1,9 @@
 # AXIOM Language Design Specification v1.0
 
+<p align="center">
+  <img src="docs/axiom-logo.svg" alt="AXIOM logo" width="180" height="180">
+</p>
+
 > An algorithm-oriented programming language designed for **LLM Agents**. Working name AXIOM, file extension `.axm`, compiler `axc`.
 > Core thesis: **Strip away everything that exists for "human convenience," and keep only what makes machines less error-prone.**
 
@@ -37,6 +41,7 @@ See also [`docs/README.md`](docs/README.md) for the full documentation index and
 - [`bcl/`](bcl) — AXIOM-only BCL static library projects (CSV, DataFrame, Stats, Tensor, Cuda, KMeans, FuzzyCmeans, Dbscan, Hclust, Tsne, Umap, NetCdf, Pca, Nmf, Linreg, Ridge, Lasso, Logistic, Svm, RandomForest, Xgboost, Shap, Image, MLP, CNN, GNN, SNN, LNN, Transformer, BERT, T5, NLP, Json, DebugAudit, Xml, Html, Yaml, CommandLine, Svg, Graphics, Rk45, Cvode)
 - [`scripts/publish-bcl.ps1`](scripts/publish-bcl.ps1) — rebuild BCL static libraries and publish C/C++ headers to `dist/include` and `.lib` archives to `dist/lib`
 - [`demo/`](demo) — PCA, MLP and SIMD demo projects
+- [`src/AxiomLogo/`](src/AxiomLogo) — AXIOM project that draws the project icon and writes [`docs/axiom-logo.svg`](docs/axiom-logo.svg)
 - [`unet/`](unet) — AXIOM U-Net segmentation project (`unet/src/Unet.axproj`, trained/tested on `unet/data` derived 32x32 dataset)
 - [`deepseek/`](deepseek) — AXIOM DeepSeek-style LLM project (MoE, KV cache, from-scratch training, function calling and agent loop)
 - [`test/`](test) — test fixtures and `run-tests.ps1`

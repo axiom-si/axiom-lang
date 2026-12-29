@@ -1,0 +1,18 @@
+{
+  "$schema": "https://axiom-lang.local/schema/axproj-1.0.json",
+  "name": "AxiomLogo",
+  "version": "1.0.0",
+  "description": "Generates the AXIOM open-source project icon as an SVG file using the AXIOM Svg BCL.",
+  "author": "AXIOM",
+  "outputType": "executable",
+  "outputName": "AxiomLogo",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": {
+    "include": [ "**/*.axm" ],
+    "exclude": [ "bin/**", "obj/**" ]
+  },
+  "references": [
+    "../../bcl/src/Svg/Svg.axproj"
+  ]
+}
