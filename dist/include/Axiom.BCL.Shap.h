@@ -23,11 +23,17 @@
 extern "C" {
 #endif
 
+typedef struct AxmRec_ShapConfig {
+    int64_t exact_limit;
+    int64_t n_perms;
+    int64_t seed;
+} AxmRec_ShapConfig;
+
 /* AXIOM API: shap_config_default (symbol axm_fn_shap_config_default) */
-void* axm_fn_shap_config_default(void);
+AxmRec_ShapConfig axm_fn_shap_config_default(void);
 
 /* AXIOM API: shap_config (symbol axm_fn_shap_config) */
-void* axm_fn_shap_config(int64_t exact_limit, int64_t n_perms, int64_t seed);
+AxmRec_ShapConfig axm_fn_shap_config(int64_t exact_limit, int64_t n_perms, int64_t seed);
 
 /* AXIOM API: shap_linear_bg (symbol axm_fn_shap_linear_bg) */
 void* axm_fn_shap_linear_bg(void* bg, int64_t m, int64_t p, void* beta, double intercept, void* x, int64_t n);
@@ -48,25 +54,25 @@ void* axm_fn_shap_logistic_binary_bg(void* bg, int64_t m, int64_t p, void* coef,
 void* axm_fn_shap_logistic_multiclass_bg(void* bg, int64_t m, int64_t p, int64_t classes, void* weights, void* bias, void* x, int64_t n);
 
 /* AXIOM API: shap_svm_binary_bg (symbol axm_fn_shap_svm_binary_bg) */
-void* axm_fn_shap_svm_binary_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_svm_binary_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_svm_multiclass_bg (symbol axm_fn_shap_svm_multiclass_bg) */
-void* axm_fn_shap_svm_multiclass_bg(void* bg, int64_t m, int64_t p, int64_t classes, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_svm_multiclass_bg(void* bg, int64_t m, int64_t p, int64_t classes, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_svr_bg (symbol axm_fn_shap_svr_bg) */
-void* axm_fn_shap_svr_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_svr_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_rf_classifier_bg (symbol axm_fn_shap_rf_classifier_bg) */
-void* axm_fn_shap_rf_classifier_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_rf_classifier_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_rf_regressor_bg (symbol axm_fn_shap_rf_regressor_bg) */
-void* axm_fn_shap_rf_regressor_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_rf_regressor_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_xgb_classifier_bg (symbol axm_fn_shap_xgb_classifier_bg) */
-void* axm_fn_shap_xgb_classifier_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_xgb_classifier_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_xgb_regressor_bg (symbol axm_fn_shap_xgb_regressor_bg) */
-void* axm_fn_shap_xgb_regressor_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, void* cfg);
+void* axm_fn_shap_xgb_regressor_bg(void* bg, int64_t m, int64_t p, void* model, void* x, int64_t n, AxmRec_ShapConfig cfg);
 
 /* AXIOM API: shap_result_base_values (symbol axm_fn_shap_result_base_values) */
 void* axm_fn_shap_result_base_values(void* result);

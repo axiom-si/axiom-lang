@@ -23,8 +23,14 @@
 extern "C" {
 #endif
 
+typedef struct AxmRec_LinregSimpleResult {
+    double a;
+    double b;
+    double r2;
+} AxmRec_LinregSimpleResult;
+
 /* AXIOM API: linreg_simple_fit (symbol axm_fn_linreg_simple_fit) */
-void* axm_fn_linreg_simple_fit(void* x, void* y);
+AxmRec_LinregSimpleResult axm_fn_linreg_simple_fit(void* x, void* y);
 
 /* AXIOM API: linreg_simple_predict (symbol axm_fn_linreg_simple_predict) */
 void* axm_fn_linreg_simple_predict(void* xs, double a, double b);
@@ -60,7 +66,7 @@ void* axm_fn_linreg_predict_tensor(void* x, void* beta);
 void* axm_fn_linreg_predict_design_tensor(void* x, void* beta);
 
 /* AXIOM API: linreg_simple_fit_tensor (symbol axm_fn_linreg_simple_fit_tensor) */
-void* axm_fn_linreg_simple_fit_tensor(void* x, void* y);
+AxmRec_LinregSimpleResult axm_fn_linreg_simple_fit_tensor(void* x, void* y);
 
 #ifdef __cplusplus
 }

@@ -22,7 +22,7 @@
           (w (audit_tf_matrix 4 4 0.25))
           (cm (transformer_causal_mask 3 3)))
       (let ((attn (transformer_attention_masked qkv qkv qkv cm)))
-        (let ((o (at attn 0)) (wts (at attn 1)))
+        (let ((o (.output attn)) (wts (.weights attn)))
           (debug_audit_test (= (tensor_f64_shape o) [3 4]))
           (debug_audit_test (= (tensor_f64_shape wts) [3 3]))
           (debug_audit_test (< (tensor_f64_at wts [0 1]) 1.0e-6))

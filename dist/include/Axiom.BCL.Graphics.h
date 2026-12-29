@@ -23,6 +23,11 @@
 extern "C" {
 #endif
 
+typedef struct AxmRec_GfxSize {
+    double width;
+    double height;
+} AxmRec_GfxSize;
+
 /* AXIOM API: gfx_rgb (symbol axm_fn_gfx_rgb) */
 const char* axm_fn_gfx_rgb(int64_t r, int64_t g, int64_t b);
 
@@ -114,7 +119,7 @@ void axm_fn_gfx_draw_string(void* g, const char* text, void* font, const char* b
 void axm_fn_gfx_draw_string_centered(void* g, const char* text, void* font, const char* brush, double cx, double cy);
 
 /* AXIOM API: gfx_measure_string (symbol axm_fn_gfx_measure_string) */
-void* axm_fn_gfx_measure_string(void* g, const char* text, void* font);
+AxmRec_GfxSize axm_fn_gfx_measure_string(void* g, const char* text, void* font);
 
 /* AXIOM API: gfx_to_svg (symbol axm_fn_gfx_to_svg) */
 const char* axm_fn_gfx_to_svg(void* g);

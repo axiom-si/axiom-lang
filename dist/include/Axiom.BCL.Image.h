@@ -23,6 +23,12 @@
 extern "C" {
 #endif
 
+typedef struct AxmRec_Rgb {
+    int64_t r;
+    int64_t g;
+    int64_t b;
+} AxmRec_Rgb;
+
 /* AXIOM API: img_new (symbol axm_fn_img_new) */
 void* axm_fn_img_new(int64_t width, int64_t height);
 
@@ -42,7 +48,7 @@ void* axm_fn_img_pixels(void* img);
 void* axm_fn_img_copy(void* img);
 
 /* AXIOM API: img_get_pixel (symbol axm_fn_img_get_pixel) */
-void* axm_fn_img_get_pixel(void* img, int64_t x, int64_t y);
+AxmRec_Rgb axm_fn_img_get_pixel(void* img, int64_t x, int64_t y);
 
 /* AXIOM API: img_set_pixel (symbol axm_fn_img_set_pixel) */
 void axm_fn_img_set_pixel(void* img, int64_t x, int64_t y, int64_t r, int64_t g, int64_t b);

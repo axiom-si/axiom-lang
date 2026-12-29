@@ -731,8 +731,8 @@ try {
     Check "BCL Stats outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
     Check "BCL Stats emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclStIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "BCL Stats IR exports t-test/FDR APIs" ($bclStIrText -like '*define dso_local ptr @axm_fn_stats_t_test_student*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_fdr_bh*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_t_pvalue_two_sided*')
-    Check "BCL Stats IR exports Fisher/F/chi-square APIs" ($bclStIrText -like '*define dso_local ptr @axm_fn_stats_fisher_exact*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_f_test*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_chisq_gof*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_chisq_independence*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_gammq*')
+    Check "BCL Stats IR exports t-test/FDR APIs" ($bclStIrText -like '*define dso_local %AxmRec_TTestResult @axm_fn_stats_t_test_student*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_fdr_bh*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_t_pvalue_two_sided*')
+    Check "BCL Stats IR exports Fisher/F/chi-square APIs" ($bclStIrText -like '*define dso_local %AxmRec_FisherExactResult @axm_fn_stats_fisher_exact*' -and $bclStIrText -like '*define dso_local %AxmRec_FTestResult @axm_fn_stats_f_test*' -and $bclStIrText -like '*define dso_local %AxmRec_ChiSqResult @axm_fn_stats_chisq_gof*' -and $bclStIrText -like '*define dso_local %AxmRec_ChiSqResult @axm_fn_stats_chisq_independence*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_gammq*')
 
     # 2) Stats demo AXIOM project uses Stats BCL + DataFrame/CSV BCL and exposes APIs to VB.NET.
     $r = Invoke-Axc @("build", $stDemoProj, "--diags=json")
@@ -1514,7 +1514,7 @@ try {
     Check "BCL Linreg outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
     Check "BCL Linreg emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclLrIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "BCL Linreg IR exports regression APIs" ($bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_simple_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_lstsq*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_polyfit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit_tensor*')
+    Check "BCL Linreg IR exports regression APIs" ($bclLrIrText -like '*define dso_local %AxmRec_LinregSimpleResult @axm_fn_linreg_simple_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit(*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_lstsq*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_polyfit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit_tensor*')
     Check "BCL Linreg IR references Tensor BCL" ($bclLrIrText -like '*declare ptr @axm_impl_tensor_f64_to_vec*' -or $bclLrIrText -like '*declare ptr @axm_impl_tensor_f64_new*')
 
     $r = Invoke-Axc @("build", $lrDemoProj, "--diags=json")

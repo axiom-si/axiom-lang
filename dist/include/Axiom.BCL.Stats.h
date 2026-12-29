@@ -23,6 +23,32 @@
 extern "C" {
 #endif
 
+typedef struct AxmRec_TTestResult {
+    double t;
+    double p;
+    double df;
+} AxmRec_TTestResult;
+
+typedef struct AxmRec_FTestResult {
+    double f;
+    double p_two_sided;
+    double p_upper;
+    double df1;
+    double df2;
+} AxmRec_FTestResult;
+
+typedef struct AxmRec_ChiSqResult {
+    double stat;
+    double p;
+    double df;
+} AxmRec_ChiSqResult;
+
+typedef struct AxmRec_FisherExactResult {
+    double p_two_sided;
+    double p_less;
+    double p_greater;
+} AxmRec_FisherExactResult;
+
 /* AXIOM API: stats_mean (symbol axm_fn_stats_mean) */
 double axm_fn_stats_mean(void* xs);
 
@@ -48,28 +74,28 @@ double axm_fn_stats_t_pvalue_two_sided(double t_stat, double df);
 double axm_fn_stats_t_pvalue_one_sided(double t_stat, double df);
 
 /* AXIOM API: stats_t_test_one_sample (symbol axm_fn_stats_t_test_one_sample) */
-void* axm_fn_stats_t_test_one_sample(void* xs, double mu0);
+AxmRec_TTestResult axm_fn_stats_t_test_one_sample(void* xs, double mu0);
 
 /* AXIOM API: stats_t_test_student (symbol axm_fn_stats_t_test_student) */
-void* axm_fn_stats_t_test_student(void* a, void* b);
+AxmRec_TTestResult axm_fn_stats_t_test_student(void* a, void* b);
 
 /* AXIOM API: stats_t_test_welch (symbol axm_fn_stats_t_test_welch) */
-void* axm_fn_stats_t_test_welch(void* a, void* b);
+AxmRec_TTestResult axm_fn_stats_t_test_welch(void* a, void* b);
 
 /* AXIOM API: stats_t_test_ind (symbol axm_fn_stats_t_test_ind) */
-void* axm_fn_stats_t_test_ind(void* a, void* b, bool equal_var);
+AxmRec_TTestResult axm_fn_stats_t_test_ind(void* a, void* b, bool equal_var);
 
 /* AXIOM API: stats_t_test_paired (symbol axm_fn_stats_t_test_paired) */
-void* axm_fn_stats_t_test_paired(void* a, void* b);
+AxmRec_TTestResult axm_fn_stats_t_test_paired(void* a, void* b);
 
 /* AXIOM API: stats_fdr_bh (symbol axm_fn_stats_fdr_bh) */
 void* axm_fn_stats_fdr_bh(void* pvalues);
 
 /* AXIOM API: stats_t_test_df_groups (symbol axm_fn_stats_t_test_df_groups) */
-void* axm_fn_stats_t_test_df_groups(void* df, int64_t value_col, int64_t group_col, const char* group_a, const char* group_b, bool equal_var);
+AxmRec_TTestResult axm_fn_stats_t_test_df_groups(void* df, int64_t value_col, int64_t group_col, const char* group_a, const char* group_b, bool equal_var);
 
 /* AXIOM API: stats_t_test_csv_groups (symbol axm_fn_stats_t_test_csv_groups) */
-void* axm_fn_stats_t_test_csv_groups(const char* path, int64_t value_col, int64_t group_col, const char* group_a, const char* group_b, bool equal_var);
+AxmRec_TTestResult axm_fn_stats_t_test_csv_groups(const char* path, int64_t value_col, int64_t group_col, const char* group_a, const char* group_b, bool equal_var);
 
 /* AXIOM API: stats_gammp (symbol axm_fn_stats_gammp) */
 double axm_fn_stats_gammp(double a, double x);
@@ -84,19 +110,19 @@ double axm_fn_stats_f_pvalue_upper(double f_stat, double df1, double df2);
 double axm_fn_stats_f_pvalue_two_sided(double f_stat, double df1, double df2);
 
 /* AXIOM API: stats_f_test (symbol axm_fn_stats_f_test) */
-void* axm_fn_stats_f_test(void* a, void* b);
+AxmRec_FTestResult axm_fn_stats_f_test(void* a, void* b);
 
 /* AXIOM API: stats_chisq_pvalue_upper (symbol axm_fn_stats_chisq_pvalue_upper) */
 double axm_fn_stats_chisq_pvalue_upper(double x, double df);
 
 /* AXIOM API: stats_chisq_gof (symbol axm_fn_stats_chisq_gof) */
-void* axm_fn_stats_chisq_gof(void* observed, void* expected);
+AxmRec_ChiSqResult axm_fn_stats_chisq_gof(void* observed, void* expected);
 
 /* AXIOM API: stats_chisq_independence (symbol axm_fn_stats_chisq_independence) */
-void* axm_fn_stats_chisq_independence(void* table);
+AxmRec_ChiSqResult axm_fn_stats_chisq_independence(void* table);
 
 /* AXIOM API: stats_fisher_exact (symbol axm_fn_stats_fisher_exact) */
-void* axm_fn_stats_fisher_exact(int64_t a, int64_t b, int64_t c, int64_t d);
+AxmRec_FisherExactResult axm_fn_stats_fisher_exact(int64_t a, int64_t b, int64_t c, int64_t d);
 
 #ifdef __cplusplus
 }
