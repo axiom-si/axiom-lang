@@ -431,3 +431,4 @@ FodyWeavers.xsd
 *.lib
 /.build-tmp
 /.github
+/github-page
