@@ -13,7 +13,7 @@
   (push! dst (at src (+ (* row 4) 2)))
   (push! dst (at src (+ (* row 4) 3))))
 
-(defn mlp_demo_iris_raw (path Str) -> (Tuple (Tuple (Vec Int) (Vec F64)) (Vec Int))
+(defn mlp_demo_iris_raw (path Str) -> (Tuple F64Tensor (Vec Int))
   (let ((df (df_from_csv path))
         (n (df_nrow df))
         (c1 (df_col_f64 df 1))
@@ -35,7 +35,7 @@
                    (if (= name "Iris-versicolor") 1 2)))))
     (tuple (tensor_f64_new [n 4] flat) labels)))
 
-(defn mlp_demo_normalize (x (Tuple (Vec Int) (Vec F64))) -> (Tuple (Vec Int) (Vec F64))
+(defn mlp_demo_normalize (x F64Tensor) -> F64Tensor
   (let ((mean_t (tensor_f64_mean_axis x 0))
         (centered (tensor_f64_sub x mean_t)))
     (let ((variance (tensor_f64_mean_axis (tensor_f64_square centered) 0)))
@@ -47,8 +47,8 @@
   (mlp_demo_push_row dst src row)
   (push! lbls label))
 
-(defn mlp_demo_build_split (x (Tuple (Vec Int) (Vec F64))) (labels (Vec Int))
-  -> (Tuple (Tuple (Vec Int) (Vec F64)) (Tuple (Vec Int) (Vec F64)) (Vec Int) (Vec Int))
+(defn mlp_demo_build_split (x F64Tensor) (labels (Vec Int))
+  -> (Tuple F64Tensor F64Tensor (Vec Int) (Vec Int))
   (let ((sx (tensor_f64_shape x))
         (n (at sx 0))
         (xflat (tensor_f64_to_vec x))

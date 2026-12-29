@@ -3,7 +3,7 @@
 (use coll [vec len push! range])
 (use str [join append])
 
-(defn audit_tf_matrix (rows Int) (cols Int) (value F64) -> (Tuple (Vec Int) (Vec F64))
+(defn audit_tf_matrix (rows Int) (cols Int) (value F64) -> F64Tensor
   (tensor_f64_full [rows cols] value))
 
 [@test "transformer: layer norm, attention mask, GELU, positions and encoder layer"]

@@ -2,7 +2,7 @@
 
 (use coll [vec len push! range])
 
-(defn audit_nn_cnn_images -> (Tuple (Vec Int) (Vec F64))
+(defn audit_nn_cnn_images -> F64Tensor
   (let ((flat (Vec F64) (vec)))
     (for (img (range 0 4))
       (for (px (range 0 16))
@@ -35,7 +35,7 @@
             true))
       true)))
 
-(defn audit_nn_gnn_data -> (Tuple (Tuple (Vec Int) (Vec F64)) (Tuple (Vec Int) (Vec F64)))
+(defn audit_nn_gnn_data -> (Tuple F64Tensor F64Tensor)
   (let ((af (Vec F64) (vec)) (xf (Vec F64) (vec)))
     (for (r (range 0 8))
       (for (c (range 0 8))
@@ -72,7 +72,7 @@
             true))
       true)))
 
-(defn audit_nn_snn_x -> (Tuple (Vec Int) (Vec F64))
+(defn audit_nn_snn_x -> F64Tensor
   (let ((flat (Vec F64) (vec)))
     (for (s (range 0 4))
       (for (t (range 0 4))
@@ -106,7 +106,7 @@
             true))
       true)))
 
-(defn audit_nn_lnn_x -> (Tuple (Vec Int) (Vec F64))
+(defn audit_nn_lnn_x -> F64Tensor
   (let ((flat (Vec F64) (vec)))
     (for (s (range 0 4))
       (for (t (range 0 4))

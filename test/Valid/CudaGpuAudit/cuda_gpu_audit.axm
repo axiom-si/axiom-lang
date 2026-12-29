@@ -132,12 +132,12 @@
         (debug_audit_test (= (tensor_f64_ndim auto_sum) 1))
         true))))
 
-(defn audit_f16_mat (a F64) (b F64) (c F64) (d F64) -> (Tuple (Vec Int) (Vec U16))
+(defn audit_f16_mat (a F64) (b F64) (c F64) (d F64) -> F16Tensor
   (let ((v (Vec F64) (vec 4 0.0)))
     (set! (at v 0) a) (set! (at v 1) b) (set! (at v 2) c) (set! (at v 3) d)
     (tensor_f64_to_f16 (tensor_f64_new [2 2] v))))
 
-(defn audit_f16_vec (a F64) (b F64) (c F64) (d F64) -> (Tuple (Vec Int) (Vec U16))
+(defn audit_f16_vec (a F64) (b F64) (c F64) (d F64) -> F16Tensor
   (let ((v (Vec F64) (vec 4 0.0)))
     (set! (at v 0) a) (set! (at v 1) b) (set! (at v 2) c) (set! (at v 3) d)
     (tensor_f64_to_f16 (tensor_f64_vector v))))
