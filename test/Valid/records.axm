@@ -1,0 +1,42 @@
+; Records: declaration, construction, field access, nesting, containers, pattern matching, equality/order.
+(use io [println])
+
+(record Point ()
+  (x Int)
+  (y Int))
+
+(record Line ()
+  (a Point)
+  (b Point)
+  (label Str))
+
+(defn point_sum (p Point) -> Int
+  (+ (.x p) (.y p)))
+
+(defn line_delta (l Line) -> Int
+  (+ (- (.x (.b l)) (.x (.a l)))
+     (- (.y (.b l)) (.y (.a l)))))
+
+(defn maybe_point (p (Opt Point)) -> Int
+  (match p
+    ((Some (Point x y)) (+ x y))
+    (None -1)))
+
+(let ((p (Point 3 4))
+      (q (Point 10 20))
+      (l (Line p q "diag"))
+      (ps [(Point 1 2) (Point 5 6) (Point 7 8)]))
+  (println (.x p))
+  (println (point_sum p))
+  (println (line_delta l))
+  (println (match l ((Line a b name) (+ (point_sum a) (+ (point_sum b) 1)))))
+  (println (= p (Point 3 4)))
+  (println (= p (Point 4 3)))
+  (println (cmp p (Point 3 5)))
+  (println (cmp q p))
+  (println (maybe_point (Some p)))
+  (println (maybe_point None))
+  (println (len ps))
+  (for (i (range 0 (len ps)))
+    (println (point_sum (at ps i))))
+  (println (.label l)))
