@@ -26,8 +26,8 @@
 (defn dbscan_demo_selfcheck -> Bool
   (let ((x [0.0 0.0 0.0 1.0 1.0 0.0 10.0 10.0 10.0 11.0 100.0 100.0]))
     (let ((r (dbscan_fit x 6 2 1.5 2)))
-      (let ((labels (at r 0))
-            (k (at r 1)))
+      (let ((labels (.labels r))
+            (k (.clusters r)))
         (assert! (= k 2))
         (assert! (= (len labels) 6))
         (assert! (= (at labels 0) (at labels 1)))
@@ -55,8 +55,8 @@
         (n (div (len x) 4))
         (d 4))
     (let ((res (dbscan_fit x n d eps min_pts)))
-      (let ((labels (at res 0))
-            (k (at res 1))
+      (let ((labels (.labels res))
+            (k (.clusters res))
             (noise (loop ((i 0) (acc 0))
                        (if (= i n)
                            acc
