@@ -28,54 +28,44 @@ Namespace CodeGen
         End Function
 
         ''' <summary>Compile (or reuse cached) runtime object; returns Nothing on failure.</summary>
-        Public Function EnsureRuntimeObject(llvmBinDir As String, timeoutMs As Integer, ByRef errorMessage As String) As String
+        Public Function EnsureRuntimeObject(llvmBinDir As String, timeoutMs As Integer, ByRef errorMessage As String,
+                                            Optional targetTriple As String = Nothing) As String
             errorMessage = Nothing
             Try
                 If _cachedObj IsNot Nothing AndAlso File.Exists(_cachedObj) Then Return _cachedObj
-                Dim clangExe = Path.Combine(llvmBinDir, "clang.exe")
-                If Not File.Exists(clangExe) Then
-                    errorMessage = "clang.exe was not found in " & llvmBinDir
+                Dim triple = PlatformTarget.ResolveTargetTriple(targetTriple)
+                Dim binDir = NativeToolchain.ResolveBinDir(llvmBinDir)
+                Dim clangExe = NativeToolchain.ClangPath(binDir)
+                If clangExe Is Nothing Then
+                    errorMessage = "clang was not found in " & binDir & " or PATH"
                     Return Nothing
                 End If
 
                 Dim source = GetRuntimeSource()
-                Dim hash As String = ShortHash(source)
+                Dim objExt = PlatformTarget.ObjectExtension()
+                Dim hash As String = ShortHash(source & "|" & triple & "|" & objExt)
                 Dim dirName = "axm-runtime-" & hash
                 Dim dir = If(_cachedDir, Path.Combine(Path.GetTempPath(), dirName))
                 Directory.CreateDirectory(dir)
                 Dim cPath = Path.Combine(dir, "axiom_rt.c")
-                Dim objPath = Path.Combine(dir, "axiom_rt.obj")
+                Dim objPath = Path.Combine(dir, "axiom_rt" & objExt)
                 If Not File.Exists(objPath) OrElse Not File.Exists(cPath) Then
                     File.WriteAllText(cPath, source, New UTF8Encoding(False))
-                    Dim psi As New ProcessStartInfo With {
-                        .FileName = clangExe,
-                        .UseShellExecute = False,
-                        .RedirectStandardOutput = True,
-                        .RedirectStandardError = True,
-                        .CreateNoWindow = True,
-                        .WorkingDirectory = dir
+                    Dim args As New List(Of String) From {
+                        "-c", cPath,
+                        "-o", objPath,
+                        "--target=" & triple,
+                        "-O2"
                     }
-                    psi.ArgumentList.Add("-c")
-                    psi.ArgumentList.Add(cPath)
-                    psi.ArgumentList.Add("-o")
-                    psi.ArgumentList.Add(objPath)
-                    psi.ArgumentList.Add("--target=x86_64-pc-windows-msvc")
-                    psi.ArgumentList.Add("-O2")
-                    Using proc = Process.Start(psi)
-                        If proc Is Nothing Then
-                            errorMessage = "failed to start clang.exe for the AXIOM runtime"
-                            Return Nothing
-                        End If
-                        Dim stdoutTask = proc.StandardOutput.ReadToEndAsync()
-                        Dim stderrTask = proc.StandardError.ReadToEndAsync()
-                        proc.WaitForExit()
-                        Dim stdout = stdoutTask.GetAwaiter().GetResult()
-                        Dim stderr = stderrTask.GetAwaiter().GetResult()
-                        If proc.ExitCode <> 0 Then
-                            errorMessage = "AXIOM runtime compile failed (clang exit " & proc.ExitCode & "): " & If(String.IsNullOrWhiteSpace(stderr), stdout, stderr).Trim()
-                            Return Nothing
-                        End If
-                    End Using
+                    If PlatformTarget.IsLinux Then
+                        args.Add("-fPIC")
+                        args.Add("-Wno-unused-function")
+                    End If
+                    Dim run = NativeToolchain.RunProcess(clangExe, args, dir, timeoutMs)
+                    If Not run.Success Then
+                        errorMessage = "AXIOM runtime compile failed (clang exit " & run.ExitCode & "): " & run.FailureText()
+                        Return Nothing
+                    End If
                 End If
                 _cachedDir = dir
                 _cachedObj = objPath

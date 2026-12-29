@@ -320,7 +320,7 @@ Public Module CLI
         Dim outPath = cliArgs.GetOption("out")
         If String.IsNullOrEmpty(outPath) Then
             Dim fullFile = Path.GetFullPath(file)
-            outPath = Path.Combine(Path.GetDirectoryName(fullFile), Path.GetFileNameWithoutExtension(fullFile) & ".audit.exe")
+            outPath = Path.Combine(Path.GetDirectoryName(fullFile), PlatformTarget.ExecutableFileName(Path.GetFileNameWithoutExtension(fullFile) & ".audit"))
         End If
         Dim irOut = cliArgs.GetOption("irout")
         Dim build = AxiomLLVMCompiler.CompileToExecutable(allUnits, file, outPath, irOut, Nothing, defines, auditResources)
@@ -490,7 +490,7 @@ Public Module CLI
         Dim outPath = cliArgs.GetOption("out")
         Dim fullFile = Path.GetFullPath(file)
         If String.IsNullOrWhiteSpace(outPath) Then
-            outPath = Path.Combine(Path.GetDirectoryName(fullFile), Path.GetFileNameWithoutExtension(fullFile) & ".cli.exe")
+            outPath = Path.Combine(Path.GetDirectoryName(fullFile), PlatformTarget.ExecutableFileName(Path.GetFileNameWithoutExtension(fullFile) & ".cli"))
         End If
         Dim irOut = cliArgs.GetOption("irout")
         Dim build = AxiomLLVMCompiler.CompileToExecutable(allUnits, file, outPath, irOut, Nothing, cliArgs.Defines, cliResources)
@@ -927,10 +927,10 @@ Public Module CLI
         Dim fullSource = System.IO.Path.GetFullPath(file)
         If String.IsNullOrWhiteSpace(outPath) Then
             If String.Equals(mode, "build", StringComparison.OrdinalIgnoreCase) Then
-                outPath = System.IO.Path.ChangeExtension(fullSource, ".exe")
+                outPath = PlatformTarget.DefaultExecutablePath(fullSource)
             Else
                 Dim runDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "axc-run")
-                outPath = System.IO.Path.Combine(runDir, System.IO.Path.GetFileNameWithoutExtension(fullSource) & ".exe")
+                outPath = System.IO.Path.Combine(runDir, PlatformTarget.ExecutableFileName(System.IO.Path.GetFileNameWithoutExtension(fullSource)))
             End If
         End If
         Dim irOut = cliArgs.GetOption("irout")

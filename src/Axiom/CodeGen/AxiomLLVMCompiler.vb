@@ -19,9 +19,10 @@ Namespace CodeGen
 
         ''' <summary>Parse AXIOM source and lower the AST to the managed LLVM IR object model.</summary>
         Public Shared Function EmitIR(source As String, fileName As String, Optional moduleName As String = "axiom_module",
-                                      Optional defineSymbols As IEnumerable(Of String) = Nothing) As AxiomIrResult
+                                      Optional defineSymbols As IEnumerable(Of String) = Nothing,
+                                      Optional targetTriple As String = Nothing) As AxiomIrResult
             Return EmitIR(New AxiomSourceUnit() {New AxiomSourceUnit(fileName, source)}, fileName, moduleName,
-                          AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols)
+                          AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols, Nothing, Nothing, targetTriple)
         End Function
 
         ''' <summary>
@@ -34,7 +35,8 @@ Namespace CodeGen
                                       Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing,
                                       Optional defineSymbols As IEnumerable(Of String) = Nothing,
                                       Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing,
-                                      Optional externalRecords As IEnumerable(Of AxiomExternalRecord) = Nothing) As AxiomIrResult
+                                      Optional externalRecords As IEnumerable(Of AxiomExternalRecord) = Nothing,
+                                      Optional targetTriple As String = Nothing) As AxiomIrResult
             Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
             If unitList.Count = 0 Then
                 Dim pos As New SourcePosition(1, 1, 0)
@@ -70,7 +72,7 @@ Namespace CodeGen
 
             Dim bag As New DiagnosticBag(firstFile)
             Try
-                Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions, resources, externalRecords)
+                Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions, resources, externalRecords, targetTriple)
                 Dim irModule = generator.Generate()
                 Dim irText = "; AXIOM annotations: " & AnnotationCollector.ManifestJson(annotations) & vbLf & irModule.ToString()
                 Return New AxiomIrResult(True, firstProgram, Combine(parseDiagnostics, bag.Items), irModule, irText, generator.ExportedFunctions, annotations)
@@ -92,9 +94,9 @@ Namespace CodeGen
         ''' </summary>
         ''' <param name="source">AXIOM source text.</param>
         ''' <param name="fileName">Source file name/path used in diagnostics and source_filename.</param>
-        ''' <param name="outputFile">Destination executable path (.exe).</param>
+        ''' <param name="outputFile">Destination executable path (.exe on Windows, no extension on Linux).</param>
         ''' <param name="irFile">Optional destination .ll path; defaults to the output path with .ll extension.</param>
-        ''' <param name="llvmBinDir">Optional LLVM bin directory override (contains LLVM-C.dll and clang.exe).</param>
+        ''' <param name="llvmBinDir">Optional LLVM bin directory override (LLVM-C.dll/clang.exe on Windows, clang on Linux).</param>
         Public Shared Function CompileToExecutable(source As String, fileName As String, outputFile As String,
                                                    Optional irFile As String = Nothing,
                                                    Optional llvmBinDir As String = Nothing,
@@ -112,7 +114,7 @@ Namespace CodeGen
             Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
             Dim fileForPaths = If(String.IsNullOrWhiteSpace(fallbackFileName), "axiom_program", fallbackFileName)
             If String.IsNullOrWhiteSpace(outputFile) Then
-                outputFile = Path.ChangeExtension(Path.GetFullPath(fileForPaths), ".exe")
+                outputFile = PlatformTarget.DefaultExecutablePath(fileForPaths)
             Else
                 outputFile = Path.GetFullPath(outputFile)
             End If
@@ -122,9 +124,10 @@ Namespace CodeGen
                 irFile = Path.GetFullPath(irFile)
             End If
 
+            Dim targetTriple = PlatformTarget.ResolveTargetTriple(Nothing)
             Dim moduleName = Path.GetFileNameWithoutExtension(fileForPaths)
             If String.IsNullOrWhiteSpace(moduleName) Then moduleName = "axiom_program"
-            Dim irResult = EmitIR(unitList, fileForPaths, moduleName, AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols, resources)
+            Dim irResult = EmitIR(unitList, fileForPaths, moduleName, AxiomModuleKind.Executable, Nothing, Nothing, defineSymbols, resources, Nothing, targetTriple)
             If Not irResult.Success Then
                 Return New AxiomBuildResult(irResult, False, outputFile, irFile, irResult.Diagnostics, -1, "IR generation failed")
             End If
@@ -141,52 +144,39 @@ Namespace CodeGen
 
             Try
                 EnsureParentDirectory(outputFile)
-                Dim options As New LLVMOptions With {
-                    .TargetTriple = "x86_64-pc-windows-msvc",
-                    .TimeoutMs = 120000
-                }
-                If Not String.IsNullOrWhiteSpace(llvmBinDir) Then
-                    options.LLVMBinDir = llvmBinDir
-                Else
-                    options.LLVMBinDir = LLVMConfig.ResolveBinDir()
-                End If
-                Dim binDir = options.LLVMBinDir
+                Dim binDir = NativeToolchain.ResolveBinDir(llvmBinDir)
+                Dim platformHint = If(PlatformTarget.IsWindows,
+                                      "verify that LLVM-C.dll and clang.exe in " & binDir & " match the process architecture",
+                                      "verify that clang (and llvm-ar) are installed in " & binDir & " or PATH")
 
-                Dim objectFile = Path.ChangeExtension(outputFile, ".obj")
-                Dim objTool = LLVMCompiler.CompileIR(irFile, objectFile, options, LLVMOutputKind.ObjectFile)
-                If Not objTool.Success Then
-                    Dim detailObj = If(String.IsNullOrWhiteSpace(objTool.ErrorMessage), objTool.StdErr, objTool.ErrorMessage)
-                    If String.IsNullOrWhiteSpace(detailObj) Then detailObj = objTool.StdOut
-                    If String.IsNullOrWhiteSpace(detailObj) Then detailObj = "LLVM object emission failed without diagnostics"
+                Dim objectFile = Path.ChangeExtension(outputFile, PlatformTarget.ObjectExtension())
+                Dim objError As String = Nothing
+                If Not NativeToolchain.CompileIrToObject(irFile, objectFile, targetTriple, binDir, 120000, objError) Then
+                    Dim detailObj = If(String.IsNullOrWhiteSpace(objError), "LLVM object emission failed without diagnostics", objError.Trim())
                     Dim failedObjDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
-                                                          "LLVM object emission failed (exit " & objTool.ExitCode & "): " & detailObj.Trim(),
-                                                          "verify that LLVM-C.dll and clang.exe in " & binDir & " match the process architecture")
-                    Return New AxiomBuildResult(irResult, False, outputFile, irFile, failedObjDiags, objTool.ExitCode, detailObj.Trim())
+                                                          "LLVM object emission failed: " & detailObj,
+                                                          platformHint)
+                    Return New AxiomBuildResult(irResult, False, outputFile, irFile, failedObjDiags, -1, detailObj)
                 End If
 
                 Dim rtError As String = Nothing
-                Dim runtimeObject = AxiomRuntime.EnsureRuntimeObject(binDir, options.TimeoutMs, rtError)
+                Dim runtimeObject = AxiomRuntime.EnsureRuntimeObject(binDir, 120000, rtError, targetTriple)
                 If runtimeObject Is Nothing Then
                     Dim rtDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
-                                                   rtError, "verify that clang.exe can compile the embedded AXIOM standard-library runtime")
+                                                   rtError, "verify that clang can compile the embedded AXIOM standard-library runtime")
                     Return New AxiomBuildResult(irResult, False, outputFile, irFile, rtDiags, -1, If(rtError, "runtime compile failed"))
                 End If
 
-                Dim clangExe = Path.Combine(binDir, "clang.exe")
-                Dim link = RunLinkTool(clangExe, New String() {objectFile, runtimeObject, "-o", outputFile, "--target=x86_64-pc-windows-msvc"},
-                                       Path.GetDirectoryName(outputFile), options.TimeoutMs)
-                If link.Success Then
+                Dim linkError As String = Nothing
+                If NativeToolchain.LinkExecutable(objectFile, runtimeObject, Nothing, outputFile, targetTriple, binDir, 120000, linkError) Then
                     Return New AxiomBuildResult(irResult, True, outputFile, irFile, irResult.Diagnostics, 0, String.Empty)
                 End If
 
-                Dim detail = If(String.IsNullOrWhiteSpace(link.ErrorMessage), link.StdErr, link.ErrorMessage)
-                If String.IsNullOrWhiteSpace(detail) Then detail = link.StdOut
-                If String.IsNullOrWhiteSpace(detail) Then detail = "LLVM compilation failed without diagnostics"
-                detail = detail.Trim()
+                Dim detail = If(String.IsNullOrWhiteSpace(linkError), "LLVM compilation failed without diagnostics", linkError.Trim())
                 Dim failedDiags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
-                                                   "LLVM compilation/link failed (exit " & link.ExitCode & "): " & detail,
-                                                   "verify that LLVM-C.dll and clang.exe in " & LLVMConfig.ResolveBinDir() & " match the process architecture")
-                Return New AxiomBuildResult(irResult, False, outputFile, irFile, failedDiags, link.ExitCode, detail)
+                                                   "LLVM compilation/link failed: " & detail,
+                                                   platformHint)
+                Return New AxiomBuildResult(irResult, False, outputFile, irFile, failedDiags, -1, detail)
             Catch ex As Exception
                 Dim diags = AppendDiagnostic(irResult.Diagnostics, fileForPaths, DiagnosticCodes.LLVMCompileFailure,
                                              "LLVM compilation failed: " & ex.Message,
@@ -195,69 +185,10 @@ Namespace CodeGen
             End Try
         End Function
 
-        Private NotInheritable Class LinkToolResult
-            Public Property Success As Boolean
-            Public Property ExitCode As Integer
-            Public Property StdOut As String = String.Empty
-            Public Property StdErr As String = String.Empty
-            Public Property ErrorMessage As String = String.Empty
-        End Class
-
-        Private Shared Function RunLinkTool(exe As String, args As String(), workDir As String, timeoutMs As Integer) As LinkToolResult
-            Dim result As New LinkToolResult()
-            Try
-                If Not File.Exists(exe) Then
-                    result.ErrorMessage = "clang.exe was not found at " & exe
-                    result.ExitCode = -1
-                    Return result
-                End If
-                Dim psi As New ProcessStartInfo With {
-                    .FileName = exe,
-                    .UseShellExecute = False,
-                    .RedirectStandardOutput = True,
-                    .RedirectStandardError = True,
-                    .CreateNoWindow = True
-                }
-                If Not String.IsNullOrWhiteSpace(workDir) AndAlso Directory.Exists(workDir) Then psi.WorkingDirectory = workDir
-                For Each arg In args
-                    psi.ArgumentList.Add(arg)
-                Next
-                Using proc = Process.Start(psi)
-                    If proc Is Nothing Then
-                        result.ErrorMessage = "failed to start " & exe
-                        Return result
-                    End If
-                    Dim outTask = proc.StandardOutput.ReadToEndAsync()
-                    Dim errTask = proc.StandardError.ReadToEndAsync()
-                    If timeoutMs > 0 Then
-                        If Not proc.WaitForExit(timeoutMs) Then
-                            Try
-                                proc.Kill(True)
-                            Catch
-                            End Try
-                            result.ExitCode = -1
-                            result.ErrorMessage = "link tool timed out: " & exe
-                            Return result
-                        End If
-                    Else
-                        proc.WaitForExit()
-                    End If
-                    result.StdOut = outTask.GetAwaiter().GetResult()
-                    result.StdErr = errTask.GetAwaiter().GetResult()
-                    result.ExitCode = proc.ExitCode
-                    result.Success = proc.ExitCode = 0
-                End Using
-            Catch ex As Exception
-                result.ExitCode = -1
-                result.ErrorMessage = ex.Message
-            End Try
-            Return result
-        End Function
-
         ''' <summary>Optional LLVM bin directory used by the default compiler pipeline.</summary>
         Public Shared ReadOnly Property DefaultLlvmBinDir As String
             Get
-                Return LLVMConfig.ResolveBinDir()
+                Return NativeToolchain.ResolveBinDir()
             End Get
         End Property
 

@@ -55,12 +55,13 @@ Namespace Project.Compiler
 
         Private Shared Function CompileProjectInner(project As AxiomProject, stack As HashSet(Of String), allDiags As List(Of AxiomDiagnostic),
                                                     defineSymbols As IEnumerable(Of String)) As AxiomProjectBuildResult
-            If Not String.Equals(project.TargetTriple, "x86_64-pc-windows-msvc", StringComparison.OrdinalIgnoreCase) Then
+            If Not PlatformTarget.IsValidTargetTriple(project.TargetTriple) Then
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.ProjectMetadataInvalid,
                                       "targetTriple '" & project.TargetTriple & "' is not supported by the current LLVM backend",
-                                      "use ""x86_64-pc-windows-msvc"" (the LLVM wrapper targets x86-64 Windows)"))
+                                      "use ""x86_64-pc-windows-msvc"" or ""x86_64-unknown-linux-gnu"" (builds are emitted for the current host OS)"))
                 Return Failure(project, allDiags, Nothing, Nothing)
             End If
+            Dim targetTriple = PlatformTarget.ResolveTargetTriple(project.TargetTriple)
 
             Dim sourceBag As New DiagnosticBag(project.ProjectFile)
             Dim sourceFiles = AxiomProjectLoader.DiscoverSources(project, sourceBag)
@@ -121,7 +122,7 @@ Namespace Project.Compiler
                     End If
                     Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
                 End If
-                referenceLibraries.Add(Path.Combine(refProject.ResolveOutputDirectory(), refProject.OutputName & ".lib"))
+                referenceLibraries.Add(Path.Combine(refProject.ResolveOutputDirectory(), PlatformTarget.StaticLibraryFileName(refProject.OutputName)))
                 If visitedRefs.Add(Path.GetFullPath(refFull)) Then
                     If Not CollectReferenceFunctions(refProject, externalFunctions, externalNames, externalRecords, externalRecordNames, allDiags, visitedRefs, True) Then
                         Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
@@ -133,7 +134,7 @@ Namespace Project.Compiler
             If project.Exports.Count > 0 AndAlso Not project.IsExecutable Then exportsFilter = project.Exports
             Dim moduleKind = If(project.IsExecutable, AxiomModuleKind.Executable,
                                 If(project.IsStaticLibrary, AxiomModuleKind.StaticLibrary, AxiomModuleKind.Library))
-            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols, project.Resources, externalRecords)
+            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols, project.Resources, externalRecords, targetTriple)
             If irResult IsNot Nothing AndAlso irResult.Diagnostics IsNot Nothing Then allDiags.AddRange(irResult.Diagnostics)
             If Not irResult.Success Then
                 Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult)
@@ -151,10 +152,10 @@ Namespace Project.Compiler
 
             Dim baseName = project.OutputName
             Dim irFile = Path.Combine(outDir, baseName & ".ll")
-            Dim objFile = Path.Combine(outDir, baseName & ".obj")
-            Dim libFile = Path.Combine(outDir, baseName & ".lib")
-            Dim dllFile = Path.Combine(outDir, baseName & ".dll")
-            Dim exeFile = Path.Combine(outDir, baseName & ".exe")
+            Dim objFile = Path.Combine(outDir, baseName & PlatformTarget.ObjectExtension())
+            Dim libFile = Path.Combine(outDir, PlatformTarget.StaticLibraryFileName(baseName))
+            Dim dllFile = Path.Combine(outDir, PlatformTarget.SharedLibraryFileName(baseName))
+            Dim exeFile = Path.Combine(outDir, PlatformTarget.ExecutableFileName(baseName))
             Dim interopFile As String = Nothing
             If project.GenerateInterop AndAlso Not project.IsStaticLibrary AndAlso Not project.IsExecutable Then interopFile = project.ResolveInteropFile()
             Dim headerFile As String = Nothing
@@ -172,54 +173,44 @@ Namespace Project.Compiler
 
             Dim llvmBinDir As String
             If String.IsNullOrWhiteSpace(project.LlvmBinDir) Then
-                llvmBinDir = LLVMConfig.ResolveBinDir()
+                llvmBinDir = NativeToolchain.ResolveBinDir()
             Else
                 llvmBinDir = project.ResolveProjectPath(project.LlvmBinDir)
             End If
-            Dim options As New LLVMOptions With {
-                .TargetTriple = project.TargetTriple,
-                .LLVMBinDir = llvmBinDir,
-                .TimeoutMs = 120000
-            }
+            Dim timeoutMs As Integer = 120000
+            Dim platformHint = If(PlatformTarget.IsWindows,
+                                  "verify LLVM-C.dll/clang in " & llvmBinDir & " and the generated IR",
+                                  "verify that clang and llvm-ar are installed in " & llvmBinDir & " or PATH and inspect the generated IR")
 
-            ' 1) Emit the COFF object through LLVM-C.dll.
-            Dim objTool = LLVMCompiler.CompileIR(irFile, objFile, options, LLVMOutputKind.ObjectFile)
-            If Not objTool.Success Then
+            ' 1) Emit the native object (COFF on Windows via LLVM-C.dll, ELF on Linux via clang).
+            Dim objError As String = Nothing
+            If Not NativeToolchain.CompileIrToObject(irFile, objFile, targetTriple, llvmBinDir, timeoutMs, objError) Then
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                      "LLVM object emission failed: " & ToolFailureText(objTool),
-                                      "verify LLVM-C.dll/clang in " & llvmBinDir & " and the generated IR"))
-                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile, objTool.ExitCode, ToolFailureText(objTool))
+                                      "LLVM object emission failed: " & If(objError, "unknown LLVM error"),
+                                      platformHint))
+                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile, -1, If(objError, ""))
             End If
 
             Dim runtimeError As String = Nothing
-            Dim runtimeObject = AxiomRuntime.EnsureRuntimeObject(llvmBinDir, options.TimeoutMs, runtimeError)
+            Dim runtimeObject = AxiomRuntime.EnsureRuntimeObject(llvmBinDir, timeoutMs, runtimeError, targetTriple)
             If runtimeObject Is Nothing Then
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
                                       If(runtimeError, "AXIOM runtime compile failed"),
-                                      "verify that clang.exe can compile the embedded AXIOM standard-library runtime"))
+                                      "verify that clang can compile the embedded AXIOM standard-library runtime"))
                 Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile)
             End If
 
             If project.IsExecutable Then
-                ' 2e) Executable AXIOM program: link the object + runtime object (and referenced static AXIOM libraries) into a native .exe.
-                Dim exeClangExe = Path.Combine(llvmBinDir, "clang.exe")
-                If Not File.Exists(exeClangExe) Then
+                ' 2e) Executable AXIOM program: link the object + runtime object (and referenced static AXIOM libraries) into a native executable.
+                Dim exeError As String = Nothing
+                If Not NativeToolchain.LinkExecutable(objFile, runtimeObject, referenceLibraries, exeFile, targetTriple, llvmBinDir, timeoutMs, exeError) Then
+                    Dim detail = If(exeError, "executable link failed")
                     allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                          "clang.exe was not found in " & llvmBinDir, "set LLVM_BIN_DIR / llvmBinDir to a full LLVM x64 installation"))
-                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, String.Empty, String.Empty, Nothing, -1, String.Empty, exeFile)
-                End If
-                Dim exeArgs As New List(Of String) From {objFile, runtimeObject}
-                exeArgs.AddRange(referenceLibraries)
-                exeArgs.Add("-o")
-                exeArgs.Add(exeFile)
-                exeArgs.Add("--target=" & project.TargetTriple)
-                Dim exeRun = TaskToolRun.RunTool(exeClangExe, exeArgs.ToArray(), outDir, options.TimeoutMs)
-                If Not exeRun.Success Then
-                    Dim detail = If(String.IsNullOrWhiteSpace(exeRun.ErrorMessage), exeRun.StdErr, exeRun.ErrorMessage)
-                    allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                          "executable link failed (clang exit " & exeRun.ExitCode & "): " & detail.Trim(),
-                                          "verify clang/lld-link and the MSVC CRT are available in " & llvmBinDir))
-                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, String.Empty, String.Empty, Nothing, exeRun.ExitCode, detail, exeFile)
+                                          "executable link failed: " & detail.Trim(),
+                                          If(PlatformTarget.IsWindows,
+                                             "verify clang/lld-link and the MSVC CRT are available in " & llvmBinDir,
+                                             "verify clang and the C runtime libraries are available in " & llvmBinDir)))
+                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, String.Empty, String.Empty, Nothing, -1, detail, exeFile)
                 End If
                 Return New AxiomProjectBuildResult With {
                     .Project = project,
@@ -242,24 +233,16 @@ Namespace Project.Compiler
                 }
             End If
 
-            Dim llvmLibExe = Path.Combine(llvmBinDir, "llvm-lib.exe")
-            If Not File.Exists(llvmLibExe) Then
-                allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                      "llvm-lib.exe was not found in " & llvmBinDir, "set LLVM_BIN_DIR / llvmBinDir to a full LLVM x64 installation"))
-                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile)
-            End If
-
             If project.IsStaticLibrary Then
-                ' 2s) AXIOM static library: only the COFF archive (.lib) is produced; no DLL and no VB interop.
-                Dim libArgsS As New List(Of String) From {"/nologo", "/out:" & libFile, objFile, runtimeObject}
-                libArgsS.AddRange(referenceLibraries)
-                Dim libRunS = TaskToolRun.RunTool(llvmLibExe, libArgsS.ToArray(), outDir, options.TimeoutMs)
-                If Not libRunS.Success Then
-                    Dim detailS = If(String.IsNullOrWhiteSpace(libRunS.ErrorMessage), libRunS.StdErr, libRunS.ErrorMessage)
+                ' 2s) AXIOM static library: only the native static archive is produced; no shared library and no VB interop.
+                Dim libErrorS As String = Nothing
+                Dim archiveInputs As New List(Of String) From {objFile, runtimeObject}
+                If Not NativeToolchain.ArchiveStaticLibrary(libFile, archiveInputs, referenceLibraries, llvmBinDir, timeoutMs, libErrorS) Then
+                    Dim detailS = If(libErrorS, "static library creation failed")
                     allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                          "static library creation failed (llvm-lib exit " & libRunS.ExitCode & "): " & detailS.Trim(),
-                                          "check that llvm-lib.exe can write '" & libFile & "'"))
-                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, Nothing, Nothing, libRunS.ExitCode, detailS)
+                                          "static library creation failed: " & detailS.Trim(),
+                                          "check that the archive tool can write '" & libFile & "'"))
+                    Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, Nothing, Nothing, -1, detailS)
                 End If
                 If headerFile IsNot Nothing Then
                     Dim headerError As String = Nothing
@@ -290,40 +273,27 @@ Namespace Project.Compiler
                 }
             End If
 
-            ' 2) Link a native DLL from the object using clang -shared (honors dllexport directives in the object).
-            Dim clangExe = Path.Combine(llvmBinDir, "clang.exe")
-            If Not File.Exists(clangExe) Then
+            ' 2) Link the native shared library from the object using clang -shared (dllexport on Windows, default ELF visibility on Linux).
+            Dim dllError As String = Nothing
+            If Not NativeToolchain.LinkSharedLibrary(objFile, runtimeObject, referenceLibraries, dllFile, targetTriple, llvmBinDir, timeoutMs, dllError) Then
+                Dim detail = If(dllError, "DLL link failed")
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                      "clang.exe was not found in " & llvmBinDir, "set LLVM_BIN_DIR / llvmBinDir to a full LLVM x64 installation"))
-                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile)
-            End If
-            Dim clangArgs As New List(Of String) From {
-                "-shared",
-                "-o", dllFile,
-                objFile,
-                runtimeObject,
-                "--target=" & project.TargetTriple
-            }
-            clangArgs.AddRange(referenceLibraries)
-            Dim dllRun = TaskToolRun.RunTool(clangExe, clangArgs.ToArray(), outDir, options.TimeoutMs)
-            If Not dllRun.Success Then
-                Dim detail = If(String.IsNullOrWhiteSpace(dllRun.ErrorMessage), dllRun.StdErr, dllRun.ErrorMessage)
-                allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                      "DLL link failed (clang exit " & dllRun.ExitCode & "): " & detail.Trim(),
-                                      "verify clang/lld-link and the MSVC CRT are available in " & llvmBinDir))
-                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile, dllRun.ExitCode, detail)
+                                      "DLL/shared library link failed: " & detail.Trim(),
+                                      If(PlatformTarget.IsWindows,
+                                         "verify clang/lld-link and the MSVC CRT are available in " & llvmBinDir,
+                                         "verify clang and the C runtime libraries are available in " & llvmBinDir)))
+                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile, -1, detail)
             End If
 
-            ' 3) Archive the object into a static COFF library (.lib) with llvm-lib.exe.
-            Dim libArgs As New List(Of String) From {"/nologo", "/out:" & libFile, objFile, runtimeObject}
-            libArgs.AddRange(referenceLibraries)
-            Dim libRun = TaskToolRun.RunTool(llvmLibExe, libArgs.ToArray(), outDir, options.TimeoutMs)
-            If Not libRun.Success Then
-                Dim detail = If(String.IsNullOrWhiteSpace(libRun.ErrorMessage), libRun.StdErr, libRun.ErrorMessage)
+            ' 3) Archive the object into a static library (llvm-lib on Windows, llvm-ar/ar on Linux).
+            Dim libError As String = Nothing
+            Dim libInputs As New List(Of String) From {objFile, runtimeObject}
+            If Not NativeToolchain.ArchiveStaticLibrary(libFile, libInputs, referenceLibraries, llvmBinDir, timeoutMs, libError) Then
+                Dim detail = If(libError, "static library creation failed")
                 allDiags.Add(MakeDiag(project.ProjectFile, DiagnosticCodes.LLVMCompileFailure,
-                                      "static library creation failed (llvm-lib exit " & libRun.ExitCode & "): " & detail.Trim(),
-                                      "check that llvm-lib.exe can write '" & libFile & "'"))
-                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile, libRun.ExitCode, detail)
+                                      "static library creation failed: " & detail.Trim(),
+                                      "check that the archive tool can write '" & libFile & "'"))
+                Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult, outDir, irFile, objFile, libFile, dllFile, interopFile, -1, detail)
             End If
 
             ' 4) Generate the VB.NET marshal interop module.
@@ -387,7 +357,7 @@ Namespace Project.Compiler
 
         Private Shared Function EnsureReferenceBuilt(refProject As AxiomProject, stack As HashSet(Of String), allDiags As List(Of AxiomDiagnostic),
                                                      defineSymbols As IEnumerable(Of String)) As AxiomProjectBuildResult
-            Dim libFile = Path.Combine(refProject.ResolveOutputDirectory(), refProject.OutputName & ".lib")
+            Dim libFile = Path.Combine(refProject.ResolveOutputDirectory(), PlatformTarget.StaticLibraryFileName(refProject.OutputName))
             If File.Exists(libFile) AndAlso Not IsReferenceStale(refProject, libFile) Then
                 Return New AxiomProjectBuildResult With {
                     .Project = refProject,
@@ -426,7 +396,7 @@ Namespace Project.Compiler
                     Dim depLoad = AxiomProjectLoader.LoadProject(depPath)
                     If Not depLoad.Success Then Return True
                     Dim depProject = depLoad.Project
-                    Dim depLib = Path.Combine(depProject.ResolveOutputDirectory(), depProject.OutputName & ".lib")
+                    Dim depLib = Path.Combine(depProject.ResolveOutputDirectory(), PlatformTarget.StaticLibraryFileName(depProject.OutputName))
                     If Not File.Exists(depLib) Then Return True
                     If File.GetLastWriteTimeUtc(depLib) > libTime Then Return True
                     If IsReferenceStale(depProject, depLib, visited) Then Return True
@@ -551,11 +521,7 @@ Namespace Project.Compiler
         End Function
 
         Private Shared Function ToolFailureText(tool As LLVMToolResult) As String
-            If tool Is Nothing Then Return "unknown LLVM error"
-            Dim detail = If(String.IsNullOrWhiteSpace(tool.ErrorMessage), tool.StdErr, tool.ErrorMessage)
-            If String.IsNullOrWhiteSpace(detail) Then detail = tool.StdOut
-            If String.IsNullOrWhiteSpace(detail) Then detail = "exit code " & tool.ExitCode.ToString()
-            Return detail.Trim()
+            Return NativeToolchain.FailureTextOf(tool)
         End Function
     End Class
 

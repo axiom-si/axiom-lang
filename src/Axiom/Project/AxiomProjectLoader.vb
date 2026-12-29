@@ -112,7 +112,7 @@ Namespace Project
                 .OutputDirectory = If(ReadString(root, Nothing, "outputDirectory", Nothing), "bin"),
                 .GenerateInterop = ReadBool(root, Nothing, "generateInterop", canonicalOutputType = "library"),
                 .GenerateHeader = ReadBool(root, Nothing, "generateHeader", True),
-                .TargetTriple = If(ReadString(root, Nothing, "targetTriple", Nothing), "x86_64-pc-windows-msvc"),
+                .TargetTriple = If(ReadString(root, Nothing, "targetTriple", Nothing), PlatformTarget.HostTargetTriple),
                 .LlvmBinDir = ReadString(root, Nothing, "llvmBinDir", Nothing)
             }
 

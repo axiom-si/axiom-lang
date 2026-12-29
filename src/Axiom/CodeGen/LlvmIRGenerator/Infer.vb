@@ -34,6 +34,7 @@ Namespace CodeGen
         Private ReadOnly _moduleName As String
         Private ReadOnly _sourceFileName As String
         Private ReadOnly _moduleKind As AxiomModuleKind
+        Private ReadOnly _targetTriple As String
         Private ReadOnly _exportFilter As List(Of String)
         Private ReadOnly _externalFunctions As IReadOnlyList(Of AxiomExternalFunction)
         Private ReadOnly _externalRecords As IReadOnlyList(Of AxiomExternalRecord)
@@ -75,13 +76,14 @@ Namespace CodeGen
             }, bag, moduleName, AxiomModuleKind.Executable, Nothing)
         End Sub
 
-        Public Sub New(units As IList(Of KeyValuePair(Of String, ProgramNode)), bag As DiagnosticBag, moduleName As String, moduleKind As AxiomModuleKind, Optional exportNames As IEnumerable(Of String) = Nothing, Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing, Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing, Optional externalRecords As IEnumerable(Of AxiomExternalRecord) = Nothing)
+        Public Sub New(units As IList(Of KeyValuePair(Of String, ProgramNode)), bag As DiagnosticBag, moduleName As String, moduleKind As AxiomModuleKind, Optional exportNames As IEnumerable(Of String) = Nothing, Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing, Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing, Optional externalRecords As IEnumerable(Of AxiomExternalRecord) = Nothing, Optional targetTriple As String = Nothing)
             Me._unitList = units
             Me._program = If(units IsNot Nothing AndAlso units.Count > 0, units(0).Value, Nothing)
             Me._bag = bag
             Me._moduleName = If(String.IsNullOrWhiteSpace(moduleName), "axiom_module", moduleName)
             Me._sourceFileName = If(units IsNot Nothing AndAlso units.Count > 0, units(0).Key, Me._moduleName)
             Me._moduleKind = moduleKind
+            Me._targetTriple = PlatformTarget.ResolveTargetTriple(targetTriple)
             Me._currentFileName = Me._sourceFileName
             If exportNames IsNot Nothing Then
                 Me._exportFilter = exportNames.ToList()

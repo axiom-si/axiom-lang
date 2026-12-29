@@ -1,4 +1,5 @@
 Imports System.IO
+Imports Axiom.CodeGen
 
 Namespace Project
 
@@ -20,7 +21,7 @@ Namespace Project
         ''' <summary>Generate a C/C++ header for exported functions (default true for library/staticLibrary projects).</summary>
         Public Property GenerateHeader As Boolean = True
         Public Property HeaderFile As String = String.Empty
-        Public Property TargetTriple As String = "x86_64-pc-windows-msvc"
+        Public Property TargetTriple As String = PlatformTarget.HostTargetTriple
         Public Property LlvmBinDir As String = Nothing
         Public Property Sources As New List(Of String)()
         Public Property Excludes As New List(Of String)()
@@ -67,7 +68,11 @@ Namespace Project
         End Function
 
         Public Function GetDllFileName() As String
-            Return OutputName & ".dll"
+            Return PlatformTarget.SharedLibraryFileName(OutputName)
+        End Function
+
+        Public Function GetStaticLibraryFileName() As String
+            Return PlatformTarget.StaticLibraryFileName(OutputName)
         End Function
     End Class
 

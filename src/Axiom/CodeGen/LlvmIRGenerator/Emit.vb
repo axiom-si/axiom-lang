@@ -15,7 +15,7 @@ Namespace CodeGen
 
         Private Sub EmitModule()
             _module = New IRModule(_moduleName) With {
-                .TargetTriple = "x86_64-pc-windows-msvc",
+                .TargetTriple = _targetTriple,
                 .SourceFileName = _sourceFileName
             }
             _stringGlobals = New Dictionary(Of String, String)(StringComparer.Ordinal)
@@ -114,7 +114,7 @@ Namespace CodeGen
                 For i As Integer = 0 To sig.ParameterTypes.Count - 1
                     params.Add(New IRParameter("w" & i.ToString(CultureInfo.InvariantCulture), ExportAbiIrType(sig.ParameterTypes(i))))
                 Next
-                Dim linkage As IRLinkage = If(_moduleKind = AxiomModuleKind.Library, IRLinkage.DLLExport, IRLinkage.Public)
+                Dim linkage As IRLinkage = ExportFunctionLinkage()
                 Dim fn As New IRFunction(apiFn.SymbolName, retIr, params, isDeclaration:=False) With {
                     .Linkage = linkage
                 }
@@ -247,6 +247,17 @@ Namespace CodeGen
             Return _moduleKind = AxiomModuleKind.Library OrElse _moduleKind = AxiomModuleKind.StaticLibrary
         End Function
 
+        ''' <summary>
+        ''' dllexport is only valid for COFF/Windows objects; ELF shared libraries export default
+        ''' external symbols, so Linux libraries keep the plain public linkage.
+        ''' </summary>
+        Private Function ExportFunctionLinkage() As IRLinkage
+            If _moduleKind = AxiomModuleKind.Library AndAlso Not PlatformTarget.IsLinuxTarget(_targetTriple) Then
+                Return IRLinkage.DLLExport
+            End If
+            Return IRLinkage.Public
+        End Function
+
         Private Sub CreateFunctionObject(defn As DefnDeclaration)
             Dim sig = _functions(defn.Name)
             Dim params As New List(Of IRParameter)()
@@ -255,7 +266,7 @@ Namespace CodeGen
             Next
             Dim linkage As IRLinkage = IRLinkage.Internal
             If sig.IsExported AndAlso IsLibraryModuleKind() Then
-                linkage = If(_moduleKind = AxiomModuleKind.Library, IRLinkage.DLLExport, IRLinkage.Public)
+                linkage = ExportFunctionLinkage()
             End If
             Dim fn As New IRFunction(sig.IRName, sig.ReturnType.IRType, params, isDeclaration:=True) With {
                 .Linkage = linkage
