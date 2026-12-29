@@ -10,7 +10,7 @@
     ((Some _) true)
     (None false)))
 
-(defn spt_text_contains (nodes (Vec (Tuple Str Str Str Str Int))) (needle Str) -> Bool
+(defn spt_text_contains (nodes (Vec XmlNode)) (needle Str) -> Bool
   (let ((ids (svg_find_all nodes "text")))
     (loop ((k 0) (ok false))
       (if (or ok (= k (len ids)))

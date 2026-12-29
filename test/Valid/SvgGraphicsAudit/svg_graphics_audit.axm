@@ -12,7 +12,7 @@
     ((Some _) true)
     (None false)))
 
-(defn sga_texts_contain (nodes (Vec (Tuple Str Str Str Str Int))) (needle Str) -> Bool
+(defn sga_texts_contain (nodes (Vec XmlNode)) (needle Str) -> Bool
   (let ((ids (svg_find_all nodes "text")))
     (loop ((k 0) (ok false))
       (if (or ok (= k (len ids)))

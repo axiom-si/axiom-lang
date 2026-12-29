@@ -72,6 +72,10 @@ Namespace Syntax
             Dim list = TryCast(node, SList)
             If list IsNot Nothing AndAlso list.Items.Count > 0 Then
                 Dim head = AtomToken(list.Items(0))
+                If head IsNot Nothing AndAlso head.Kind = TokenKind.ValueIdentifier AndAlso String.Equals(head.Text, "record", StringComparison.Ordinal) Then
+                    ' `record` is a contextual top-level keyword so existing identifiers named `record` keep working.
+                    Return ParseRecord(list)
+                End If
                 If head IsNot Nothing AndAlso head.Kind = TokenKind.Keyword Then
                     Select Case head.Text
                         Case "defn"

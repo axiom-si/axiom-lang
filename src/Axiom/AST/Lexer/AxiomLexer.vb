@@ -9,7 +9,7 @@ Namespace Syntax
     ''' <summary>Lexer for AXIOM source text. Produces a token stream with source spans and diagnostics.</summary>
     Public NotInheritable Class AxiomLexer
         Private Shared ReadOnly ReservedWords As New HashSet(Of String)(StringComparer.Ordinal) From {
-            "def", "defn", "data", "record", "use", "module", "if", "when", "guard",
+            "def", "defn", "data", "use", "module", "if", "when", "guard",
             "let", "fn", "loop", "recur", "for", "for_collect", "while",
             "match", "and", "or", "set!", "cond", "else", "_", "as", "at", "->"
         }

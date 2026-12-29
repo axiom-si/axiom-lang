@@ -70,26 +70,26 @@
         (let ((e (abs (- (at a i) (at b i)))))
           (recur (+ i 1) (if (> e mx) e mx))))))
 
-(defn st_json_str (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (key Str) -> Str
+(defn st_json_str (nodes (Vec JsonNode)) (parent Int) (key Str) -> Str
   (match (json_get nodes parent key)
     ((Some i) (match (json_value_str nodes i)
                  ((Some sval) sval)
                  (None "")))
     (None "")))
 
-(defn st_json_f64 (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (key Str) -> F64
+(defn st_json_f64 (nodes (Vec JsonNode)) (parent Int) (key Str) -> F64
   (match (json_get nodes parent key)
     ((Some i) (match (json_value_f64 nodes i)
                  ((Some v) v)
                  (None (- 0.0 999999.0))))
     (None (- 0.0 999999.0))))
 
-(defn st_json_child_count (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (key Str) -> Int
+(defn st_json_child_count (nodes (Vec JsonNode)) (parent Int) (key Str) -> Int
   (match (json_get nodes parent key)
     ((Some i) (json_child_count nodes i))
     (None -1)))
 
-(defn st_json_child_node (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (key Str)
+(defn st_json_child_node (nodes (Vec JsonNode)) (parent Int) (key Str)
                          (pos Int) -> Int
   (match (json_get nodes parent key)
     ((Some i) (match (json_child_at nodes i pos)
@@ -97,19 +97,19 @@
                  (None -1)))
     (None -1)))
 
-(defn st_json_get_node (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (key Str) -> Int
+(defn st_json_get_node (nodes (Vec JsonNode)) (parent Int) (key Str) -> Int
   (match (json_get nodes parent key)
     ((Some i) i)
     (None -1)))
 
-(defn st_json_at_f64 (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (pos Int) -> F64
+(defn st_json_at_f64 (nodes (Vec JsonNode)) (parent Int) (pos Int) -> F64
   (match (json_child_at nodes parent pos)
     ((Some c) (match (json_value_f64 nodes c)
                  ((Some v) v)
                  (None (- 0.0 999999.0))))
     (None (- 0.0 999999.0))))
 
-(defn st_json_at_str (nodes (Vec (Tuple Str Str Str Int))) (parent Int) (pos Int) -> Str
+(defn st_json_at_str (nodes (Vec JsonNode)) (parent Int) (pos Int) -> Str
   (match (json_child_at nodes parent pos)
     ((Some c) (match (json_value_str nodes c)
                  ((Some sval) sval)

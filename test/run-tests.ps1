@@ -615,7 +615,7 @@ try {
     Check "CsvTest AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "CsvTest exports 9 APIs" (@($j.exports).Count -eq 9)
     $csvTestIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "CsvTest IR declares referenced BCL functions" ($csvTestIrText -like '*declare ptr @axm_fn_csv_read_file*' -and $csvTestIrText -like '*declare i64 @axm_fn_csv_row_count*')
+    Check "CsvTest IR declares referenced BCL functions" ($csvTestIrText -like '*declare ptr @axm_impl_csv_read_file*' -and $csvTestIrText -like '*declare i64 @axm_impl_csv_row_count*')
     $csvInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "CsvTest VB interop reads BCL-backed APIs" ($csvInteropText -like "*Public Function csv_test_iris_features(path As String, dst As Double(), max_rows As Long) As Long*" -and $csvInteropText -like "*Public Function csv_test_roundtrip(path As String, tmp_path As String) As Boolean*")
 
@@ -680,7 +680,7 @@ try {
     Check "DataFrame demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "DataFrame demo exports 15 APIs" (@($j.exports).Count -eq 15)
     $dfDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "DataFrame demo IR declares referenced BCL functions" ($dfDemoIrText -like '*declare ptr @axm_fn_df_from_csv*' -and $dfDemoIrText -like '*declare ptr @axm_fn_df_filter*' -and $dfDemoIrText -like '*declare ptr @axm_fn_df_from_csv_text*')
+    Check "DataFrame demo IR declares referenced BCL functions" ($dfDemoIrText -like '*declare ptr @axm_impl_df_from_csv*' -and $dfDemoIrText -like '*declare ptr @axm_impl_df_filter*' -and $dfDemoIrText -like '*declare ptr @axm_impl_df_from_csv_text*')
     $dfInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "DataFrame demo VB interop APIs" ($dfInteropText -like "*Public Function df_demo_filter_class(path As String, class_name As String, dst As Double(), max_rows As Long) As Long*" -and $dfInteropText -like "*Public Function df_demo_group_mean_csv(path As String, group_col As Long, value_col As Long) As String*")
 
@@ -742,7 +742,7 @@ try {
     Check "Stats demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Stats demo exports 13 APIs" (@($j.exports).Count -eq 13)
     $stDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Stats demo IR declares BCL functions" ($stDemoIrText -like '*declare ptr @axm_fn_df_from_csv*' -and $stDemoIrText -like '*declare ptr @axm_fn_stats_t_test_ind*' -and $stDemoIrText -like '*declare ptr @axm_fn_stats_t_test_df_groups*')
+    Check "Stats demo IR declares BCL functions" ($stDemoIrText -like '*declare ptr @axm_impl_df_from_csv*' -and $stDemoIrText -like '*declare ptr @axm_impl_stats_t_test_ind*' -and $stDemoIrText -like '*declare ptr @axm_impl_stats_t_test_df_groups*')
     $stInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Stats demo VB interop APIs" ($stInteropText -like "*Public Function stats_demo_t_test_csv(path As String, value_col As Long, group_col As Long, group_a As String, group_b As String, equal_var As Boolean, dst As Double()) As Boolean*" -and $stInteropText -like "*Public Function stats_demo_pairwise_fdr(path As String, equal_var As Boolean, dst As Double()) As Long*" -and $stInteropText -like "*Public Function stats_demo_chisq_independence(table As Double(), rows As Long, cols As Long, dst As Double()) As Boolean*")
 
@@ -803,7 +803,7 @@ try {
     Check "Tensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Tensor demo exports 17 APIs" (@($j.exports).Count -eq 17)
     $tnDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Tensor demo IR declares referenced BCL functions" ($tnDemoIrText -like '*declare ptr @axm_fn_tensor_f64_matmul*' -and $tnDemoIrText -like '*declare ptr @axm_fn_tensor_f64_softmax*' -and $tnDemoIrText -like '*declare ptr @axm_fn_tensor_f32_add*')
+    Check "Tensor demo IR declares referenced BCL functions" ($tnDemoIrText -like '*declare ptr @axm_impl_tensor_f64_matmul*' -and $tnDemoIrText -like '*declare ptr @axm_impl_tensor_f64_softmax*' -and $tnDemoIrText -like '*declare ptr @axm_impl_tensor_f32_add*')
     $tnInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Tensor demo VB interop APIs" ($tnInteropText -like "*Public Function tensor_demo_selfcheck() As Boolean*" -and $tnInteropText -like "*Public Function tensor_demo_mlp_forward(x As Double(), batch As Long, features As Long, w As Double(), classes As Long, b As Double(), dst As Double(), max_elems As Long) As Long*" -and $tnInteropText -like "*Public Function tensor_demo_at(a As Double(), rows As Long, cols As Long, r As Long, c As Long) As Double*")
 
@@ -855,7 +855,7 @@ try {
     Check "BCL KMeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclKmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL KMeans IR exports K-Means APIs" ($bclKmIrText -like '*define dso_local ptr @axm_fn_kmeans_fit*' -and $bclKmIrText -like '*define dso_local ptr @axm_fn_kmeans_predict*' -and $bclKmIrText -like '*define dso_local double @axm_fn_kmeans_inertia*')
-    Check "BCL KMeans IR references Tensor BCL" ($bclKmIrText -like '*declare ptr @axm_fn_tensor_f64_matmul*' -or $bclKmIrText -like '*@axm_fn_tensor_f64_sub*')
+    Check "BCL KMeans IR references Tensor BCL" ($bclKmIrText -like '*declare ptr @axm_impl_tensor_f64_matmul*' -or $bclKmIrText -like '*@axm_fn_tensor_f64_sub*')
 
     # 2) KMeans demo AXIOM project uses KMeans BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $kmDemoProj, "--diags=json")
@@ -865,7 +865,7 @@ try {
     Check "KMeans demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "KMeans demo exports 4 APIs" (@($j.exports).Count -eq 4)
     $kmDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "KMeans demo IR declares BCL functions" ($kmDemoIrText -like '*declare ptr @axm_fn_kmeans_fit*' -and $kmDemoIrText -like '*declare ptr @axm_fn_df_from_csv*' -and $kmDemoIrText -like '*declare ptr @axm_fn_df_col_f64*')
+    Check "KMeans demo IR declares BCL functions" ($kmDemoIrText -like '*declare ptr @axm_impl_kmeans_fit*' -and $kmDemoIrText -like '*declare ptr @axm_impl_df_from_csv*' -and $kmDemoIrText -like '*declare ptr @axm_impl_df_col_f64*')
     $kmInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "KMeans demo VB interop APIs" ($kmInteropText -like "*Public Function kmeans_demo_iris_fit(path As String, k As Long, max_iters As Long, seed As Long, labels_out As Double(), centroids_out As Double(), stats_out As Double()) As Long*" -and $kmInteropText -like "*Public Function kmeans_demo_iris_purity(path As String, labels_in As Double(), n As Long, k As Long) As Double*")
 
@@ -918,7 +918,7 @@ try {
     Check "BCL Mlp emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclMlIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Mlp IR exports MLP APIs" ($bclMlIrText -like '*define dso_local ptr @axm_fn_mlp_model_init*' -and $bclMlIrText -like '*define dso_local ptr @axm_fn_mlp_fit*' -and $bclMlIrText -like '*define dso_local double @axm_fn_mlp_loss*')
-    Check "BCL Mlp IR references Tensor BCL" ($bclMlIrText -like '*declare ptr @axm_fn_tensor_f64_matmul*')
+    Check "BCL Mlp IR references Tensor BCL" ($bclMlIrText -like '*declare ptr @axm_impl_tensor_f64_matmul*')
 
     # 2) MlpTensor demo AXIOM project uses Mlp BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $mlDemoProj, "--diags=json")
@@ -928,7 +928,7 @@ try {
     Check "MlpTensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "MlpTensor demo exports 2 APIs" (@($j.exports).Count -eq 2)
     $mlDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "MlpTensor demo IR declares BCL functions" ($mlDemoIrText -like '*declare ptr @axm_fn_mlp_fit*' -and $mlDemoIrText -like '*declare ptr @axm_fn_mlp_model_init*' -and $mlDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "MlpTensor demo IR declares BCL functions" ($mlDemoIrText -like '*declare ptr @axm_impl_mlp_fit*' -and $mlDemoIrText -like '*declare ptr @axm_impl_mlp_model_init*' -and $mlDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $mlInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "MlpTensor demo VB interop APIs" ($mlInteropText -like "*Public Function mlp_demo_iris_run(path As String, hidden As Long, act As Long, epochs As Long, lr As Double, seed As Long, metrics As Double(), test_labels_out As Double(), test_preds_out As Double(), test_probs_out As Double()) As Long*" -and $mlInteropText -like "*Public Function mlp_demo_selfcheck() As Boolean*")
 
@@ -1018,7 +1018,7 @@ try {
     Check "BCL FuzzyCmeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclFcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL FuzzyCmeans IR exports FCM APIs" ($bclFcIrText -like '*define dso_local ptr @axm_fn_fcm_fit*' -and $bclFcIrText -like '*define dso_local ptr @axm_fn_fcm_predict_labels*' -and $bclFcIrText -like '*define dso_local double @axm_fn_fcm_objective*')
-    Check "BCL FuzzyCmeans IR references Tensor BCL" ($bclFcIrText -like '*declare ptr @axm_fn_tensor_f64_matmul*')
+    Check "BCL FuzzyCmeans IR references Tensor BCL" ($bclFcIrText -like '*declare ptr @axm_impl_tensor_f64_matmul*')
 
     # 2) FuzzyCmeans demo AXIOM project uses FuzzyCmeans BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $fcDemoProj, "--diags=json")
@@ -1028,7 +1028,7 @@ try {
     Check "FuzzyCmeans demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "FuzzyCmeans demo exports 5 APIs" (@($j.exports).Count -eq 5)
     $fcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "FuzzyCmeans demo IR declares BCL functions" ($fcDemoIrText -like '*declare ptr @axm_fn_fcm_fit*' -and $fcDemoIrText -like '*declare ptr @axm_fn_fcm_memberships_to_labels*' -and $fcDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "FuzzyCmeans demo IR declares BCL functions" ($fcDemoIrText -like '*declare ptr @axm_impl_fcm_fit*' -and $fcDemoIrText -like '*declare ptr @axm_impl_fcm_memberships_to_labels*' -and $fcDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $fcInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "FuzzyCmeans demo VB interop APIs" ($fcInteropText -like "*Public Function fcm_demo_iris_fit(path As String, c As Long, m As Double, max_iters As Long, eps As Double, seed As Long, memberships_out As Double(), centers_out As Double(), stats_out As Double()) As Long*" -and $fcInteropText -like "*Public Function fcm_demo_iris_purity(path As String, labels_in As Double(), n As Long, c As Long) As Double*")
 
@@ -1081,7 +1081,7 @@ try {
     Check "BCL Dbscan emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclDbIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Dbscan IR exports DBSCAN APIs" ($bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_fit*' -and $bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_region_query*' -and $bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_dist2*')
-    Check "BCL Dbscan IR references Tensor BCL" ($bclDbIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclDbIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+    Check "BCL Dbscan IR references Tensor BCL" ($bclDbIrText -like '*declare ptr @axm_impl_tensor_f64_sum_axis*' -or $bclDbIrText -like '*declare ptr @axm_impl_tensor_f64_sub*')
 
     # 2) Dbscan demo AXIOM project uses Dbscan BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $dbDemoProj, "--diags=json")
@@ -1091,7 +1091,7 @@ try {
     Check "Dbscan demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Dbscan demo exports 3 APIs" (@($j.exports).Count -eq 3)
     $dbDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Dbscan demo IR declares BCL functions" ($dbDemoIrText -like '*declare ptr @axm_fn_dbscan_fit*' -and $dbDemoIrText -like '*declare ptr @axm_fn_dbscan_dist2*' -and $dbDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "Dbscan demo IR declares BCL functions" ($dbDemoIrText -like '*declare ptr @axm_impl_dbscan_fit*' -and $dbDemoIrText -like '*declare ptr @axm_impl_dbscan_dist2*' -and $dbDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $dbInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Dbscan demo VB interop APIs" ($dbInteropText -like "*Public Function dbscan_demo_iris_fit(path As String, eps As Double, min_pts As Long, labels_out As Double(), stats_out As Double()) As Long*" -and $dbInteropText -like "*Public Function dbscan_demo_iris_purity(path As String, labels_in As Double(), n As Long, k As Long) As Double*")
 
@@ -1144,7 +1144,7 @@ try {
     Check "BCL Hclust emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclHcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Hclust IR exports hierarchical clustering APIs" ($bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_dist2*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_linkage*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_cut_k*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_cut_height*')
-    Check "BCL Hclust IR references Tensor BCL" ($bclHcIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclHcIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+    Check "BCL Hclust IR references Tensor BCL" ($bclHcIrText -like '*declare ptr @axm_impl_tensor_f64_sum_axis*' -or $bclHcIrText -like '*declare ptr @axm_impl_tensor_f64_sub*')
 
     # 2) Hclust demo AXIOM project uses Hclust BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $hcDemoProj, "--diags=json")
@@ -1154,7 +1154,7 @@ try {
     Check "Hclust demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Hclust demo exports 5 APIs" (@($j.exports).Count -eq 5)
     $hcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Hclust demo IR declares BCL functions" ($hcDemoIrText -like '*declare ptr @axm_fn_hclust_linkage*' -and $hcDemoIrText -like '*declare ptr @axm_fn_hclust_cut_k*' -and $hcDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "Hclust demo IR declares BCL functions" ($hcDemoIrText -like '*declare ptr @axm_impl_hclust_linkage*' -and $hcDemoIrText -like '*declare ptr @axm_impl_hclust_cut_k*' -and $hcDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $hcInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Hclust demo VB interop APIs" ($hcInteropText -like "*Public Function hclust_demo_iris_linkage(path As String, method As Long, linkage_out As Double(), stats_out As Double()) As Long*" -and $hcInteropText -like "*Public Function hclust_demo_cut_height(linkage_in As Double(), n As Long, height As Double, labels_out As Double()) As Long*")
 
@@ -1207,7 +1207,7 @@ try {
     Check "BCL Tsne emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclTsIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Tsne IR exports t-SNE APIs" ($bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_pairwise_d2*' -and $bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_affinities*' -and $bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_fit*')
-    Check "BCL Tsne IR references Tensor BCL" ($bclTsIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclTsIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+    Check "BCL Tsne IR references Tensor BCL" ($bclTsIrText -like '*declare ptr @axm_impl_tensor_f64_sum_axis*' -or $bclTsIrText -like '*declare ptr @axm_impl_tensor_f64_sub*')
 
     # 2) Tsne demo AXIOM project uses Tsne BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $tsDemoProj, "--diags=json")
@@ -1217,7 +1217,7 @@ try {
     Check "Tsne demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Tsne demo exports 3 APIs" (@($j.exports).Count -eq 3)
     $tsDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Tsne demo IR declares BCL functions" ($tsDemoIrText -like '*declare ptr @axm_fn_tsne_affinities*' -and $tsDemoIrText -like '*declare ptr @axm_fn_tsne_fit*' -and $tsDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "Tsne demo IR declares BCL functions" ($tsDemoIrText -like '*declare ptr @axm_impl_tsne_affinities*' -and $tsDemoIrText -like '*declare ptr @axm_impl_tsne_fit*' -and $tsDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $tsInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Tsne demo VB interop APIs" ($tsInteropText -like "*Public Function tsne_demo_iris_affinities(path As String, perplexity As Double, p_out As Double()) As Long*" -and $tsInteropText -like "*Public Function tsne_demo_iris_embed(path As String, perplexity As Double, max_iters As Long, learning_rate As Double, seed As Long, embedding_out As Double(), stats_out As Double()) As Long*")
 
@@ -1270,7 +1270,7 @@ try {
     Check "BCL Umap emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclUmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Umap IR exports UMAP APIs" ($bclUmIrText -like '*define dso_local ptr @axm_fn_umap_dist2*' -and $bclUmIrText -like '*define dso_local ptr @axm_fn_umap_fuzzy_graph*' -and $bclUmIrText -like '*define dso_local ptr @axm_fn_umap_fit*')
-    Check "BCL Umap IR references Tensor BCL" ($bclUmIrText -like '*declare ptr @axm_fn_tensor_f64_sum_axis*' -or $bclUmIrText -like '*declare ptr @axm_fn_tensor_f64_sub*')
+    Check "BCL Umap IR references Tensor BCL" ($bclUmIrText -like '*declare ptr @axm_impl_tensor_f64_sum_axis*' -or $bclUmIrText -like '*declare ptr @axm_impl_tensor_f64_sub*')
 
     # 2) Umap demo AXIOM project uses Umap BCL + DataFrame/CSV BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $umDemoProj, "--diags=json")
@@ -1280,7 +1280,7 @@ try {
     Check "Umap demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Umap demo exports 3 APIs" (@($j.exports).Count -eq 3)
     $umDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Umap demo IR declares BCL functions" ($umDemoIrText -like '*declare ptr @axm_fn_umap_fuzzy_graph*' -and $umDemoIrText -like '*declare ptr @axm_fn_umap_fit*' -and $umDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "Umap demo IR declares BCL functions" ($umDemoIrText -like '*declare ptr @axm_impl_umap_fuzzy_graph*' -and $umDemoIrText -like '*declare ptr @axm_impl_umap_fit*' -and $umDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $umInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Umap demo VB interop APIs" ($umInteropText -like "*Public Function umap_demo_iris_graph(path As String, n_neighbors As Long, graph_out As Double()) As Long*" -and $umInteropText -like "*Public Function umap_demo_iris_embed(path As String, n_neighbors As Long, max_iters As Long, learning_rate As Double, seed As Long, embedding_out As Double(), stats_out As Double()) As Long*")
 
@@ -1333,7 +1333,7 @@ try {
     Check "BCL NetCdf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclNcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL NetCdf IR exports NetCDF APIs" ($bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_df*' -and $bclNcIrText -like '*define dso_local void @axm_fn_nc_write_df*' -and $bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_var_f64*' -and $bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_f64_matrix*')
-    Check "BCL NetCdf IR references DataFrame BCL" ($bclNcIrText -like '*declare ptr @axm_fn_df_col*' -or $bclNcIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "BCL NetCdf IR references DataFrame BCL" ($bclNcIrText -like '*declare ptr @axm_impl_df_col*' -or $bclNcIrText -like '*declare ptr @axm_impl_df_from_csv*')
 
     # 2) NetCdf demo AXIOM project uses NetCdf + DataFrame/Stats/KMeans BCL on demo/bezdekIris.csv.
     $r = Invoke-Axc @("build", $ncDemoProj, "--diags=json")
@@ -1343,7 +1343,7 @@ try {
     Check "NetCdf demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "NetCdf demo exports 16 APIs" (@($j.exports).Count -eq 16)
     $ncDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "NetCdf demo IR declares BCL functions" ($ncDemoIrText -like '*declare ptr @axm_fn_nc_read_df*' -and $ncDemoIrText -like '*declare void @axm_fn_nc_write_df*' -and $ncDemoIrText -like '*declare ptr @axm_fn_stats_t_test_df_groups*' -and $ncDemoIrText -like '*declare ptr @axm_fn_kmeans_fit*')
+    Check "NetCdf demo IR declares BCL functions" ($ncDemoIrText -like '*declare ptr @axm_impl_nc_read_df*' -and $ncDemoIrText -like '*declare void @axm_impl_nc_write_df*' -and $ncDemoIrText -like '*declare ptr @axm_impl_stats_t_test_df_groups*' -and $ncDemoIrText -like '*declare ptr @axm_impl_kmeans_fit*')
     $ncInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "NetCdf demo VB interop APIs" ($ncInteropText -like "*Public Function nc_demo_selfcheck(tmp_path As String) As Boolean*" -and $ncInteropText -like "*Public Function nc_demo_write_csv(csv_path As String, nc_path As String) As Long*" -and $ncInteropText -like "*Public Function nc_demo_kmeans(nc_path As String, k As Long, max_iters As Long, seed As Long, labels_out As Double(), centroids_out As Double(), stats_out As Double()) As Long*")
 
@@ -1395,7 +1395,7 @@ try {
     Check "BCL Pca emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclPcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Pca IR exports PCA APIs" ($bclPcIrText -like '*define dso_local ptr @axm_fn_pca_fit*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_fit_tensor*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_transform*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_covariance_tensor*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_eigen_sym_tensor*')
-    Check "BCL Pca IR references Tensor BCL" ($bclPcIrText -like '*declare ptr @axm_fn_tensor_f64_to_vec*' -or $bclPcIrText -like '*declare ptr @axm_fn_tensor_f64_new*')
+    Check "BCL Pca IR references Tensor BCL" ($bclPcIrText -like '*declare ptr @axm_impl_tensor_f64_to_vec*' -or $bclPcIrText -like '*declare ptr @axm_impl_tensor_f64_new*')
 
     $r = Invoke-Axc @("build", $pcDemoProj, "--diags=json")
     Check "PcaTensor demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
@@ -1404,7 +1404,7 @@ try {
     Check "PcaTensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "PcaTensor demo exports 4 APIs" (@($j.exports).Count -eq 4)
     $pcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "PcaTensor demo IR declares BCL functions" ($pcDemoIrText -like '*declare ptr @axm_fn_pca_fit*' -and $pcDemoIrText -like '*declare ptr @axm_fn_pca_transform*' -and $pcDemoIrText -like '*declare ptr @axm_fn_tensor_f64_new*' -and $pcDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "PcaTensor demo IR declares BCL functions" ($pcDemoIrText -like '*declare ptr @axm_impl_pca_fit*' -and $pcDemoIrText -like '*declare ptr @axm_impl_pca_transform*' -and $pcDemoIrText -like '*declare ptr @axm_impl_tensor_f64_new*' -and $pcDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $pcInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "PcaTensor demo VB interop APIs" ($pcInteropText -like "*Public Function pca_demo_selfcheck() As Boolean*" -and $pcInteropText -like "*Public Function pca_demo_iris_fit(path As String, k As Long, scores_out As Double(), loadings_out As Double(), means_out As Double(), explained_out As Double(), eigenvalues_out As Double()) As Long*" -and $pcInteropText -like "*Public Function pca_demo_iris_transform(path As String, k As Long, loadings_in As Double(), mean_in As Double(), scores_out As Double()) As Long*")
 
@@ -1455,7 +1455,7 @@ try {
     Check "BCL Nmf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclNmfIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Nmf IR exports NMF APIs" ($bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_fit*' -and $bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_fit_tensor*' -and $bclNmfIrText -like '*define dso_local double @axm_fn_nmf_loss*' -and $bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_reconstruct*')
-    Check "BCL Nmf IR references Tensor BCL" ($bclNmfIrText -like '*declare ptr @axm_fn_tensor_f64_to_vec*' -or $bclNmfIrText -like '*declare ptr @axm_fn_tensor_f64_new*')
+    Check "BCL Nmf IR references Tensor BCL" ($bclNmfIrText -like '*declare ptr @axm_impl_tensor_f64_to_vec*' -or $bclNmfIrText -like '*declare ptr @axm_impl_tensor_f64_new*')
 
     $r = Invoke-Axc @("build", $nmfDemoProj, "--diags=json")
     Check "Nmf demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
@@ -1464,7 +1464,7 @@ try {
     Check "Nmf demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Nmf demo exports 4 APIs" (@($j.exports).Count -eq 4)
     $nmfDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Nmf demo IR declares BCL functions" ($nmfDemoIrText -like '*declare ptr @axm_fn_nmf_fit*' -and $nmfDemoIrText -like '*declare ptr @axm_fn_nmf_reconstruct*' -and $nmfDemoIrText -like '*declare ptr @axm_fn_tensor_f64_new*' -and $nmfDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "Nmf demo IR declares BCL functions" ($nmfDemoIrText -like '*declare ptr @axm_impl_nmf_fit*' -and $nmfDemoIrText -like '*declare ptr @axm_impl_nmf_reconstruct*' -and $nmfDemoIrText -like '*declare ptr @axm_impl_tensor_f64_new*' -and $nmfDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $nmfInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Nmf demo VB interop APIs" ($nmfInteropText -like "*Public Function nmf_demo_selfcheck() As Boolean*" -and $nmfInteropText -like "*Public Function nmf_demo_iris_fit(path As String, k As Long, max_iters As Long, tol As Double, seed As Long, w_out As Double(), h_out As Double(), stats_out As Double()) As Long*" -and $nmfInteropText -like "*Public Function nmf_demo_reconstruct_arrays(w_in As Double(), h_in As Double(), m As Long, n As Long, k As Long, rec_out As Double()) As Long*")
 
@@ -1515,7 +1515,7 @@ try {
     Check "BCL Linreg emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclLrIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Linreg IR exports regression APIs" ($bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_simple_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_lstsq*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_polyfit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit_tensor*')
-    Check "BCL Linreg IR references Tensor BCL" ($bclLrIrText -like '*declare ptr @axm_fn_tensor_f64_to_vec*' -or $bclLrIrText -like '*declare ptr @axm_fn_tensor_f64_new*')
+    Check "BCL Linreg IR references Tensor BCL" ($bclLrIrText -like '*declare ptr @axm_impl_tensor_f64_to_vec*' -or $bclLrIrText -like '*declare ptr @axm_impl_tensor_f64_new*')
 
     $r = Invoke-Axc @("build", $lrDemoProj, "--diags=json")
     Check "Linreg demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
@@ -1524,7 +1524,7 @@ try {
     Check "Linreg demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Linreg demo exports 9 APIs" (@($j.exports).Count -eq 9)
     $lrDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Linreg demo IR declares BCL functions" ($lrDemoIrText -like '*declare ptr @axm_fn_linreg_fit*' -and $lrDemoIrText -like '*declare ptr @axm_fn_linreg_polyfit*' -and $lrDemoIrText -like '*declare ptr @axm_fn_tensor_f64_new*' -and $lrDemoIrText -like '*declare ptr @axm_fn_df_from_csv*')
+    Check "Linreg demo IR declares BCL functions" ($lrDemoIrText -like '*declare ptr @axm_impl_linreg_fit*' -and $lrDemoIrText -like '*declare ptr @axm_impl_linreg_polyfit*' -and $lrDemoIrText -like '*declare ptr @axm_impl_tensor_f64_new*' -and $lrDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
     $lrInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Linreg demo VB interop APIs" ($lrInteropText -like "*Public Function linreg_demo_selfcheck() As Boolean*" -and $lrInteropText -like "*Public Function linreg_demo_iris_multiple(path As String, ridge As Double, beta_out As Double(), fitted_out As Double(), stats_out As Double()) As Long*" -and $lrInteropText -like "*Public Function linreg_demo_polyfit_arrays(x_in As Double(), y_in As Double(), n As Long, degree As Long, coeff_out As Double(), stats_out As Double()) As Long*")
 
@@ -1583,7 +1583,7 @@ try {
     Check "Image demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
     Check "Image demo exports 8 APIs" (@($j.exports).Count -eq 8)
     $imDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
-    Check "Image demo IR declares BCL functions" ($imDemoIrText -like '*declare ptr @axm_fn_img_load*' -and $imDemoIrText -like '*declare void @axm_fn_img_save*' -and $imDemoIrText -like '*declare i64 @axm_fn_img_detect_format*')
+    Check "Image demo IR declares BCL functions" ($imDemoIrText -like '*declare ptr @axm_impl_img_load*' -and $imDemoIrText -like '*declare void @axm_impl_img_save*' -and $imDemoIrText -like '*declare i64 @axm_impl_img_detect_format*')
     $imInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "Image demo VB interop APIs" ($imInteropText -like "*Public Function img_demo_selfcheck(tmp_dir As String) As Boolean*" -and $imInteropText -like "*Public Function img_demo_load(path As String, pixels_out As Double(), meta_out As Double()) As Long*" -and $imInteropText -like "*Public Function img_demo_save_format(path As String, fmt As Long, pixels_in As Double(), w As Long, h As Long, quality As Long) As Long*")
 
@@ -2061,7 +2061,7 @@ try {
         Check "DeepSeek static library exists" (Test-Path $dbj.outputs.staticLibrary)
         Check "DeepSeek header exists" (Test-Path $dbj.outputs.header)
     }
-    $dsAuditProj = Join-Path $here "Valid\DeepseekAudit\DeepseekAudit.axproj"
+    $dsAuditProj = Join-Path $repoRootDs "deepseek\test\DeepseekAudit\DeepseekAudit.axproj"
     $dsReport = Join-Path $dsTmp "deepseek_audit.json"
     $dsAudit = Invoke-Axc @("audit", $dsAuditProj, "--report", $dsReport, "--out", (Join-Path $dsTmp "deepseek_audit.exe"))
     Check "DeepSeek DebugAudit suite exits 0" ($dsAudit.ExitCode -eq 0)
