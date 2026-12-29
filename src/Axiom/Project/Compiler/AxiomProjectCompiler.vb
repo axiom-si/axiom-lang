@@ -86,6 +86,8 @@ Namespace Project.Compiler
             Dim referenceLibraries As New List(Of String)()
             Dim externalFunctions As New List(Of AxiomExternalFunction)()
             Dim externalNames As New HashSet(Of String)(StringComparer.Ordinal)
+            Dim externalRecords As New List(Of AxiomExternalRecord)()
+            Dim externalRecordNames As New HashSet(Of String)(StringComparer.Ordinal)
             Dim visitedRefs As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             For Each refEntry In project.References
                 Dim refFull As String
@@ -121,7 +123,7 @@ Namespace Project.Compiler
                 End If
                 referenceLibraries.Add(Path.Combine(refProject.ResolveOutputDirectory(), refProject.OutputName & ".lib"))
                 If visitedRefs.Add(Path.GetFullPath(refFull)) Then
-                    If Not CollectReferenceFunctions(refProject, externalFunctions, externalNames, allDiags, visitedRefs, True) Then
+                    If Not CollectReferenceFunctions(refProject, externalFunctions, externalNames, externalRecords, externalRecordNames, allDiags, visitedRefs, True) Then
                         Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), Nothing)
                     End If
                 End If
@@ -131,7 +133,7 @@ Namespace Project.Compiler
             If project.Exports.Count > 0 AndAlso Not project.IsExecutable Then exportsFilter = project.Exports
             Dim moduleKind = If(project.IsExecutable, AxiomModuleKind.Executable,
                                 If(project.IsStaticLibrary, AxiomModuleKind.StaticLibrary, AxiomModuleKind.Library))
-            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols, project.Resources)
+            Dim irResult = AxiomLLVMCompiler.EmitIR(units, sourceFiles(0).RelativePath, project.Name, moduleKind, exportsFilter, externalFunctions, defineSymbols, project.Resources, externalRecords)
             If irResult IsNot Nothing AndAlso irResult.Diagnostics IsNot Nothing Then allDiags.AddRange(irResult.Diagnostics)
             If Not irResult.Success Then
                 Return Failure(project, allDiags, sourceFiles.Select(Function(s) s.RelativePath).ToList(), irResult)
@@ -436,6 +438,7 @@ Namespace Project.Compiler
         End Function
 
         Private Shared Function CollectReferenceFunctions(refProject As AxiomProject, externalFunctions As List(Of AxiomExternalFunction), externalNames As HashSet(Of String),
+                                                          externalRecords As List(Of AxiomExternalRecord), externalRecordNames As HashSet(Of String),
                                                           allDiags As List(Of AxiomDiagnostic), visitedRefs As HashSet(Of String), isDirect As Boolean) As Boolean
             Dim bag As New DiagnosticBag(refProject.ProjectFile)
             Dim sources = AxiomProjectLoader.DiscoverSources(refProject, bag)
@@ -461,7 +464,7 @@ Namespace Project.Compiler
                     allDiags.AddRange(parsed.Diagnostics)
                     Return False
                 End If
-                If Not CollectReferenceDefns(parsed.Program.Forms, exportFilter, sf.RelativePath, externalFunctions, externalNames, allDiags) Then Return False
+                If Not CollectReferenceDefns(parsed.Program.Forms, exportFilter, sf.RelativePath, externalFunctions, externalNames, externalRecords, externalRecordNames, allDiags) Then Return False
             Next
             ' Transitively expose exported functions of projects referenced by this library (BCL layering),
             ' so a referencing project only needs to list the top-level BCL project.
@@ -481,17 +484,26 @@ Namespace Project.Compiler
                     allDiags.AddRange(depLoad.Diagnostics)
                     Return False
                 End If
-                If Not CollectReferenceFunctions(depLoad.Project, externalFunctions, externalNames, allDiags, visitedRefs, False) Then Return False
+                If Not CollectReferenceFunctions(depLoad.Project, externalFunctions, externalNames, externalRecords, externalRecordNames, allDiags, visitedRefs, False) Then Return False
             Next
             Return True
         End Function
 
         Private Shared Function CollectReferenceDefns(forms As IEnumerable(Of AstNode), exportFilter As HashSet(Of String), sourceFile As String,
-                                                      externalFunctions As List(Of AxiomExternalFunction), externalNames As HashSet(Of String), allDiags As List(Of AxiomDiagnostic)) As Boolean
+                                                      externalFunctions As List(Of AxiomExternalFunction), externalNames As HashSet(Of String),
+                                                      externalRecords As List(Of AxiomExternalRecord), externalRecordNames As HashSet(Of String),
+                                                      allDiags As List(Of AxiomDiagnostic)) As Boolean
             For Each form In forms
                 Dim modDecl = TryCast(form, ModuleDeclaration)
                 If modDecl IsNot Nothing Then
-                    If Not CollectReferenceDefns(modDecl.Forms, exportFilter, sourceFile, externalFunctions, externalNames, allDiags) Then Return False
+                    If Not CollectReferenceDefns(modDecl.Forms, exportFilter, sourceFile, externalFunctions, externalNames, externalRecords, externalRecordNames, allDiags) Then Return False
+                    Continue For
+                End If
+                Dim recDecl = TryCast(form, RecordDeclaration)
+                If recDecl IsNot Nothing Then
+                    If externalRecordNames.Add(recDecl.Name) Then
+                        externalRecords.Add(New AxiomExternalRecord(recDecl.Name, sourceFile, recDecl))
+                    End If
                     Continue For
                 End If
                 Dim defn = TryCast(form, DefnDeclaration)

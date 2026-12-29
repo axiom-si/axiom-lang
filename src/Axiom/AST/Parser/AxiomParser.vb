@@ -80,6 +80,8 @@ Namespace Syntax
                             Return ParseDef(list)
                         Case "data"
                             Return ParseData(list)
+                        Case "record"
+                            Return ParseRecord(list)
                         Case "use"
                             Return ParseUse(list)
                         Case "module"
@@ -250,6 +252,100 @@ Namespace Syntax
             End If
 
             Return New DataDeclaration(nameAtom.Token.Text, typeParams, constructors, list.Span)
+        End Function
+
+        Private Function ParseRecord(list As SList) As AstNode
+            Dim items = list.Items
+            If items.Count < 3 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "record must be written (record TypeName (typeParams...) (field Type) ...)", "example: (record Point () (x F64) (y F64))")
+                Return New ErrorExprNode("malformed record", list.Span)
+            End If
+
+            Dim nameAtom = TryCast(items(1), SAtom)
+            If nameAtom Is Nothing OrElse nameAtom.Token.Kind <> TokenKind.TypeIdentifier Then
+                Report(DiagnosticCodes.MalformedForm, items(1).Span, "record type name must start with an uppercase letter", "example: (record Point () (x F64) (y F64))")
+                Return New ErrorExprNode("invalid record name", list.Span)
+            End If
+
+            Dim paramList = TryCast(items(2), SList)
+            If paramList Is Nothing Then
+                Report(DiagnosticCodes.MalformedForm, items(2).Span, "record requires a parenthesized type parameter list, even when empty", "write () when the type has no parameters: (record Point () (x F64) (y F64))")
+                Return New ErrorExprNode("missing record type parameter list", list.Span)
+            End If
+
+            Dim typeParams As New List(Of String)()
+            For Each p In paramList.Items
+                Dim pt = TryValueIdentifier(p)
+                If pt Is Nothing Then
+                    Report(DiagnosticCodes.MalformedForm, p.Span, "record type parameter must be a lowercase identifier", "example: (record Box (t) (value t))")
+                Else
+                    typeParams.Add(pt.Text)
+                End If
+            Next
+
+            Dim fields As New List(Of FieldDeclaration)()
+            Dim pendingFields As New List(Of AnnotationNode)()
+            Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
+            For i As Integer = 3 To items.Count - 1
+                If IsAnnotationForm(items(i)) Then
+                    pendingFields.Add(ParseAnnotation(DirectCast(items(i), SVector)))
+                    Continue For
+                End If
+                Dim field = ParseRecordField(items(i))
+                If field IsNot Nothing Then
+                    If pendingFields.Count > 0 Then
+                        field.AttachAnnotations(pendingFields)
+                        pendingFields.Clear()
+                    End If
+                    If field.Name IsNot Nothing Then
+                        If Not seen.Add(field.Name) Then
+                            Report(DiagnosticCodes.MalformedForm, field.Span,
+                                   String.Format("duplicate record field '{0}' in record '{1}'", field.Name, nameAtom.Token.Text),
+                                   "field names must be unique within a record")
+                        End If
+                    End If
+                    fields.Add(field)
+                End If
+            Next
+            If pendingFields.Count > 0 Then
+                Report(DiagnosticCodes.InvalidAnnotationPlacement, pendingFields(0).Span,
+                       "annotation has no record field target",
+                       "place [@name ...] immediately before a record field (name Type)")
+            End If
+            If fields.Count = 0 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "record must declare at least one named field", "example: (record Point () (x F64) (y F64))")
+            End If
+
+            Return New RecordDeclaration(nameAtom.Token.Text, typeParams, fields, list.Span)
+        End Function
+
+        Private Function ParseRecordField(node As SExpr) As FieldDeclaration
+            Dim list = TryCast(node, SList)
+            If list Is Nothing Then
+                Report(DiagnosticCodes.MalformedForm, node.Span, "record field must be written (fieldName Type)", "example: (x F64)")
+                Return Nothing
+            End If
+
+            Dim pending As New List(Of AnnotationNode)()
+            Dim idx As Integer = 0
+            While idx < list.Items.Count AndAlso IsAnnotationForm(list.Items(idx))
+                pending.Add(ParseAnnotation(DirectCast(list.Items(idx), SVector)))
+                idx += 1
+            End While
+
+            If list.Items.Count - idx <> 2 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "record field must be written (fieldName Type)", "example: (x F64)")
+                Return Nothing
+            End If
+            Dim nameTok = TryValueIdentifier(list.Items(idx))
+            If nameTok Is Nothing Then
+                Report(DiagnosticCodes.MalformedForm, list.Items(idx).Span, "record field name must be a lowercase value identifier", "example: (x F64)")
+                Return Nothing
+            End If
+            Dim fieldType = ParseType(list.Items(idx + 1))
+            Dim field As New FieldDeclaration(nameTok.Text, fieldType, list.Span)
+            If pending.Count > 0 Then field.AttachAnnotations(pending)
+            Return field
         End Function
 
         Private Function ParseConstructorDeclaration(node As SExpr) As ConstructorDeclaration
@@ -449,7 +545,7 @@ Namespace Syntax
                         Return ParseSet(list)
                     Case "at"
                         Return ParseAtExpr(list)
-                    Case "defn", "def", "data", "use", "module"
+                    Case "defn", "def", "data", "record", "use", "module"
                         Report(DiagnosticCodes.InvalidExpression, list.Span,
                                String.Format("definition form '{0}' is only allowed at top level", headTok.Text),
                                "move the definition out of the expression or use let/fn inside expressions")

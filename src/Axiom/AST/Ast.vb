@@ -162,6 +162,21 @@ Namespace Syntax
         End Sub
     End Class
 
+    Public NotInheritable Class RecordDeclaration
+        Inherits DefinitionNode
+
+        Public ReadOnly Property Name As String
+        Public ReadOnly Property TypeParameters As List(Of String)
+        Public ReadOnly Property Fields As List(Of FieldDeclaration)
+
+        Public Sub New(name As String, typeParameters As List(Of String), fields As List(Of FieldDeclaration), span As SourceSpan)
+            MyBase.New(span)
+            Me.Name = name
+            Me.TypeParameters = typeParameters
+            Me.Fields = fields
+        End Sub
+    End Class
+
     Public NotInheritable Class UseDeclaration
         Inherits DefinitionNode
 

@@ -82,6 +82,7 @@ Namespace CodeGen
         ' -----------------------------------------------------------------
 
         Friend Function InferBuiltinConstructorCall(ctorName As String, expr As CallExprNode, scope As InferScope) As AxType
+            If _recordDecls.ContainsKey(ctorName) Then Return InferRecordConstructor(ctorName, expr, scope)
             Select Case ctorName
                 Case "Some"
                     If expr.Arguments.Count <> 1 Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "Some requires exactly one argument", Nothing)
@@ -107,6 +108,24 @@ Namespace CodeGen
         End Function
 
         Friend Function InferBuiltinConstructorCallExpected(ctorName As String, expr As CallExprNode, expected As AxType, scope As InferScope) As AxType
+            If _recordDecls.ContainsKey(ctorName) Then
+                Dim recType = ResolveRecordType(ctorName, expr.Span, "record constructor")
+                If expected IsNot Nothing AndAlso expected.IsRecord AndAlso String.Equals(expected.RecordName, ctorName, StringComparison.Ordinal) Then
+                    If expr.Arguments.Count <> expected.TupleElements.Count Then
+                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                             "record '" & ctorName & "' expects " & expected.TupleElements.Count & " field argument(s), found " & expr.Arguments.Count,
+                             "pass fields in declaration order: " & String.Join(", ", expected.RecordFieldNames))
+                    End If
+                    For i As Integer = 0 To expr.Arguments.Count - 1
+                        InferExprExpected(expr.Arguments(i), expected.TupleElements(i), scope, "field '" & expected.RecordFieldNames(i) & "' of record '" & ctorName & "'")
+                    Next
+                    _exprTypes(expr) = expected
+                    Return expected
+                End If
+                Dim t = InferRecordConstructor(ctorName, expr, scope)
+                _exprTypes(expr) = t
+                Return t
+            End If
             Select Case ctorName
                 Case "Some"
                     If expr.Arguments.Count <> 1 Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "Some requires exactly one argument", Nothing)
@@ -193,6 +212,15 @@ Namespace CodeGen
         End Function
 
         Friend Function EmitStdConstructorCall(ctx As FunctionContext, ctorName As String, callExpr As CallExprNode) As IRValue
+            If _recordDecls.ContainsKey(ctorName) Then
+                Dim args = EvalArgs(ctx, callExpr)
+                Dim tup = CallRuntime(ctx, "axm_tuple_new", IRType.Ptr, IRConstant.Int(args.Count, 64))
+                For i As Integer = 0 To args.Count - 1
+                    Dim w = EmitToWord(ctx, args(i), TypeOfExpr(callExpr.Arguments(i)))
+                    CallRuntimeVoid(ctx, "axm_tuple_set", tup, IRConstant.Int(i, 64), w)
+                Next
+                Return tup
+            End If
             Select Case ctorName
                 Case "Some"
                     Dim v = EmitExpr(ctx, callExpr.Arguments(0))
@@ -548,6 +576,20 @@ Namespace CodeGen
             End If
             Dim ctorPat = TryCast(pattern, ConstructorPatternNode)
             If ctorPat IsNot Nothing Then
+                If _recordDecls.ContainsKey(ctorPat.Name) Then
+                    If Not scrutType.IsRecord OrElse Not String.Equals(scrutType.RecordName, ctorPat.Name, StringComparison.Ordinal) Then
+                        Fail(ctorPat.Span, DiagnosticCodes.IRTypeMismatch, "record pattern '" & ctorPat.Name & "' does not match type " & scrutType.Describe(), Nothing)
+                    End If
+                    If ctorPat.Arguments.Count <> scrutType.TupleElements.Count Then
+                        Fail(ctorPat.Span, DiagnosticCodes.IRTypeMismatch,
+                             "record pattern '" & ctorPat.Name & "' expects " & scrutType.TupleElements.Count & " subpattern(s), found " & ctorPat.Arguments.Count, Nothing)
+                    End If
+                    Dim recRefutable = False
+                    For i As Integer = 0 To ctorPat.Arguments.Count - 1
+                        If InferPattern(ctorPat.Arguments(i), scrutType.TupleElements(i), bindScope, outerScope) Then recRefutable = True
+                    Next
+                    Return recRefutable
+                End If
                 Select Case ctorPat.Name
                     Case "Some"
                         If Not scrutType.IsOpt OrElse ctorPat.Arguments.Count <> 1 Then Fail(ctorPat.Span, DiagnosticCodes.IRTypeMismatch, "Some pattern requires (Opt T) and one argument", Nothing)
@@ -573,7 +615,7 @@ Namespace CodeGen
                         InferPattern(ctorPat.Arguments(1), scrutType, bindScope, outerScope)
                         Return True
                     Case Else
-                        Fail(ctorPat.Span, DiagnosticCodes.IRUnsupported, "unsupported constructor pattern '" & ctorPat.Name & "'", "user data declarations are not supported by the LLVM backend yet")
+                        Fail(ctorPat.Span, DiagnosticCodes.IRUnsupported, "unsupported constructor pattern '" & ctorPat.Name & "'", "only built-in Some/None/Ok/Err/Nil/Cons patterns and declared record patterns are supported by the LLVM backend")
                 End Select
             End If
             Fail(pattern.Span, DiagnosticCodes.IRUnsupported, "unsupported pattern kind '" & pattern.GetType().Name & "'", Nothing)
@@ -670,6 +712,19 @@ Namespace CodeGen
                 Return acc
             End If
             Dim ctorPat = DirectCast(pattern, ConstructorPatternNode)
+            If t.IsRecord Then
+                If Not String.Equals(ctorPat.Name, t.RecordName, StringComparison.Ordinal) Then
+                    Return IRConstant.Bool(False)
+                End If
+                Dim acc As IRValue = IRConstant.Bool(True)
+                For i As Integer = 0 To ctorPat.Arguments.Count - 1
+                    Dim fw = CallRuntime(ctx, "axm_tuple_get", IRType.I64, value, IRConstant.Int(i, 64))
+                    Dim fv = EmitFromWord(ctx, fw, t.TupleElements(i))
+                    Dim c = PatternCondition(ctx, ctorPat.Arguments(i), fv, t.TupleElements(i))
+                    acc = EmitBinary(ctx, IRBinaryOp.And, acc, c, IRType.I1)
+                Next
+                Return acc
+            End If
             Select Case ctorPat.Name
                 Case "Some"
                     Dim isSomeW = CallRuntime(ctx, "axm_opt_is_some", IRType.I64, value)
@@ -792,6 +847,16 @@ Namespace CodeGen
             End If
             Dim ctorPat = TryCast(pattern, ConstructorPatternNode)
             If ctorPat IsNot Nothing Then
+                If t.IsRecord Then
+                    If String.Equals(ctorPat.Name, t.RecordName, StringComparison.Ordinal) Then
+                        For i As Integer = 0 To ctorPat.Arguments.Count - 1
+                            Dim fw = CallRuntime(ctx, "axm_tuple_get", IRType.I64, value, IRConstant.Int(i, 64))
+                            Dim fv = EmitFromWord(ctx, fw, t.TupleElements(i))
+                            BindEmitPatternFromValue(ctx, ctorPat.Arguments(i), t.TupleElements(i), fv)
+                        Next
+                    End If
+                    Return
+                End If
                 Select Case ctorPat.Name
                     Case "Some"
                         If ctorPat.Arguments.Count = 1 Then

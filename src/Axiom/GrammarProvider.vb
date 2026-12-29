@@ -6,7 +6,7 @@ Public Module GrammarProvider
 
     Public Function GetGrammarJson() As String
         Dim reservedWords As String() = {
-            "def", "defn", "data", "use", "module", "if", "when", "guard",
+            "def", "defn", "data", "record", "use", "module", "if", "when", "guard",
             "let", "fn", "loop", "recur", "for", "for_collect", "while",
             "match", "and", "or", "set!", "cond", "else", "_", "as", "at", "->", "true", "false"
         }
@@ -14,7 +14,8 @@ Public Module GrammarProvider
         Dim rules As New Dictionary(Of String, String) From {
             {"program", "form*"},
             {"form", "def | expr"},
-            {"def", "annotation* ((defn ident param* -> type expr+) | (def ident type expr) | (data Uident (ident*) ctor*) | (use modid ([ident*] | *)) | (module modid form*))"},
+            {"def", "annotation* ((defn ident param* -> type expr+) | (def ident type expr) | (data Uident (ident*) ctor*) | (record Uident (ident*) recordField+) | (use modid ([ident*] | *)) | (module modid form*))"},
+            {"recordField", "(ident type)"},
             {"annotation", "[""@"" ident literal*]  ; attaches to the immediately following symbol, parameter, binding or field"},
             {"param", "(ident type)"},
             {"fparam", "ident | (ident type)"},

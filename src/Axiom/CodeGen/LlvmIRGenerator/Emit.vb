@@ -64,11 +64,125 @@ Namespace CodeGen
                 If defn IsNot Nothing Then PopulateFunction(defn)
             Next
 
+            If IsLibraryModuleKind() AndAlso ExportedFunctions IsNot Nothing Then
+                EmitExportWrappers()
+            End If
+
             If IsLibraryModuleKind() Then
                 EmitLibraryInitFunction()
             Else
                 EmitEntryFunction()
             End If
+        End Sub
+
+        Private Function GetExportStructType(t As AxType) As IRType
+            Dim existing As IRType = Nothing
+            If _exportStructTypes.TryGetValue(t.RecordName, existing) Then Return existing
+            Dim fieldTypes As New List(Of IRType)()
+            For Each ft In t.TupleElements
+                If ft.IsBool Then
+                    fieldTypes.Add(IRType.I8)
+                Else
+                    fieldTypes.Add(ft.IRType)
+                End If
+            Next
+            Dim structType = _module.AddStructType(RecordCName(t.RecordName), fieldTypes.ToArray())
+            _exportStructTypes(t.RecordName) = structType
+            Return structType
+        End Function
+
+        Private Function ExportAbiIrType(t As AxType) As IRType
+            If t Is Nothing OrElse t.IsUnit OrElse t.IsBottom Then Return IRType.Void
+            If IsCReprRecord(t) Then Return GetExportStructType(t)
+            Return t.IRType
+        End Function
+
+        Private Function EmitStructFieldPtr(ctx As FunctionContext, structType As IRType, basePointer As IRValue, fieldIndex As Integer) As IRRegister
+            Dim reg = NewRegister(ctx, IRType.Ptr, "fgep")
+            Dim indices As New List(Of IRValue) From {IRConstant.Int(0, 32), IRConstant.Int(fieldIndex, 32)}
+            Dim inst As New IRGetElementPtrInstruction(structType, basePointer, indices) With {.Result = reg}
+            ctx.CurrentBlock.Add(inst)
+            Return reg
+        End Function
+
+        Private Sub EmitExportWrappers()
+            For Each apiFn In ExportedFunctions
+                Dim sig As FunctionSignature = Nothing
+                If Not _functions.TryGetValue(apiFn.Name, sig) Then Continue For
+                Dim retIr = ExportAbiIrType(sig.ReturnType)
+                Dim params As New List(Of IRParameter)()
+                For i As Integer = 0 To sig.ParameterTypes.Count - 1
+                    params.Add(New IRParameter("w" & i.ToString(CultureInfo.InvariantCulture), ExportAbiIrType(sig.ParameterTypes(i))))
+                Next
+                Dim linkage As IRLinkage = If(_moduleKind = AxiomModuleKind.Library, IRLinkage.DLLExport, IRLinkage.Public)
+                Dim fn As New IRFunction(apiFn.SymbolName, retIr, params, isDeclaration:=False) With {
+                    .Linkage = linkage
+                }
+                _module.AddFunction(fn)
+                Dim entry = fn.AddBlock("entry")
+                Dim ctx As New FunctionContext(fn, entry)
+                ctx.CurrentBlock = entry
+                ctx.BlockTerminated = False
+
+                Dim callArgs As New List(Of IRValue)()
+                For i As Integer = 0 To sig.ParameterTypes.Count - 1
+                    Dim pt = sig.ParameterTypes(i)
+                    Dim paramReg As New IRRegister("w" & i.ToString(CultureInfo.InvariantCulture), ExportAbiIrType(pt))
+                    If IsCReprRecord(pt) Then
+                        Dim structType = GetExportStructType(pt)
+                        Dim slot = EmitAlloca(ctx, structType, "recin")
+                        EmitStore(ctx, slot, structType, paramReg)
+                        Dim tup = CallRuntime(ctx, "axm_tuple_new", IRType.Ptr, IRConstant.Int(pt.TupleElements.Count, 64))
+                        For j As Integer = 0 To pt.TupleElements.Count - 1
+                            Dim ft = pt.TupleElements(j)
+                            Dim fieldPtr = EmitStructFieldPtr(ctx, structType, slot, j)
+                            Dim fieldIr = If(ft.IsBool, IRType.I8, ft.IRType)
+                            Dim raw = EmitLoad(ctx, fieldPtr, fieldIr)
+                            Dim word As IRValue
+                            If ft.IsBool Then
+                                Dim b = EmitCast(ctx, IRCastOp.Trunc, raw, IRType.I8, IRType.I1)
+                                word = EmitToWord(ctx, b, ft)
+                            Else
+                                word = EmitToWord(ctx, raw, ft)
+                            End If
+                            CallRuntimeVoid(ctx, "axm_tuple_set", tup, IRConstant.Int(j, 64), word)
+                        Next
+                        callArgs.Add(tup)
+                    Else
+                        callArgs.Add(paramReg)
+                    End If
+                Next
+
+                Dim result As IRRegister = Nothing
+                If sig.ReturnType.IsVoid Then
+                    EmitCall(ctx, IRType.Void, New IRGlobalRef(sig.IRName), callArgs)
+                Else
+                    result = EmitCall(ctx, sig.ReturnType.IRType, New IRGlobalRef(sig.IRName), callArgs)
+                End If
+
+                If sig.ReturnType.IsVoid Then
+                    EmitRetVoid(ctx)
+                ElseIf IsCReprRecord(sig.ReturnType) Then
+                    Dim structType = GetExportStructType(sig.ReturnType)
+                    Dim outSlot = EmitAlloca(ctx, structType, "recout")
+                    For j As Integer = 0 To sig.ReturnType.TupleElements.Count - 1
+                        Dim ft = sig.ReturnType.TupleElements(j)
+                        Dim word = CallRuntime(ctx, "axm_tuple_get", IRType.I64, result, IRConstant.Int(j, 64))
+                        Dim typed = EmitFromWord(ctx, word, ft)
+                        Dim fieldPtr = EmitStructFieldPtr(ctx, structType, outSlot, j)
+                        If ft.IsBool Then
+                            Dim b8 = EmitCast(ctx, IRCastOp.ZExt, typed, IRType.I1, IRType.I8)
+                            EmitStore(ctx, fieldPtr, IRType.I8, b8)
+                        Else
+                            EmitStore(ctx, fieldPtr, ft.IRType, typed)
+                        End If
+                    Next
+                    Dim structVal = EmitLoad(ctx, outSlot, structType)
+                    EmitRet(ctx, structVal)
+                Else
+                    EmitRet(ctx, result)
+                End If
+            Next
         End Sub
 
         Private Function ZeroConstant(t As IRType) As IRConstant
@@ -716,6 +830,18 @@ Namespace CodeGen
         End Function
 
         Private Function EmitCallExpr(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
+            Dim fieldCallee = TryCast(callExpr.Callee, NameExprNode)
+            If fieldCallee IsNot Nothing AndAlso fieldCallee.Kind = IdentifierKind.FieldAccessor AndAlso fieldCallee.Text.Length > 1 Then
+                Dim fieldName = fieldCallee.Text.Substring(1)
+                Dim recvType = TypeOfExpr(callExpr.Arguments(0))
+                Dim idx = recvType.FieldIndex(fieldName)
+                If idx < 0 Then
+                    Fail(callExpr.Span, DiagnosticCodes.IRTypeMismatch, "record '" & recvType.RecordName & "' has no field '" & fieldName & "'", Nothing)
+                End If
+                Dim recvValue = EmitExpr(ctx, callExpr.Arguments(0))
+                Dim word = CallRuntime(ctx, "axm_tuple_get", IRType.I64, recvValue, IRConstant.Int(idx, 64))
+                Return EmitFromWord(ctx, word, recvType.TupleElements(idx))
+            End If
             Dim name = DirectCastName(callExpr.Callee)
             If name Is Nothing Then
                 Dim ctorName = ConstructorCallName(callExpr.Callee)

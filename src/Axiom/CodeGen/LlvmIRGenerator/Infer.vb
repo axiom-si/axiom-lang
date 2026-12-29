@@ -36,6 +36,7 @@ Namespace CodeGen
         Private ReadOnly _moduleKind As AxiomModuleKind
         Private ReadOnly _exportFilter As List(Of String)
         Private ReadOnly _externalFunctions As IReadOnlyList(Of AxiomExternalFunction)
+        Private ReadOnly _externalRecords As IReadOnlyList(Of AxiomExternalRecord)
         Private ReadOnly _resources As IReadOnlyDictionary(Of String, AxiomProjectResource)
 
         Private _module As IRModule
@@ -48,8 +49,13 @@ Namespace CodeGen
         Private ReadOnly _functionObjects As New Dictionary(Of String, IRFunction)(StringComparer.Ordinal)
         Private _libraryInitObject As IRFunction
         Public Property ExportedFunctions As IReadOnlyList(Of AxiomApiFunction)
+        Friend ReadOnly _exportRecords As New Dictionary(Of String, AxiomApiRecord)(StringComparer.Ordinal)
+        Friend ReadOnly _exportStructTypes As New Dictionary(Of String, IRType)(StringComparer.Ordinal)
         Private ReadOnly _exprTypes As New Dictionary(Of ExprNode, AxType)()
         Private ReadOnly _inferLoopStack As New Stack(Of List(Of AxType))()
+        Private ReadOnly _recordDecls As New Dictionary(Of String, RecordDeclaration)(StringComparer.Ordinal)
+        Private ReadOnly _resolvedRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+        Private ReadOnly _resolvingRecords As New HashSet(Of String)(StringComparer.Ordinal)
 
         Private _stringGlobals As Dictionary(Of String, String)
         Private _stringCounter As Integer
@@ -69,7 +75,7 @@ Namespace CodeGen
             }, bag, moduleName, AxiomModuleKind.Executable, Nothing)
         End Sub
 
-        Public Sub New(units As IList(Of KeyValuePair(Of String, ProgramNode)), bag As DiagnosticBag, moduleName As String, moduleKind As AxiomModuleKind, Optional exportNames As IEnumerable(Of String) = Nothing, Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing, Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing)
+        Public Sub New(units As IList(Of KeyValuePair(Of String, ProgramNode)), bag As DiagnosticBag, moduleName As String, moduleKind As AxiomModuleKind, Optional exportNames As IEnumerable(Of String) = Nothing, Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing, Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing, Optional externalRecords As IEnumerable(Of AxiomExternalRecord) = Nothing)
             Me._unitList = units
             Me._program = If(units IsNot Nothing AndAlso units.Count > 0, units(0).Value, Nothing)
             Me._bag = bag
@@ -85,6 +91,9 @@ Namespace CodeGen
             End If
             If resources IsNot Nothing Then
                 Me._resources = resources.ToDictionary(Function(r) r.Name, Function(r) r, StringComparer.Ordinal)
+            End If
+            If externalRecords IsNot Nothing Then
+                Me._externalRecords = externalRecords.ToList()
             End If
         End Sub
 
@@ -124,6 +133,7 @@ Namespace CodeGen
         End Function
 
         Private Sub CollectDefinitions()
+            RegisterRecordDeclarations()
             For Each form In _forms
                 _currentFileName = FormFile(form)
                 Dim defn = TryCast(form, DefnDeclaration)
@@ -133,7 +143,7 @@ Namespace CodeGen
                     End If
                     Dim sig As New FunctionSignature With {
                         .Name = defn.Name,
-                        .IRName = MangleGlobal("axm_fn_", defn.Name),
+                        .IRName = MangleGlobal(If(_moduleKind = AxiomModuleKind.Library OrElse _moduleKind = AxiomModuleKind.StaticLibrary, "axm_impl_", "axm_fn_"), defn.Name),
                         .ReturnType = ResolveType(defn.ReturnType, defn.ReturnType.Span, "return type of '" & defn.Name & "'"),
                         .Declaration = defn
                     }
@@ -158,7 +168,7 @@ Namespace CodeGen
                     End If
                     Dim extSig As New FunctionSignature With {
                         .Name = ext.Name,
-                        .IRName = MangleGlobal("axm_fn_", ext.Name),
+                        .IRName = MangleGlobal("axm_impl_", ext.Name),
                         .ReturnType = ResolveType(ext.Declaration.ReturnType, ext.Declaration.ReturnType.Span, "return type of referenced function '" & ext.Name & "'"),
                         .Declaration = ext.Declaration,
                         .IsExternal = True
@@ -197,9 +207,23 @@ Namespace CodeGen
                 _currentFileName = FormFile(form)
                 If TypeOf form Is DataDeclaration Then
                     Fail(form.Span, DiagnosticCodes.IRUnsupported,
-                         "data declarations (algebraic data types) are not supported by the LLVM backend yet",
-                         "the current LLVM backend supports Int, Bool, F64, Str, functions, def, let, if/when/cond, and/or, loop/recur, while, for over range, println/print, read_int and arithmetic")
+                         "multi-constructor data declarations (algebraic data types) are not supported by the LLVM backend yet",
+                         "use (record Name () (field Type) ...) for named product types; multi-constructor data matching is planned for a later backend stage")
                 End If
+            Next
+
+            ' Force resolution of all records so definition/cycle errors are reported eagerly.
+            For Each recordName In _recordDecls.Keys.ToList()
+                Dim recType = ResolveRecordType(recordName, _recordDecls(recordName).Span, "record definition")
+                Dim fields = _recordDecls(recordName).Fields
+                For i As Integer = 0 To fields.Count - 1
+                    If recType.TupleElements(i).IsVoid Then
+                        Fail(fields(i).Span, DiagnosticCodes.IRUnsupported, "record field '" & fields(i).Name & "' of '" & recordName & "' must have a value type", Nothing)
+                    End If
+                    If recType.TupleElements(i).IsVector Then
+                        Fail(fields(i).Span, DiagnosticCodes.IRUnsupported, "SIMD vectors cannot be stored inside record fields", Nothing)
+                    End If
+                Next
             Next
 
             If _moduleKind = AxiomModuleKind.Library OrElse _moduleKind = AxiomModuleKind.StaticLibrary Then
@@ -243,6 +267,7 @@ Namespace CodeGen
         End Function
 
         Private Sub BuildExportedFunctions()
+            _exportRecords.Clear()
             Dim list As New List(Of AxiomApiFunction)()
             For Each sig In _exports
                 If sig.ReturnType.IsArray Then
@@ -263,15 +288,62 @@ Namespace CodeGen
                              "pass (Arr F64)/(Arr F32) buffers across the ABI and construct vectors inside the function with v4_load/v4_splat")
                     End If
                     Dim pName = If(i < sig.Declaration.Parameters.Count, sig.Declaration.Parameters(i).Name, "arg" & i.ToString())
-                    pars.Add(New AxiomApiParameter(pName, ToApiType(sig.ParameterTypes(i)), ToCApiType(sig.ParameterTypes(i))))
+                    Dim pt = sig.ParameterTypes(i)
+                    pars.Add(New AxiomApiParameter(pName, ToApiType(pt), ToCApiType(pt), GetApiRecord(pt)))
                 Next
-                list.Add(New AxiomApiFunction(sig.Name, sig.IRName, ToApiType(sig.ReturnType), pars, ToCApiType(sig.ReturnType)))
+                Dim returnRecord = GetApiRecord(sig.ReturnType)
+                list.Add(New AxiomApiFunction(sig.Name, MangleGlobal("axm_fn_", sig.Name), ToApiType(sig.ReturnType), pars, ToCApiType(sig.ReturnType), returnRecord))
             Next
             Me.ExportedFunctions = list.AsReadOnly()
         End Sub
 
+        Friend Shared Function IsScalarRecordFieldType(t As AxType) As Boolean
+            If t Is Nothing OrElse t.IsVoid OrElse t.IsBottom Then Return False
+            Return t.IsInteger OrElse t.IsFloat OrElse t.IsBool OrElse t.IsChar OrElse t.IsOrdering
+        End Function
+
+        Friend Shared Function IsCReprRecord(t As AxType) As Boolean
+            If t Is Nothing OrElse Not t.IsRecord OrElse t.TupleElements Is Nothing Then Return False
+            If t.TupleElements.Count = 0 Then Return False
+            For Each ft In t.TupleElements
+                If Not IsScalarRecordFieldType(ft) Then Return False
+            Next
+            Return True
+        End Function
+
+        Friend Shared Function RecordCName(name As String) As String
+            Dim sb As New System.Text.StringBuilder("AxmRec_")
+            For Each ch In If(name, "Record")
+                Dim code = AscW(ch)
+                Dim ok = (code >= 48 AndAlso code <= 57) OrElse (code >= 65 AndAlso code <= 90) OrElse (code >= 97 AndAlso code <= 122) OrElse code = 95
+                If ok Then sb.Append(ch) Else sb.Append("_"c)
+            Next
+            Return sb.ToString()
+        End Function
+
+        Private Function GetApiRecord(t As AxType) As AxiomApiRecord
+            If t Is Nothing OrElse Not t.IsRecord Then Return Nothing
+            Dim existing As AxiomApiRecord = Nothing
+            If _exportRecords.TryGetValue(t.RecordName, existing) Then Return existing
+            Dim cRepr = IsCReprRecord(t)
+            Dim fields As New List(Of AxiomApiRecordField)()
+            If cRepr Then
+                For i As Integer = 0 To t.TupleElements.Count - 1
+                    Dim ft = t.TupleElements(i)
+                    fields.Add(New AxiomApiRecordField(If(t.RecordFieldNames IsNot Nothing AndAlso i < t.RecordFieldNames.Count, t.RecordFieldNames(i), "f" & i.ToString()), ToCApiType(ft), ToApiType(ft)))
+                Next
+            End If
+            Dim rec As New AxiomApiRecord(t.RecordName, RecordCName(t.RecordName), cRepr, fields)
+            _exportRecords(t.RecordName) = rec
+            Return rec
+        End Function
+
         Private Function ToApiType(t As AxType) As AxiomApiType
             If t.IsUnit Then Return AxiomApiType.Void
+            If t.IsRecord Then
+                If IsCReprRecord(t) Then Return AxiomApiType.Record
+                Return AxiomApiType.OpaquePointer
+            End If
             Select Case t.Kind
                 Case AxKind.Bool
                     Return AxiomApiType.Boolean
@@ -297,12 +369,16 @@ Namespace CodeGen
                     If t.IRType.Kind = IRTypeKind.Float32 Then Return AxiomApiType.Float32
                     Return AxiomApiType.Float64
             End Select
-            Return AxiomApiType.Int64
+            Return AxiomApiType.OpaquePointer
         End Function
 
         ''' <summary>Maps an AXIOM type to the exact C/C++ ABI type used by exported function signatures.</summary>
         Private Function ToCApiType(t As AxType) As String
             If t Is Nothing OrElse t.IsUnit OrElse t.IsBottom Then Return "void"
+            If t.IsRecord Then
+                If IsCReprRecord(t) Then Return RecordCName(t.RecordName)
+                Return "void*"
+            End If
             Select Case t.Kind
                 Case AxKind.Bool
                     Return "bool"
@@ -390,8 +466,11 @@ Namespace CodeGen
                     Case "I64", "U64"
                         Return AxType.IntegerType(IRType.I64)
                     Case Else
+                        If _recordDecls.ContainsKey(named.Name) Then
+                            Return ResolveRecordType(named.Name, span, context)
+                        End If
                         Fail(span, DiagnosticCodes.IRUnsupported, "type '" & named.Name & "' is not supported by the LLVM backend for " & context,
-                             "supported types: Int, I8/I16/I32/I64, U8/U16/U32/U64, F32, F64, Bool, Char, Str, Bytes, Ordering, Unit, (Opt T), (Res T E), (Vec T), (List T), (Set T), (Map K V), (Ref T), (Tuple ...), (-> ...)")
+                             "supported types: Int, I8/I16/I32/I64, U8/U16/U32/U64, F32, F64, Bool, Char, Str, Bytes, Ordering, Unit, (Opt T), (Res T E), (Vec T), (List T), (Set T), (Map K V), (Ref T), (Tuple ...), (-> ...), declared record types")
                 End Select
             End If
 
@@ -489,6 +568,10 @@ Namespace CodeGen
                         End If
                         Dim elem = ResolveType(app.Arguments(0), app.Arguments(0).Span, "element type of " & app.Name & " for " & context)
                         Return AxType.HandleOf(app.Name, elem)
+                    Case Else
+                        If _recordDecls.ContainsKey(app.Name) Then
+                            Fail(span, DiagnosticCodes.IRUnsupported, "generic record '" & app.Name & "' is not supported by the LLVM backend yet", "use concrete record types without type arguments")
+                        End If
                 End Select
             End If
 
@@ -511,6 +594,101 @@ Namespace CodeGen
             Fail(span, DiagnosticCodes.IRUnsupported, "this type form is not supported by the LLVM backend for " & context,
                  "supported types: Int, I8/I16/I32/I64, U8/U16/U32/U64, F32, F64, Bool, Char, Str, Bytes, Ordering, Unit, (Arr T), (Vec T), (Opt T), (Res T E), (List T), (Set T), (Map K V), (Ref T), (Tuple ...), (-> ...), (V2/V4/V8/V16 T), Dsu, Heap, Deque, SegTree, Fenwick, Graph, Rng")
             Return AxType.BottomType
+        End Function
+
+        Private Sub RegisterRecordDeclarations()
+            _recordDecls.Clear()
+            _resolvedRecords.Clear()
+            _resolvingRecords.Clear()
+            For Each form In _forms
+                Dim recDecl = TryCast(form, RecordDeclaration)
+                If recDecl Is Nothing Then Continue For
+                _currentFileName = FormFile(form)
+                If _recordDecls.ContainsKey(recDecl.Name) Then
+                    Fail(recDecl.Span, DiagnosticCodes.IRUnsupported, "duplicate record definition '" & recDecl.Name & "'", "record type names must be unique")
+                End If
+                If _functions.ContainsKey(recDecl.Name) Then
+                    Fail(recDecl.Span, DiagnosticCodes.IRUnsupported, "record name '" & recDecl.Name & "' conflicts with a function name", "type and value names share the top-level namespace")
+                End If
+                _recordDecls(recDecl.Name) = recDecl
+            Next
+            Dim localNames As New HashSet(Of String)(_recordDecls.Keys, StringComparer.Ordinal)
+            If _externalRecords IsNot Nothing Then
+                For Each ext In _externalRecords
+                    If localNames.Contains(ext.Name) Then Continue For
+                    If _recordDecls.ContainsKey(ext.Name) Then
+                        Fail(ext.Declaration.Span, DiagnosticCodes.IRUnsupported, "duplicate referenced record '" & ext.Name & "'", "referenced AXIOM libraries must export distinct record type names")
+                    End If
+                    _recordDecls(ext.Name) = ext.Declaration
+                    _formFiles(ext.Declaration) = ext.SourceFile
+                Next
+            End If
+        End Sub
+
+        Friend Function ResolveRecordType(name As String, span As SourceSpan, context As String) As AxType
+            Dim existing As AxType = Nothing
+            If _resolvedRecords.TryGetValue(name, existing) Then Return existing
+            Dim decl As RecordDeclaration = Nothing
+            If Not _recordDecls.TryGetValue(name, decl) Then
+                Fail(span, DiagnosticCodes.IRUnsupported, "type '" & name & "' is not defined (" & context & ")", "declare it with (record " & name & " () (field Type) ...) or use a supported built-in type")
+            End If
+            If decl.TypeParameters IsNot Nothing AndAlso decl.TypeParameters.Count > 0 Then
+                Fail(decl.Span, DiagnosticCodes.IRUnsupported, "generic record '" & name & "' is not supported by the LLVM backend yet", "use a concrete record without type parameters")
+            End If
+            If Not _resolvingRecords.Add(name) Then
+                Fail(span, DiagnosticCodes.IRUnsupported, "record field types must not form a cycle (involving '" & name & "')", "break the recursive field dependency with a Vec/Map index or an indirect handle")
+            End If
+            Try
+                Dim fieldNames As New List(Of String)()
+                Dim fieldTypes As New List(Of AxType)()
+                For Each f In decl.Fields
+                    If String.IsNullOrEmpty(f.Name) Then
+                        Fail(f.Span, DiagnosticCodes.IRUnsupported, "record fields must have names", "write (fieldName Type)")
+                    End If
+                    Dim ft = ResolveType(f.TypeAnnotation, f.TypeAnnotation.Span, "field '" & f.Name & "' of record '" & name & "'")
+                    fieldNames.Add(f.Name)
+                    fieldTypes.Add(ft)
+                Next
+                Dim recType = AxType.RecordOf(name, fieldNames, fieldTypes)
+                _resolvedRecords(name) = recType
+                Return recType
+            Finally
+                _resolvingRecords.Remove(name)
+            End Try
+        End Function
+
+        Private Function InferRecordFieldType(recType As AxType, fieldName As String, fieldSpan As SourceSpan) As AxType
+            Dim idx = recType.FieldIndex(fieldName)
+            If idx < 0 Then
+                Fail(fieldSpan, DiagnosticCodes.IRTypeMismatch, "record '" & recType.RecordName & "' has no field '" & fieldName & "'", "available fields: " & String.Join(", ", recType.RecordFieldNames))
+            End If
+            Return recType.TupleElements(idx)
+        End Function
+
+        Friend Function InferRecordConstructor(ctorName As String, expr As CallExprNode, scope As InferScope) As AxType
+            Dim recType = ResolveRecordType(ctorName, expr.Span, "record constructor")
+            If expr.Arguments.Count <> recType.TupleElements.Count Then
+                Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                     "record '" & ctorName & "' expects " & recType.TupleElements.Count & " field argument(s), found " & expr.Arguments.Count,
+                     "pass fields in declaration order: " & String.Join(", ", recType.RecordFieldNames))
+            End If
+            For i As Integer = 0 To expr.Arguments.Count - 1
+                InferExprExpected(expr.Arguments(i), recType.TupleElements(i), scope, "field '" & recType.RecordFieldNames(i) & "' of record '" & ctorName & "'")
+            Next
+            Return recType
+        End Function
+
+        Private Function InferFieldAccess(expr As CallExprNode, fieldName As String, scope As InferScope) As AxType
+            If expr.Arguments.Count <> 1 Then
+                Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "field access '." & fieldName & "' requires exactly one record argument", Nothing)
+            End If
+            Dim recvType = InferExpr(expr.Arguments(0), scope)
+            If Not recvType.IsRecord Then
+                Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch,
+                     "field access '." & fieldName & "' requires a record value, found " & recvType.Describe(),
+                     "field accessors work only on record types declared with (record ...)")
+            End If
+            Return InferRecordFieldType(recvType, fieldName, expr.Span)
         End Function
 
         Private Sub InferAll()
@@ -709,6 +887,9 @@ Namespace CodeGen
                         If IsBuiltinConstructorName(expr.Text) Then
                             Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "constructor '" & expr.Text & "' must be applied to its field arguments", Nothing)
                         End If
+                        If _recordDecls.ContainsKey(expr.Text) Then
+                            Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "record constructor '" & expr.Text & "' must be applied to its field arguments", "write (" & expr.Text & " field1 field2 ...) in declaration order")
+                        End If
                 End Select
             End If
             Fail(expr.Span, DiagnosticCodes.IRUnsupported,
@@ -727,9 +908,18 @@ Namespace CodeGen
 
         Private Function InferCall(expr As CallExprNode, scope As InferScope) As AxType
             Dim name = DirectCastName(expr.Callee)
+            Dim fieldCallee = TryCast(expr.Callee, NameExprNode)
+            If name Is Nothing AndAlso fieldCallee IsNot Nothing AndAlso fieldCallee.Kind = IdentifierKind.FieldAccessor Then
+                If fieldCallee.Text.Length > 1 Then
+                    Return InferFieldAccess(expr, fieldCallee.Text.Substring(1), scope)
+                End If
+            End If
             If name Is Nothing Then
                 Dim ctorName = ConstructorCallName(expr.Callee)
                 If ctorName IsNot Nothing Then
+                    If _recordDecls.ContainsKey(ctorName) Then
+                        Return InferRecordConstructor(ctorName, expr, scope)
+                    End If
                     Return InferBuiltinConstructorCall(ctorName, expr, scope)
                 End If
                 Dim calleeType = InferExpr(expr.Callee, scope)
@@ -1120,6 +1310,9 @@ Namespace CodeGen
             If baseType.IsOpt Then
                 Fail(exprSpan, DiagnosticCodes.IRTypeMismatch, "Opt values are not indexable; use match or at on the contained value", Nothing)
             End If
+            If baseType.IsRecord Then
+                Fail(exprSpan, DiagnosticCodes.IRTypeMismatch, "record " & baseType.RecordName & " is not indexable with at; use field access (.field r)", "records are accessed by field name, e.g. (.x r)")
+            End If
             Fail(exprSpan, DiagnosticCodes.IRTypeMismatch, "type " & baseType.Describe() & " is not indexable with at", "at supports Vec, Arr, Str, Bytes, Map, Tuple, Ref and SIMD vectors")
             Return AxType.BottomType
         End Function
@@ -1156,7 +1349,7 @@ Namespace CodeGen
                 InferExprExpected(expr.Value, finalContainer.ValueType, scope, "set! map value")
                 Return AxType.UnitType
             End If
-            If containerType.IsStr OrElse containerType.IsList OrElse containerType.IsTuple OrElse containerType.IsSet OrElse containerType.IsOpt OrElse containerType.IsRes Then
+            If containerType.IsStr OrElse containerType.IsList OrElse containerType.IsTuple OrElse containerType.IsRecord OrElse containerType.IsSet OrElse containerType.IsOpt OrElse containerType.IsRes Then
                 Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "type " & containerType.Describe() & " is immutable or not assignable with set!", Nothing)
             End If
             Fail(place.Arguments(0).Span, DiagnosticCodes.IRUnsupported, "set! does not support " & containerType.Describe(), Nothing)

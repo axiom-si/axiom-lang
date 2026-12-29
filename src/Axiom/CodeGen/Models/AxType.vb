@@ -19,6 +19,8 @@ Namespace CodeGen.Models
         Public ReadOnly Property LaneType As AxType
         Public ReadOnly Property LaneCount As Integer
         Public ReadOnly Property TupleElements As IReadOnlyList(Of AxType)
+        Public ReadOnly Property RecordName As String
+        Public ReadOnly Property RecordFieldNames As IReadOnlyList(Of String)
         Public ReadOnly Property FunctionParameters As IReadOnlyList(Of AxType)
         Public ReadOnly Property FunctionReturn As AxType
         Public ReadOnly Property HandleName As String
@@ -31,7 +33,9 @@ Namespace CodeGen.Models
                         Optional tupleElements As IReadOnlyList(Of AxType) = Nothing,
                         Optional functionParameters As IReadOnlyList(Of AxType) = Nothing,
                         Optional functionReturn As AxType = Nothing,
-                        Optional handleName As String = Nothing)
+                        Optional handleName As String = Nothing,
+                        Optional recordName As String = Nothing,
+                        Optional recordFieldNames As IReadOnlyList(Of String) = Nothing)
             Me.Kind = kind
             Me.IRType = irType
             Me.ElementType = elementType
@@ -39,6 +43,8 @@ Namespace CodeGen.Models
             Me.LaneCount = laneCount
             Me.ValueType = valueType
             Me.TupleElements = tupleElements
+            Me.RecordName = recordName
+            Me.RecordFieldNames = recordFieldNames
             Me.FunctionParameters = functionParameters
             Me.FunctionReturn = functionReturn
             Me.HandleName = handleName
@@ -84,6 +90,20 @@ Namespace CodeGen.Models
         Public Shared Function TupleOf(elements As IEnumerable(Of AxType)) As AxType
             Dim list = New List(Of AxType)(elements).AsReadOnly()
             Return New AxType(AxKind.TupleValue, IRType.Ptr, tupleElements:=list)
+        End Function
+
+        Public Shared Function RecordOf(name As String, fieldNames As IEnumerable(Of String), fieldTypes As IEnumerable(Of AxType)) As AxType
+            Dim list = New List(Of AxType)(fieldTypes).AsReadOnly()
+            Dim names = New List(Of String)(fieldNames).AsReadOnly()
+            Return New AxType(AxKind.RecordValue, IRType.Ptr, tupleElements:=list, recordName:=name, recordFieldNames:=names)
+        End Function
+
+        Public Function FieldIndex(fieldName As String) As Integer
+            If RecordFieldNames Is Nothing Then Return -1
+            For i As Integer = 0 To RecordFieldNames.Count - 1
+                If String.Equals(RecordFieldNames(i), fieldName, StringComparison.Ordinal) Then Return i
+            Next
+            Return -1
         End Function
 
         Public Shared Function FunctionOf(parameterTypes As IEnumerable(Of AxType), returnType As AxType) As AxType
@@ -245,6 +265,12 @@ Namespace CodeGen.Models
             End Get
         End Property
 
+        Public ReadOnly Property IsRecord As Boolean
+            Get
+                Return Kind = AxKind.RecordValue
+            End Get
+        End Property
+
         Public ReadOnly Property IsFunction As Boolean
             Get
                 Return Kind = AxKind.FunctionValue
@@ -268,7 +294,7 @@ Namespace CodeGen.Models
             Get
                 Return Kind = AxKind.VecValue OrElse Kind = AxKind.OptValue OrElse Kind = AxKind.ResValue OrElse
                        Kind = AxKind.ListValue OrElse Kind = AxKind.SetValue OrElse Kind = AxKind.MapValue OrElse
-                       Kind = AxKind.RefValue OrElse Kind = AxKind.TupleValue OrElse Kind = AxKind.FunctionValue OrElse
+                       Kind = AxKind.RefValue OrElse Kind = AxKind.TupleValue OrElse Kind = AxKind.RecordValue OrElse Kind = AxKind.FunctionValue OrElse
                        Kind = AxKind.HandleValue OrElse Kind = AxKind.BytesValue
             End Get
         End Property
@@ -286,7 +312,8 @@ Namespace CodeGen.Models
                 Case AxKind.ResValue, AxKind.MapValue
                     Return ElementType IsNot Nothing AndAlso other.ElementType IsNot Nothing AndAlso ElementType.SameAs(other.ElementType) AndAlso
                            ValueType IsNot Nothing AndAlso other.ValueType IsNot Nothing AndAlso ValueType.SameAs(other.ValueType)
-                Case AxKind.TupleValue
+                Case AxKind.TupleValue, AxKind.RecordValue
+                    If Kind = AxKind.RecordValue AndAlso Not String.Equals(RecordName, other.RecordName, StringComparison.Ordinal) Then Return False
                     If TupleElements Is Nothing OrElse other.TupleElements Is Nothing Then Return False
                     If TupleElements.Count <> other.TupleElements.Count Then Return False
                     For i As Integer = 0 To TupleElements.Count - 1
@@ -346,6 +373,8 @@ Namespace CodeGen.Models
                 Case AxKind.TupleValue
                     Dim parts = TupleElements.Select(Function(t) t.Describe())
                     Return "(Tuple " & String.Join(" ", parts) & ")"
+                Case AxKind.RecordValue
+                    Return If(String.IsNullOrEmpty(RecordName), "Record", RecordName)
                 Case AxKind.FunctionValue
                     Dim ps = If(FunctionParameters Is Nothing, Enumerable.Empty(Of String)(), FunctionParameters.Select(Function(t) t.Describe()))
                     Return "(-> " & String.Join(" ", ps) & " " & If(FunctionReturn Is Nothing, "?", FunctionReturn.Describe()) & ")"

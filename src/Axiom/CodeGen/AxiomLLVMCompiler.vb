@@ -33,7 +33,8 @@ Namespace CodeGen
                                       Optional exportNames As IEnumerable(Of String) = Nothing,
                                       Optional externalFunctions As IEnumerable(Of AxiomExternalFunction) = Nothing,
                                       Optional defineSymbols As IEnumerable(Of String) = Nothing,
-                                      Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing) As AxiomIrResult
+                                      Optional resources As IEnumerable(Of AxiomProjectResource) = Nothing,
+                                      Optional externalRecords As IEnumerable(Of AxiomExternalRecord) = Nothing) As AxiomIrResult
             Dim unitList = If(units, Enumerable.Empty(Of AxiomSourceUnit)()).ToList()
             If unitList.Count = 0 Then
                 Dim pos As New SourcePosition(1, 1, 0)
@@ -69,7 +70,7 @@ Namespace CodeGen
 
             Dim bag As New DiagnosticBag(firstFile)
             Try
-                Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions, resources)
+                Dim generator As New LlvmIRGenerator(parsedUnits, bag, moduleName, moduleKind, exportNames, externalFunctions, resources, externalRecords)
                 Dim irModule = generator.Generate()
                 Dim irText = "; AXIOM annotations: " & AnnotationCollector.ManifestJson(annotations) & vbLf & irModule.ToString()
                 Return New AxiomIrResult(True, firstProgram, Combine(parseDiagnostics, bag.Items), irModule, irText, generator.ExportedFunctions, annotations)

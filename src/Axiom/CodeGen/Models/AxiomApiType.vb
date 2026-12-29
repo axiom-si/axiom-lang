@@ -20,6 +20,10 @@
         [Boolean]
         Utf8String
         F64Array
+        ''' <summary>Opaque native pointer for heap values (Tuple/Vec/Opt/Str handles/non-scalar records).</summary>
+        OpaquePointer
+        ''' <summary>Record passed by value as a generated C struct (C-repr scalar field records only).</summary>
+        Record
         Void
     End Enum
 End Namespace

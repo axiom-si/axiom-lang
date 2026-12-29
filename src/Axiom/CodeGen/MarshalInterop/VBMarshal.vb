@@ -97,6 +97,24 @@ Namespace CodeGen.MarshalInterop
             AppendLine(sb, indent + 1, "Public Const LibraryFile As String = """ & libraryFile & """")
             sb.AppendLine()
 
+            Dim recordList As New List(Of AxiomApiRecord)()
+            Dim seenRecords As New HashSet(Of String)(StringComparer.Ordinal)
+            For Each fn In apiList
+                CollectRecord(recordList, seenRecords, fn.ReturnRecord)
+                For Each p In fn.Parameters
+                    CollectRecord(recordList, seenRecords, p.Record)
+                Next
+            Next
+            For Each rec In recordList
+                AppendLine(sb, indent + 1, "''' <summary>Record '" & XmlEscape(rec.Name) & "' passed by value with C struct layout.</summary>")
+                AppendLine(sb, indent + 1, "Public Structure " & rec.CName)
+                For Each field In rec.Fields
+                    AppendLine(sb, indent + 2, "Public " & SanitizeVbIdentifier(field.Name, "f") & " As " & VbRawType(field.ApiType, Nothing))
+                Next
+                AppendLine(sb, indent + 1, "End Structure")
+                sb.AppendLine()
+            Next
+
             If apiList.Count = 0 Then
                 AppendLine(sb, indent + 1, "' This AXIOM library exports no API functions.")
             Else
@@ -133,12 +151,12 @@ Namespace CodeGen.MarshalInterop
             ' Native raw DllImport declaration uses only blittable ABI types.
             AppendLine(sb, baseIndent, "''' <summary>Raw native entry point for AXIOM function '" & XmlEscape(fn.Name) & "' (symbol " & XmlEscape(fn.SymbolName) & ").</summary>")
             AppendLine(sb, baseIndent, "<DllImport(""" & EscapeVbString(project.GetDllFileName()) & """, EntryPoint:=""" & EscapeVbString(fn.SymbolName) & """, CallingConvention:=CallingConvention.Cdecl, ExactSpelling:=True)>")
-            Dim rawParamList = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbRawType(p.Type)))
+            Dim rawParamList = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbRawType(p.Type, p.Record)))
             If fn.ReturnType = AxiomApiType.Void Then
                 AppendLine(sb, baseIndent, "Private Sub " & rawName & "(" & rawParamList & ")")
                 AppendLine(sb, baseIndent, "End Sub")
             Else
-                AppendLine(sb, baseIndent, "Private Function " & rawName & "(" & rawParamList & ") As " & VbRawType(fn.ReturnType))
+                AppendLine(sb, baseIndent, "Private Function " & rawName & "(" & rawParamList & ") As " & VbRawType(fn.ReturnType, fn.ReturnRecord))
                 AppendLine(sb, baseIndent, "End Function")
             End If
             sb.AppendLine()
@@ -149,12 +167,12 @@ Namespace CodeGen.MarshalInterop
                 AppendLine(sb, baseIndent, "''' <param name=""" & XmlEscape(paramNames(i)) & """>AXIOM parameter '" & XmlEscape(publicParams(i).Name) & "'.</param>")
             Next
 
-            Dim publicParamDecls = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbPublicType(p.Type)))
+            Dim publicParamDecls = String.Join(", ", publicParams.Select(Function(p, idx) paramNames(idx) & " As " & VbPublicType(p.Type, p.Record)))
             Dim publicSignature As String
             If fn.ReturnType = AxiomApiType.Void Then
                 publicSignature = "Public Sub " & publicName & "(" & publicParamDecls & ")"
             Else
-                publicSignature = "Public Function " & publicName & "(" & publicParamDecls & ") As " & VbPublicType(fn.ReturnType)
+                publicSignature = "Public Function " & publicName & "(" & publicParamDecls & ") As " & VbPublicType(fn.ReturnType, fn.ReturnRecord)
             End If
             AppendLine(sb, baseIndent, publicSignature)
 
@@ -226,7 +244,7 @@ Namespace CodeGen.MarshalInterop
                     AppendLine(sb, fnIndent, "Throw New NotSupportedException(""Array return values are not supported by generated interop"")")
                 Case Else
                     If hasCleanup Then
-                        Dim vtype = VbRawType(fn.ReturnType)
+                        Dim vtype = VbRawType(fn.ReturnType, fn.ReturnRecord)
                         Dim localRet = MakeUniqueVbName("__axm_ret", "__axm_ret", usedLocal)
                         AppendLine(sb, fnIndent, "Dim " & localRet & " As " & vtype)
                         AppendLine(sb, fnIndent, "Try")
@@ -253,7 +271,7 @@ Namespace CodeGen.MarshalInterop
             AppendLine(sb, indent, "End Try")
         End Sub
 
-        Private Shared Function VbPublicType(t As AxiomApiType) As String
+        Private Shared Function VbPublicType(t As AxiomApiType, Optional record As AxiomApiRecord = Nothing) As String
             Select Case t
                 Case AxiomApiType.Int64 : Return "Long"
                 Case AxiomApiType.Int32 : Return "Integer"
@@ -264,18 +282,31 @@ Namespace CodeGen.MarshalInterop
                 Case AxiomApiType.Boolean : Return "Boolean"
                 Case AxiomApiType.Utf8String : Return "String"
                 Case AxiomApiType.F64Array : Return "Double()"
+                Case AxiomApiType.OpaquePointer : Return "IntPtr"
+                Case AxiomApiType.Record
+                    If record IsNot Nothing Then Return record.CName
+                    Return "IntPtr"
                 Case Else : Return "Void"
             End Select
         End Function
 
-        Private Shared Function VbRawType(t As AxiomApiType) As String
+        Private Shared Function VbRawType(t As AxiomApiType, Optional record As AxiomApiRecord = Nothing) As String
             Select Case t
                 Case AxiomApiType.Boolean : Return "Byte"
                 Case AxiomApiType.Utf8String : Return "IntPtr"
                 Case AxiomApiType.F64Array : Return "IntPtr"
-                Case Else : Return VbPublicType(t)
+                Case AxiomApiType.OpaquePointer : Return "IntPtr"
+                Case AxiomApiType.Record
+                    If record IsNot Nothing Then Return record.CName
+                    Return "IntPtr"
+                Case Else : Return VbPublicType(t, record)
             End Select
         End Function
+
+        Private Shared Sub CollectRecord(records As List(Of AxiomApiRecord), seen As HashSet(Of String), rec As AxiomApiRecord)
+            If rec Is Nothing OrElse Not rec.IsCRepr Then Return
+            If seen.Add(rec.CName) Then records.Add(rec)
+        End Sub
 
         Private Shared Function MakeUniqueVbName(name As String, fallback As String, used As HashSet(Of String)) As String
             Dim baseName = SanitizeVbIdentifier(name, fallback)

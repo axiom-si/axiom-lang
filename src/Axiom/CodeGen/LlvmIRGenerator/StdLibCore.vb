@@ -76,7 +76,7 @@ Namespace CodeGen
                     End If
                     Return EmitCast(ctx, IRCastOp.BitCast, value, t.IRType, IRType.I64)
                 Case AxKind.Str, AxKind.ArrayValue, AxKind.VecValue, AxKind.OptValue, AxKind.ResValue,
-                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue,
+                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue, AxKind.RecordValue,
                      AxKind.FunctionValue, AxKind.HandleValue, AxKind.BytesValue
                     Return EmitCast(ctx, IRCastOp.PtrToInt, value, IRType.Ptr, IRType.I64)
                 Case Else
@@ -101,7 +101,7 @@ Namespace CodeGen
                     End If
                     Return EmitCast(ctx, IRCastOp.BitCast, word, IRType.I64, t.IRType)
                 Case AxKind.Str, AxKind.ArrayValue, AxKind.VecValue, AxKind.OptValue, AxKind.ResValue,
-                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue,
+                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue, AxKind.RecordValue,
                      AxKind.FunctionValue, AxKind.HandleValue, AxKind.BytesValue
                     Return EmitCast(ctx, IRCastOp.IntToPtr, word, IRType.I64, IRType.Ptr)
                 Case Else
@@ -134,7 +134,7 @@ Namespace CodeGen
                 Case AxKind.ResValue, AxKind.MapValue
                     EnsureStdComparable(t.ElementType, span, context)
                     EnsureStdComparable(t.ValueType, span, context)
-                Case AxKind.TupleValue
+                Case AxKind.TupleValue, AxKind.RecordValue
                     For Each et In t.TupleElements
                         EnsureStdComparable(et, span, context)
                     Next
@@ -151,7 +151,7 @@ Namespace CodeGen
                 Case AxKind.ResValue, AxKind.MapValue
                     EnsureStdPrintable(t.ElementType, span, context)
                     EnsureStdPrintable(t.ValueType, span, context)
-                Case AxKind.TupleValue
+                Case AxKind.TupleValue, AxKind.RecordValue
                     For Each et In t.TupleElements
                         EnsureStdPrintable(et, span, context)
                     Next
@@ -256,7 +256,7 @@ Namespace CodeGen
                     Dim kcmp = EmitComparatorClosure(ctx, t.ElementType)
                     Dim vcmp = EmitComparatorClosure(ctx, t.ValueType)
                     Return CallRuntime(ctx, "axm_cmp_map", IRType.I32, EmitToPtr(ctx, wa), EmitToPtr(ctx, wb), kcmp, vcmp)
-                Case AxKind.TupleValue
+                Case AxKind.TupleValue, AxKind.RecordValue
                     Dim pa = EmitToPtr(ctx, wa)
                     Dim pb = EmitToPtr(ctx, wb)
                     Dim acc As IRValue = IRConstant.Int(1, 32)
@@ -322,7 +322,7 @@ Namespace CodeGen
                     Dim valEq = EmitEqualityClosure(ctx, t.ValueType)
                     Dim r = CallRuntime(ctx, "axm_map_eq", IRType.I64, EmitToPtr(ctx, wa), EmitToPtr(ctx, wb), keyEq, valEq)
                     Return EmitCompare(ctx, IRCompareOp.NE, r, IRConstant.Int(0, 64), IRType.I64)
-                Case AxKind.TupleValue
+                Case AxKind.TupleValue, AxKind.RecordValue
                     Dim pa = EmitToPtr(ctx, wa)
                     Dim pb = EmitToPtr(ctx, wb)
                     Dim acc As IRValue = IRConstant.Bool(True)
@@ -415,6 +415,15 @@ Namespace CodeGen
                     CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal("("), IRType.Ptr))
                     For i As Integer = 0 To t.TupleElements.Count - 1
                         If i > 0 Then CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(" "), IRType.Ptr))
+                        Dim elemWord = CallRuntime(ctx, "axm_tuple_get", IRType.I64, tup, IRConstant.Int(i, 64))
+                        EmitAppendFormattedWord(ctx, sb, elemWord, t.TupleElements(i))
+                    Next
+                    CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(")"), IRType.Ptr))
+                Case AxKind.RecordValue
+                    Dim tup = EmitToPtr(ctx, word)
+                    CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal("(" & t.RecordName), IRType.Ptr))
+                    For i As Integer = 0 To t.TupleElements.Count - 1
+                        CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(" "), IRType.Ptr))
                         Dim elemWord = CallRuntime(ctx, "axm_tuple_get", IRType.I64, tup, IRConstant.Int(i, 64))
                         EmitAppendFormattedWord(ctx, sb, elemWord, t.TupleElements(i))
                     Next
