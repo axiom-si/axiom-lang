@@ -8,7 +8,7 @@ description: >
   or asks to implement an AXIOM lexer/compiler. AXIOM is a statically typed S-expression
   algorithmic language designed for LLM Agents: no infix operators, whitespace-insensitive,
   arbitrary-precision Int, exact rational Rat, enforced match exhaustiveness, ordered
-  Map/Set, no shadowing, fully specified standard library, reproducible program output,
+  Map/Set, no shadowing, named immutable `record` types with `.field` access and derived equality/order, fully specified standard library, reproducible program output,
   and .NET-like custom annotations `[@name "content"]` for symbol metadata and DebugAudit testing.
 ---
 ```
@@ -16,7 +16,7 @@ description: >
 The full agent guide is split by chapter into modular documents under [`docs/guide/`](docs/guide/README.md).
 
 ## Custom Annotations (quick reference)
-- `[@name "optional content data"]` is **symbol metadata**, not a comment. Stack annotations immediately before `defn`, `def`, `data`, `use`, `module`, a parameter, a `let`/`loop` binding or a data field; canonical formatting (`axc --fmt`) preserves them verbatim.
+- `[@name "optional content data"]` is **symbol metadata**, not a comment. Stack annotations immediately before `defn`, `def`, `record`, `data`, `use`, `module`, a parameter, a `let`/`loop` binding or a record/data field; canonical formatting (`axc --fmt`) preserves them verbatim.
 - `axc --annotations <file.axm>` writes a JSON manifest of every annotation; `.axproj` builds also produce `<outputName>.annotations.json`.
 - Five compiler-active annotations mirror the .NET attributes documented in `G:\GCModeller\...\Debugger\readme.md`: `[@conditional "DEBUG"]` (elides direct calls and argument evaluation unless `--define DEBUG` is given; only for `-> Unit` `defn`), `[@caller_arg "p"]`, `[@caller_file]`, `[@caller_line]`, `[@caller_member]` (compiler fills omitted trailing `Str`/`Int` parameters at the call site with expression text, file path, line, enclosing function name).
 - Use `axc audit <file.axm|file.axproj>` with `[@test "title"]` for DebugAudit-driven tests; see [`bcl/skill/debug-audit.md`](bcl/skill/debug-audit.md).

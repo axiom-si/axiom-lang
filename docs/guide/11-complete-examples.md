@@ -19,7 +19,20 @@
     (at dp cap)))
 ```
 ### 11.3 ADT + Exhaustive Matching (expression evaluation)
-> Note: user-defined `data` declarations are not yet lowered by the LLVM backend; built-in `Opt`/`Res`/`List`/tuple `match` and the `test/Valid/stdlib_features.axm` fixture show the supported forms.
+> Note: named `record` declarations are supported by the LLVM backend (see the record example below); multi-constructor `data` declarations are still not lowered. Built-in `Opt`/`Res`/`List`/tuple/record `match` and `test/Valid/records.axm` show the supported forms.
+```lisp
+(record Point ()
+  (x Int)
+  (y Int))
+(record Segment ()
+  (from Point)
+  (to Point)
+  (label Str))
+(defn segment_len2 (s Segment) -> Int
+  (let ((dx (- (.x (.to s)) (.x (.from s))))
+        (dy (- (.y (.to s)) (.y (.from s)))))
+    (+ (* dx dx) (* dy dy))))
+```
 ```lisp
 (data Expr ()
   (Num (val Int))

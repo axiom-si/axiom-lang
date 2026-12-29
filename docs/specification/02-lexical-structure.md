@@ -12,7 +12,7 @@ Source files are UTF-8, but the **syntax uses only ASCII**; non-ASCII characters
 | Types / constructors | `[A-Z][a-zA-Z0-9_']*` | Types, ADT constructors | `Int`, `Vec`, `Some` |
 | Symbolic identifiers | `[!$%&*+\-./<=>?^|~]+` | Operator functions | `+`, `<=`, `*` |
 | Annotation names | `@[a-zA-Z_][a-zA-Z0-9_']*` | First element of `[@name ...]` | `[@test "case"]` |
-| Field accessors | `.[a-zA-Z_][a-zA-Z0-9_']*` | Auto-generated record field access | `.x`, `.lhs` |
+| Field accessors | `.[a-zA-Z_][a-zA-Z0-9_']*` | Record field access | `.x`, `.lhs` |
 | Qualified names | `ident::ident` | Module qualification | `algo::dijkstra` |
 
 + **Convention**: lowercase = value, uppercase = type/constructor, lowercase type variables = type parameters. This rule lets the compiler distinguish "type" from "value" without consulting a symbol table.
@@ -36,7 +36,7 @@ Source files are UTF-8, but the **syntax uses only ASCII**; non-ASCII characters
 ### 2.4 Reserved Words
 
 ```
-def defn data use module if when guard let fn loop recur for for_collect while match and or set! cond else _ as at -> true false
+def defn data record use module if when guard let fn loop recur for for_collect while match and or set! cond else _ as at -> true false
 ```
 
 `_` is the wildcard, `at` is the sole indexing/access form, `->` is used only for types and signatures, and `guard` is the sole pattern-guard form (so `when` is never ambiguous). Reserved words cannot be used as identifiers.
@@ -54,7 +54,7 @@ Custom annotations are modeled on .NET custom attributes and R# function annotat
   ([@caller_line] line Int) ([@caller_member] member Str) -> Bool
   flag)
 ```
-Annotations may be attached to `defn`, parameter, `def` (module variable), `let`/`loop` binding (local variable), `fn` parameter, `data` type, constructor, field, `module` and `use` forms. An annotation in an expression position or with no following symbol is `P0109` (canonical formatting preserves them verbatim).
+Annotations may be attached to `defn`, parameter, `def` (module variable), `let`/`loop` binding (local variable), `fn` parameter, `record` type, constructor, field, `module` and `use` forms. An annotation in an expression position or with no following symbol is `P0109` (canonical formatting preserves them verbatim).
 **Compile-time annotation attributes** (mirroring the five .NET attributes used by `DebugAudit.vb`):
 
 | Annotation | Target | Compiler behavior |

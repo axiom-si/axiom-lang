@@ -6,12 +6,14 @@ annotation ::= "[" "@" ident literal* "]"                ; just before a symbol;
 def ::= "(" "defn" ident param* "->" type expr+ ")"     ; parameters must be annotated; zero params allowed
       | "(" "def" ident type expr ")"
       | "(" "data" Uident "(" ident* ")" ctor* ")"       ; type variable list is mandatory
+      | "(" "record" Uident "(" ident* ")" recordField+ ")" ; single-constructor named record
       | "(" "use" modid ( "[" ident* "]" | "*" ) ")"     ; canonical import form
       | "(" "module" modid form* ")"                     ; module declaration (formerly `mod`)
 param ::= "(" annotation* ident type ")"                 ; defn: annotation required
 fparam ::= ident | "(" ident type ")"                    ; fn: annotation optional
 ctor ::= Uident | "(" Uident field* ")"
 field ::= annotation* (type | "(" annotation* ident type ")") ; named fields generate a .name accessor
+recordField ::= annotation* "(" ident type ")"           ; record fields are always named
 type ::= Uident                                          ; Int / user types
       | "(" ")"                                          ; Unit
       | "(" "->" type* type ")"                          ; function type, last one is return type; (-> R) is zero-arg
@@ -50,6 +52,15 @@ pattern ::= "_" | ident | literal
 place ::= "(" "at" expr+ ")"                             ; the only assignable place
 ```
 **Unambiguity**: the three keyword forms of `pattern` begin with reserved words, so they are naturally distinguished from tuple patterns; in `type`, uppercase means constructor and lowercase means type variable; the parameter list of `defn` is explicitly terminated by `->`. After token classification the grammar is LL(1). For implementation, it is recommended to first use a generic S-expression reader and then perform a "dispatch by head" syntax reduction pass.
+**Record static constraints**:
+- `(record Name () (field Type) ...)` requires a parenthesized type parameter list (currently must be empty in the LLVM backend; generic records are rejected as `G0001`).
+- At least one field is required; every record field must be named and written `(fieldName Type)`; field names are unique within the record and use lowercase identifiers.
+- Record types are nominal: `(Point ...)` values are only compatible with `Point`.
+- Construction is positional in declaration order: `(Point x y)`; field access is `(.field r)` with exactly one argument, and `(.field r)` fails to compile if the record has no such field.
+- Record fields are immutable; `(set! ...)` cannot write into a record. Record fields cannot form a cycle (directly or through containers/other records).
+- Record patterns `((Point a b) ...)` destructure fields in declaration order; a record pattern is refutable only when one of its subpatterns is refutable.
+- Record types declared in referenced static libraries are visible transitively to referencing projects; duplicate record names across referenced libraries are an error.
+
 **Additional static constraints**:
 - The `pattern` of `for`/`for_collect` must be irrefutable (a variable, `_`, tuple pattern of irrefutable patterns, or `as` pattern of an irrefutable pattern); constructor and literal patterns are compile errors.
 - `match` clauses must cover all values of the scrutinee type (Section 5.5); `guard` clauses do not contribute to coverage.

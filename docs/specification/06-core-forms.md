@@ -15,6 +15,8 @@
 | `(and e...)` / `(or e...)` | Short-circuit, returns `Bool` | |
 | `(set! place e)` | Write to a mutable place `(at ...)`, returns `Unit` | |
 | `[1 2 3]` / `{1 "a" 2 "b"}` / `#{1 2}` | Vec / Map / Set literals (expansive, not generalized) | |
+| `(record Name () (field T) ...)` | Top-level nominal record definition; construct with `(Name v...)`, read with `(.field r)` | `(record Point () (x F64) (y F64))` |
+| `(.field r)` | Record field access (also valid as a value call) | `(.x p)` |
 **`loop`/`recur` example** (guarantees tail-call optimization, no stack overflow):
 ```lisp
 (loop ((i 0) (acc 0))

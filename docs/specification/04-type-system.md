@@ -21,10 +21,37 @@
 | `Opt T` | `Some T` \| `None` |
 | `Res T E` | `Ok T` \| `Err E` |
 | `Ordering` | `Lt` \| `Eq` \| `Gt`; returned by `cmp` / `total_cmp` |
-| `(Tuple A B ...)` | Tuple (length >= 2); immutable fields |
+| `(Tuple A B ...)` | Tuple (length >= 2); immutable positional fields |
+| `Point` (a `record` name) | Nominal record type declared by `(record Point () (x F64) (y F64))`; immutable named fields, `.x` accessor |
 | `(-> A B R)` | Fixed-arity function type, **last one is the return type**; `(-> R)` denotes a zero-argument function |
 | Opaque stdlib handles | `Dsu`, `(Heap T)`, `(Deque T)`, `(SegTree T)`, `(Fenwick T)`, `Graph`, `Rng`; mutable handles created only by the constructors in Section 7; non-comparable with `=`/`cmp` (compile error); canonical print is a fixed tag such as `#<Heap>` |
-### 4.2 Algebraic Data Types
+### 4.2 Records (`record`) and Algebraic Data Types
+Records are the preferred way to model structured data (the BCL uses them for DOM nodes, DataFrame, tensors, models and results). They are nominal, immutable named-field product types:
+
+```lisp
+(record Point ()
+  (x F64)
+  (y F64))
+
+(record Line ()
+  (a Point)
+  (b Point)
+  (label Str))
+
+(let ((p (Point 1.0 2.0)))
+  (+ (.x p) (.y p)))
+```
+- Syntax: `(record Name (typeParams...) (field Type) ...)`. The type parameter list is mandatory; the current LLVM backend supports only `()` (non-empty type parameters are rejected as `G0001`). Every field must be named, and a record must declare at least one field.
+- Construction: `(Name expr ...)` passes fields positionally in declaration order; arity and field types are checked at compile time.
+- Field access: `(.field r)` returns the field type and is valid only when `r` has a record type declaring that field. `at`/`get` are not defined on records; use `.field` or pattern destructuring. Records are immutable: `set!` into a record is a compile error (use `Ref T`/`Vec`/`Map` for mutable state).
+- Pattern matching: `(match r ((Point x y) ...))` destructures fields in declaration order. A record has a single constructor, so a record pattern is refutable only if one of its subpatterns is refutable.
+- Identity and derived operations: records are **nominal** (two records with identical fields are distinct types). `=` and `cmp` are derived structurally field by field in declaration order; fields containing functions or opaque handles are not comparable (compile error). Canonical printing is `(Point 1.0 2.0)`.
+- Recursive field composition is rejected: a record's field types must not form a direct or indirect cycle (break recursion with `Vec`/index handles as in DOM node tables).
+- Records are values (not generalized polymorphic); `(Vec Point)`, `(Map Str Point)`, `(Opt Point)` and constructor applications are regular values.
+- Interop: records with only scalar fields (`Int`/fixed-int/float/`Bool`/`Char`/`Ordering`) cross the exported C ABI by value as generated `AxmRec_<Name>` structs; records containing any other field type cross as opaque `void*`.
+- Multi-constructor algebraic data types (`data`, e.g. expression trees) remain in the language design but are not yet lowered by the LLVM backend (`G0001`); use records for product-shaped data.
+
+**Planned/legacy ADT syntax (described in the spec, not yet lowered):**
 ```lisp
 ; The type variable list is mandatory (it may be empty ())
 (data Option (t)

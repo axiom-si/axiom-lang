@@ -4,6 +4,7 @@
 | **M0** | Lexer + generic S-expression reader + canonical printer | Round-trip tests pass |
 | **M1** | Syntax reduction (S-Expr → AST) | Complete AST + error codes |
 | **M2** | Type checker (bidirectional + HM + literal overloading + value restriction + name/shadowing checks + exhaustiveness) | Typed AST |
+| **M2.5** | Named records (`record`) lowered to heap tuple layout; scalar-only records exported as C structs | Records usable in LLVM backend and BCL |
 | **M3** | Tree-walking interpreter | Can run all examples |
 | **M4** | Standard library (bignum via GMP or self-implemented; ordered containers via B-Trees; all signatures/boundaries of Section 7) | Algorithm problems solvable |
 | **M5** | C backend (or bytecode VM) + optimization | Usable performance |

@@ -385,6 +385,45 @@ try {
     if (Test-Path $tmpStdDir) { Remove-Item $tmpStdDir -Recurse -Force }
 }
 
+# 10d. Record types: construction, field access, nesting, containers, match, derived equality/order.
+$recordsFixture = Join-Path $here "Valid\records.axm"
+$tmpRecordDir = Join-Path $here "tmp_records"
+if (Test-Path $tmpRecordDir) { Remove-Item $tmpRecordDir -Recurse -Force }
+New-Item -ItemType Directory -Path $tmpRecordDir -Force | Out-Null
+try {
+    $r = Invoke-Axc @("run", $recordsFixture, "--out", (Join-Path $tmpRecordDir "records.exe"), "--ir-out", (Join-Path $tmpRecordDir "records.ll"))
+    Check "records run exit 0" ($r.ExitCode -eq 0)
+    $expectedRecords = @("3", "7", "23", "38", "true", "false", "Lt", "Gt", "7", "-1", "3", "3", "11", "15", "diag")
+    $actualRecords = (($r.StdOut -replace "`r", "") -split "`n" | Where-Object { $_ -ne "" }) -join ","
+    Check "records run output sequence" ($actualRecords -eq ($expectedRecords -join ","))
+
+    $badRecordField = Join-Path $tmpRecordDir "bad_field.axm"
+    [System.IO.File]::WriteAllText($badRecordField, "(record P () (x Int))`n(use io [println])`n(println (.y (P 1)))`n")
+    $r = Invoke-Axc @("build", $badRecordField, "--out", (Join-Path $tmpRecordDir "bad_field.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "record unknown field reports G0003" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0003")
+
+    $badRecordAt = Join-Path $tmpRecordDir "bad_at.axm"
+    [System.IO.File]::WriteAllText($badRecordAt, "(record P () (x Int))`n(use io [println])`n(println (at (P 1) 0))`n")
+    $r = Invoke-Axc @("build", $badRecordAt, "--out", (Join-Path $tmpRecordDir "bad_at.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "record at access reports G0003" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0003")
+
+    $badRecordCycle = Join-Path $tmpRecordDir "bad_cycle.axm"
+    [System.IO.File]::WriteAllText($badRecordCycle, "(record A () (b B))`n(record B () (a A))`n(use io [println])`n(println 1)`n")
+    $r = Invoke-Axc @("build", $badRecordCycle, "--out", (Join-Path $tmpRecordDir "bad_cycle.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "record cycle reports G0001" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0001")
+
+    $badRecordArity = Join-Path $tmpRecordDir "bad_arity.axm"
+    [System.IO.File]::WriteAllText($badRecordArity, "(record P () (x Int) (y Int))`n(use io [println])`n(println (.x (P 1)))`n")
+    $r = Invoke-Axc @("build", $badRecordArity, "--out", (Join-Path $tmpRecordDir "bad_arity.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "record constructor arity reports G0003" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0003")
+} finally {
+    if (Test-Path $tmpRecordDir) { Remove-Item $tmpRecordDir -Recurse -Force }
+}
+
 # 10b. safe mode placeholder.
 $r = Invoke-Axc @("--safe", $fact)
 Check "safe exit 1 (M6 pending)" ($r.ExitCode -eq 1)

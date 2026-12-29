@@ -37,7 +37,7 @@
 | `arr` | `(-> Int T (Arr T))` | Fixed length, same shallow fill; `n>=0` else trap |
 | `list` | `(-> T* (List T))` | `(list)` = Nil |
 | `set` | `(-> T* (Set T))` | Ordered set, duplicates collapse by `=` |
-| `tuple` | `(-> T1 T2 ... (Tuple ...))` | At least 2 args (compile error otherwise) |
+| `tuple` | `(-> T1 T2 ... (Tuple ...))` | At least 2 args; use only for ad-hoc pairs — model structured objects with `record` |
 | `ref` | `(-> T (Ref T))` | New Ref cell |
 **Access**
 | Function | Signature | Semantics / traps |

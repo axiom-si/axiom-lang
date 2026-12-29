@@ -7,7 +7,19 @@
 (defn main -> Unit (println "hi"))
 ; Top-level constant (immutable)
 (def limit Int 1000000)
+; Named record (preferred structured data type; type parameter list must be ())
+(record Point ()
+  (x F64)
+  (y F64))
+(record Line ()
+  (a Point)
+  (b Point)
+  (label Str))
+; Construction is positional in field order; field access is (.field r)
+(let ((p (Point 1.0 2.0)))
+  (+ (.x p) (.y p)))
 ; Algebraic data type: the type variable list is mandatory (write () for no parameters)
+; NOTE: multi-constructor data is specified but not yet lowered by the LLVM backend; use record.
 (data Expr ()
   (Num (val Int))
   (Add (lhs Expr) (rhs Expr))
@@ -74,6 +86,7 @@
   ((Some n) n)                              ; constructor pattern
   ((guard (Some n) (> n 0)) n)              ; guarded pattern (`guard`, not `when`); does NOT count toward coverage
   ((Add a b) (+ (eval a) (eval b)))         ; nested constructor
+  ((Point x y) (+ x y))                     ; record pattern (declaration order fields)
   ((a b) a)                                 ; tuple pattern: first element not uppercase
   (0 "zero")                                ; literal pattern (refutable)
   (_ "other"))                              ; wildcard
@@ -93,7 +106,7 @@
 ; Reading a Ref is (at r), not r itself
 (let ((r (ref 0))) (set! (at r) 5) (at r))   ; -> 5
 ```
-`let` bindings are **immutable**; `(set! x 5)` is a compile error. `Str`, `Bytes`, `List`, `Tuple` are immutable: writing them is a compile error. `Vec`/`Arr` out-of-bounds traps; `Map` missing key inserts. When you need mutable local state, use `(ref v)`. `(vec n x)` / `(arr n x)` repeat references to the same `x`; build independent rows with `for_collect` or `mat`.
+`let` bindings are **immutable**; `(set! x 5)` is a compile error. `Str`, `Bytes`, `List`, `Tuple`, and `record` values are immutable: writing them is a compile error. `Vec`/`Arr` out-of-bounds traps; `Map` missing key inserts. When you need mutable local state, use `(ref v)`. `(vec n x)` / `(arr n x)` repeat references to the same `x`; build independent rows with `for_collect` or `mat`.
 ### 5.7 Canonical Output
 `str`, `print`, `println`, `eprint`, `eprintln`, `fmt`'s `{}` placeholders, and `panic` messages all use one canonical form:
 | Type | Output |
@@ -110,6 +123,7 @@
 | `Set` | `#{e1 ...}` ascending by `cmp` |
 | `Opt` / `Res` | `(Some x)` / `None`; `(Ok x)` / `(Err e)` |
 | `Ordering` / user `data` | `Lt` / `Eq` / `Gt`; `(Ctor f1 f2 ...)` fields in declaration order |
+| `record` | `(RecordName f1 f2 ...)` fields in declaration order |
 | opaque handle | `#<Dsu>`, `#<Heap>`, `#<Deque>`, `#<SegTree>`, `#<Fenwick>`, `#<Graph>`, `#<Rng>` |
 Function values are not printable (`str`/`print` on a function is a compile error).
 
