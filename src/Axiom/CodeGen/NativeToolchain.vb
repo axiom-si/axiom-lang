@@ -31,7 +31,7 @@ Namespace CodeGen
 
         ''' <summary>Resolve the directory containing clang/llvm tools for this host.</summary>
         Public Shared Function ResolveBinDir(Optional explicitDir As String = Nothing) As String
-            If Not String.IsNullOrWhiteSpace(explicitDir) AndAlso Directory.Exists(explicitDir) Then
+            If Not String.IsNullOrWhiteSpace(explicitDir) Then
                 Return Path.GetFullPath(explicitDir)
             End If
 
