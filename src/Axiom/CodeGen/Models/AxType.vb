@@ -24,6 +24,7 @@ Namespace CodeGen.Models
         Public ReadOnly Property FunctionParameters As IReadOnlyList(Of AxType)
         Public ReadOnly Property FunctionReturn As AxType
         Public ReadOnly Property HandleName As String
+        Public ReadOnly Property IntegerTag As String
 
         Private Sub New(kind As AxKind, irType As IRType,
                         Optional elementType As AxType = Nothing,
@@ -35,7 +36,8 @@ Namespace CodeGen.Models
                         Optional functionReturn As AxType = Nothing,
                         Optional handleName As String = Nothing,
                         Optional recordName As String = Nothing,
-                        Optional recordFieldNames As IReadOnlyList(Of String) = Nothing)
+                        Optional recordFieldNames As IReadOnlyList(Of String) = Nothing,
+                        Optional integerTag As String = Nothing)
             Me.Kind = kind
             Me.IRType = irType
             Me.ElementType = elementType
@@ -48,6 +50,7 @@ Namespace CodeGen.Models
             Me.FunctionParameters = functionParameters
             Me.FunctionReturn = functionReturn
             Me.HandleName = handleName
+            Me.IntegerTag = integerTag
         End Sub
 
         Public Shared Function ArrayOf(elementType As AxType) As AxType
@@ -115,9 +118,27 @@ Namespace CodeGen.Models
             Return New AxType(AxKind.HandleValue, IRType.Ptr, elementType, valueType:=valueType, handleName:=name)
         End Function
 
-        Public Shared Function IntegerType(irType As IRType) As AxType
-            Return New AxType(AxKind.IntValue, irType)
+        Public Shared Function IntegerType(irType As IRType, Optional integerTag As String = Nothing) As AxType
+            If integerTag Is Nothing Then
+                integerTag = If(irType.BitWidth = 64, "Int", "I" & irType.BitWidth.ToString())
+            End If
+            Return New AxType(AxKind.IntValue, irType, integerTag:=integerTag)
         End Function
+
+        ''' <summary>True for I8..I64/U8..U64 (fixed-width, overflow-checked), false for arbitrary-precision Int.</summary>
+        Public ReadOnly Property IsFixedWidthInteger As Boolean
+            Get
+                Return Kind = AxKind.IntValue AndAlso IntegerTag IsNot Nothing AndAlso
+                       Not String.Equals(IntegerTag, "Int", StringComparison.Ordinal)
+            End Get
+        End Property
+
+        Public ReadOnly Property IsUnsignedInteger As Boolean
+            Get
+                Return Kind = AxKind.IntValue AndAlso IntegerTag IsNot Nothing AndAlso
+                       IntegerTag.StartsWith("U", StringComparison.Ordinal)
+            End Get
+        End Property
 
         Public Shared Function FloatType(irType As IRType) As AxType
             Return New AxType(AxKind.Float, irType)

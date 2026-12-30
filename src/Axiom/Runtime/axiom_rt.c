@@ -64,6 +64,83 @@ AXM_EXPORT void axm_trap_code(const char* code, const char* msg) {
     exit(1);
 }
 
+/* ------------------------------------------------------------------ */
+/* Checked fixed-width integer arithmetic (I8..I64 / U8..U64)          */
+/* ------------------------------------------------------------------ */
+
+static void axm_trap_overflow(void) {
+    axm_trap_code("E1004", "integer overflow");
+}
+
+static __int128 axm_smin(int64_t bits) {
+    return -((__int128)1 << (bits - 1));
+}
+
+static __int128 axm_smax(int64_t bits) {
+    return (((__int128)1 << (bits - 1)) - 1);
+}
+
+static uint64_t axm_umax(int64_t bits) {
+    if (bits >= 64) return UINT64_MAX;
+    return ((uint64_t)1 << bits) - 1;
+}
+
+AXM_EXPORT int64_t axm_chk_add_s(int64_t a, int64_t b, int64_t bits) {
+    __int128 r = (__int128)a + (__int128)b;
+    if (r < axm_smin(bits) || r > axm_smax(bits)) axm_trap_overflow();
+    return (int64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_sub_s(int64_t a, int64_t b, int64_t bits) {
+    __int128 r = (__int128)a - (__int128)b;
+    if (r < axm_smin(bits) || r > axm_smax(bits)) axm_trap_overflow();
+    return (int64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_mul_s(int64_t a, int64_t b, int64_t bits) {
+    __int128 r = (__int128)a * (__int128)b;
+    if (r < axm_smin(bits) || r > axm_smax(bits)) axm_trap_overflow();
+    return (int64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_neg_s(int64_t a, int64_t bits) {
+    __int128 r = -(__int128)a;
+    if (r < axm_smin(bits) || r > axm_smax(bits)) axm_trap_overflow();
+    return (int64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_abs_s(int64_t a, int64_t bits) {
+    __int128 r = a < 0 ? -(__int128)a : (__int128)a;
+    if (r > axm_smax(bits)) axm_trap_overflow();
+    return (int64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_add_u(int64_t a, int64_t b, int64_t bits) {
+    unsigned __int128 r = (unsigned __int128)(uint64_t)a + (uint64_t)b;
+    if (r > axm_umax(bits)) axm_trap_overflow();
+    return (int64_t)(uint64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_sub_u(int64_t a, int64_t b, int64_t bits) {
+    if ((uint64_t)a < (uint64_t)b) axm_trap_overflow();
+    return (int64_t)((uint64_t)a - (uint64_t)b);
+}
+
+AXM_EXPORT int64_t axm_chk_mul_u(int64_t a, int64_t b, int64_t bits) {
+    unsigned __int128 r = (unsigned __int128)(uint64_t)a * (uint64_t)b;
+    if (r > axm_umax(bits)) axm_trap_overflow();
+    return (int64_t)(uint64_t)r;
+}
+
+AXM_EXPORT int64_t axm_chk_neg_u(int64_t a, int64_t bits) {
+    if ((uint64_t)a != 0) axm_trap_overflow();
+    return 0;
+}
+
+AXM_EXPORT int64_t axm_chk_abs_u(int64_t a) {
+    return a;
+}
+
 AXM_EXPORT void* axm_alloc(int64_t bytes) {
     if (bytes < 0) axm_trap("negative allocation size");
     size_t n = (size_t)(bytes > 0 ? bytes : 1);

@@ -458,15 +458,23 @@ Namespace CodeGen
                     Case "F32"
                         Return AxType.FloatType(IRType.Float)
                     Case "Int"
-                        Return AxType.IntegerType(IRType.I64)
-                    Case "I8", "U8"
-                        Return AxType.IntegerType(IRType.I8)
-                    Case "I16", "U16"
-                        Return AxType.IntegerType(IRType.I16)
-                    Case "I32", "U32"
-                        Return AxType.IntegerType(IRType.I32)
-                    Case "I64", "U64"
-                        Return AxType.IntegerType(IRType.I64)
+                        Return AxType.IntegerType(IRType.I64, "Int")
+                    Case "I8"
+                        Return AxType.IntegerType(IRType.I8, "I8")
+                    Case "U8"
+                        Return AxType.IntegerType(IRType.I8, "U8")
+                    Case "I16"
+                        Return AxType.IntegerType(IRType.I16, "I16")
+                    Case "U16"
+                        Return AxType.IntegerType(IRType.I16, "U16")
+                    Case "I32"
+                        Return AxType.IntegerType(IRType.I32, "I32")
+                    Case "U32"
+                        Return AxType.IntegerType(IRType.I32, "U32")
+                    Case "I64"
+                        Return AxType.IntegerType(IRType.I64, "I64")
+                    Case "U64"
+                        Return AxType.IntegerType(IRType.I64, "U64")
                     Case Else
                         If _recordDecls.ContainsKey(named.Name) Then
                             Return ResolveRecordType(named.Name, span, context)
@@ -813,24 +821,48 @@ Namespace CodeGen
         Private Function InferIntegerLiteral(expr As IntegerLiteralExprNode) As AxType
             Dim suffix = If(expr.Suffix, String.Empty).ToLowerInvariant()
             Dim irType As IRType
+            Dim tag As String
             Select Case suffix
-                Case "", "i64", "u64"
+                Case ""
                     irType = IRType.I64
-                Case "i8", "u8"
+                    tag = "Int"
+                Case "i64"
+                    irType = IRType.I64
+                    tag = "I64"
+                Case "u64"
+                    irType = IRType.I64
+                    tag = "U64"
+                Case "i8"
                     irType = IRType.I8
-                Case "i16", "u16"
+                    tag = "I8"
+                Case "u8"
+                    irType = IRType.I8
+                    tag = "U8"
+                Case "i16"
                     irType = IRType.I16
-                Case "i32", "u32"
+                    tag = "I16"
+                Case "u16"
+                    irType = IRType.I16
+                    tag = "U16"
+                Case "i32"
                     irType = IRType.I32
+                    tag = "I32"
+                Case "u32"
+                    irType = IRType.I32
+                    tag = "U32"
                 Case Else
                     Fail(expr.Span, DiagnosticCodes.IRUnsupported, "integer suffix '" & suffix & "' is not supported by the LLVM backend", Nothing)
                     irType = IRType.I64
+                    tag = "Int"
             End Select
 
             Dim bits = irType.BitWidth
             Dim minValue As BigInteger
             Dim maxValue As BigInteger
-            If bits = 64 Then
+            If tag.StartsWith("U", StringComparison.Ordinal) Then
+                minValue = BigInteger.Zero
+                maxValue = (BigInteger.One << bits) - 1
+            ElseIf bits = 64 Then
                 minValue = BigInteger.Parse("-9223372036854775808")
                 maxValue = BigInteger.Parse("9223372036854775807")
             Else
@@ -839,10 +871,10 @@ Namespace CodeGen
             End If
             If expr.Value < minValue OrElse expr.Value > maxValue Then
                 Fail(expr.Span, DiagnosticCodes.IRUnsupported,
-                     "integer literal " & expr.RawText & " is outside the signed 64-bit range supported by the LLVM backend",
-                     "arbitrary-precision Int is planned for a later backend stage; keep constants within [-9223372036854775808, 9223372036854775807]")
+                     "integer literal " & expr.RawText & " is outside the range of " & tag,
+                     "write a literal within the range of its fixed-width suffix, or drop the suffix to use arbitrary-precision Int")
             End If
-            Return AxType.IntegerType(irType)
+            Return AxType.IntegerType(irType, tag)
         End Function
 
         Private Function InferDecimalLiteral(expr As DecimalLiteralExprNode) As AxType

@@ -2316,6 +2316,26 @@ try {
     $r = Invoke-Axc @("run", $modz)
     Check "integer mod by zero traps with E1003" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1003*")
 
+    $ovf = Join-Path $v1Tmp "overflow_i8.axm"
+    [System.IO.File]::WriteAllText($ovf, "(println (toInt (+ 127i8 1i8)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $ovf)
+    Check "fixed-width overflow traps with E1004" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1004*")
+
+    $ovfOk = Join-Path $v1Tmp "ok_i8.axm"
+    [System.IO.File]::WriteAllText($ovfOk, "(println (toInt (+ 100i8 20i8)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $ovfOk)
+    Check "fixed-width in-range arithmetic returns value" ($r.ExitCode -eq 0 -and $r.StdOut -like "*120*")
+
+    $ovfU = Join-Path $v1Tmp "overflow_u8.axm"
+    [System.IO.File]::WriteAllText($ovfU, "(println (toInt (+ 200u8 60u8)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $ovfU)
+    Check "unsigned fixed-width overflow traps with E1004" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1004*")
+
+    $divMin = Join-Path $v1Tmp "div_min_i8.axm"
+    [System.IO.File]::WriteAllText($divMin, "(println (toInt (div -128i8 -1i8)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $divMin)
+    Check "fixed-width minInt div -1 traps with E1004" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1004*")
+
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1
     Check "diagnostic catalog covers all emitted codes" ($LASTEXITCODE -eq 0)

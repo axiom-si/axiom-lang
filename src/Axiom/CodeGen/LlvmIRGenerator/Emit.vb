@@ -939,6 +939,17 @@ Namespace CodeGen
             Dim irType = argType.IRType
             Dim isFloat = argType.IsFloatLane
 
+            If argType.IsFixedWidthInteger Then
+                If name = "-" AndAlso args.Count = 1 Then
+                    Return EmitFixedCheckedUnary(ctx, "neg", args(0), argType)
+                End If
+                Dim accFixed As IRValue = args(0)
+                For i As Integer = 1 To args.Count - 1
+                    accFixed = EmitFixedCheckedBinary(ctx, name, accFixed, args(i), argType)
+                Next
+                Return accFixed
+            End If
+
             If name = "-" AndAlso args.Count = 1 Then
                 If argType.IsVector Then
                     Return EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), IRConstant.Zero(irType), args(0), irType)
@@ -966,6 +977,56 @@ Namespace CodeGen
             Return acc
         End Function
 
+        Private Function CanonicalI64(ctx As FunctionContext, value As IRValue, t As AxType) As IRValue
+            If t.IRType.BitWidth = 64 Then Return value
+            Dim op = If(t.IsUnsignedInteger, IRCastOp.ZExt, IRCastOp.SExt)
+            Return EmitCast(ctx, op, value, t.IRType, IRType.I64)
+        End Function
+
+        Private Function FromCanonicalI64(ctx As FunctionContext, value As IRValue, t As AxType) As IRValue
+            If t.IRType.BitWidth = 64 Then Return value
+            Return EmitCast(ctx, IRCastOp.Trunc, value, IRType.I64, t.IRType)
+        End Function
+
+        Private Function EmitFixedCheckedBinary(ctx As FunctionContext, name As String, a As IRValue, b As IRValue, t As AxType) As IRValue
+            Dim helper As String
+            If t.IsUnsignedInteger Then
+                Select Case name
+                    Case "+" : helper = "axm_chk_add_u"
+                    Case "-" : helper = "axm_chk_sub_u"
+                    Case Else : helper = "axm_chk_mul_u"
+                End Select
+            Else
+                Select Case name
+                    Case "+" : helper = "axm_chk_add_s"
+                    Case "-" : helper = "axm_chk_sub_s"
+                    Case Else : helper = "axm_chk_mul_s"
+                End Select
+            End If
+            Dim a64 = CanonicalI64(ctx, a, t)
+            Dim b64 = CanonicalI64(ctx, b, t)
+            Dim bits = IRConstant.Int(t.IRType.BitWidth, 64)
+            Dim res = CallRuntime(ctx, helper, IRType.I64, a64, b64, bits)
+            Return FromCanonicalI64(ctx, res, t)
+        End Function
+
+        Private Function EmitFixedCheckedUnary(ctx As FunctionContext, name As String, a As IRValue, t As AxType) As IRValue
+            Dim helper As String
+            If name = "abs" Then
+                helper = If(t.IsUnsignedInteger, "axm_chk_abs_u", "axm_chk_abs_s")
+            Else
+                helper = If(t.IsUnsignedInteger, "axm_chk_neg_u", "axm_chk_neg_s")
+            End If
+            Dim a64 = CanonicalI64(ctx, a, t)
+            Dim res As IRValue
+            If name = "abs" AndAlso t.IsUnsignedInteger Then
+                res = CallRuntime(ctx, helper, IRType.I64, a64)
+            Else
+                res = CallRuntime(ctx, helper, IRType.I64, a64, IRConstant.Int(t.IRType.BitWidth, 64))
+            End If
+            Return FromCanonicalI64(ctx, res, t)
+        End Function
+
         Private Function EmitFloatDivision(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
@@ -974,7 +1035,29 @@ Namespace CodeGen
 
         Private Function EmitDivMod(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
-            Dim irType = TypeOfExpr(callExpr.Arguments(0)).IRType
+            Dim argType = TypeOfExpr(callExpr.Arguments(0))
+            If argType.IsFixedWidthInteger AndAlso argType.IsUnsignedInteger Then
+                Dim zero = IRConstant.Int(0, argType.IRType.BitWidth)
+                EmitTrapIf(ctx, EmitCompare(ctx, IRCompareOp.EQ, args(1), zero, argType.IRType),
+                           DiagnosticCodes.DivisionByZeroTrap, "division by zero")
+                Dim op = If(String.Equals(name, "div", StringComparison.Ordinal), IRBinaryOp.UDiv, IRBinaryOp.URem)
+                Return EmitBinary(ctx, op, args(0), args(1), argType.IRType)
+            End If
+            Dim irType = argType.IRType
+            If argType.IsFixedWidthInteger Then
+                Dim minConst As Long
+                If argType.IRType.BitWidth = 64 Then
+                    minConst = Long.MinValue
+                Else
+                    minConst = -CLng(1) << (argType.IRType.BitWidth - 1)
+                End If
+                Dim minVal = IRConstant.Int(minConst, irType.BitWidth)
+                Dim negOne = IRConstant.Int(-1, irType.BitWidth)
+                Dim isMin = EmitCompare(ctx, IRCompareOp.EQ, args(0), minVal, irType)
+                Dim isNegOne = EmitCompare(ctx, IRCompareOp.EQ, args(1), negOne, irType)
+                Dim both = EmitBinary(ctx, IRBinaryOp.[And], isMin, isNegOne, IRType.I1)
+                EmitTrapIf(ctx, both, DiagnosticCodes.OverflowTrap, "integer overflow")
+            End If
             Return EmitEuclidean(ctx, args(0), args(1), irType, String.Equals(name, "div", StringComparison.Ordinal))
         End Function
 
@@ -1030,6 +1113,9 @@ Namespace CodeGen
             Dim irType = argType.IRType
             Dim x = args(0)
             Dim isFloat = argType.IsFloatLane
+            If argType.IsFixedWidthInteger AndAlso Not argType.IsVector Then
+                Return EmitFixedCheckedUnary(ctx, name, x, argType)
+            End If
             Dim zero As IRValue
             If argType.IsVector Then
                 zero = IRConstant.Zero(irType)
@@ -1130,7 +1216,7 @@ Namespace CodeGen
                 Return CallRuntime(ctx, "axm_f64_to_i64", IRType.I64, d)
             End If
             If src.IsInteger AndAlso src.IRType.BitWidth <> 64 Then
-                Dim op = If(src.IRType.BitWidth < 64, IRCastOp.SExt, IRCastOp.Trunc)
+                Dim op = If(src.IsUnsignedInteger, IRCastOp.ZExt, IRCastOp.SExt)
                 Return EmitCast(ctx, op, args(0), src.IRType, IRType.I64)
             End If
             Return args(0)
