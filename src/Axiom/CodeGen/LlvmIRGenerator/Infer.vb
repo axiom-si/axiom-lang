@@ -1,4 +1,4 @@
-Imports System.Numerics
+﻿Imports System.Numerics
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project
@@ -141,7 +141,7 @@ Namespace CodeGen
                 Dim defn = TryCast(form, DefnDeclaration)
                 If defn IsNot Nothing Then
                     If _functions.ContainsKey(defn.Name) Then
-                        Fail(defn.Span, DiagnosticCodes.IRUnsupported, "duplicate function definition '" & defn.Name & "'", "top-level names must be unique")
+                        Fail(defn.Span, DiagnosticCodes.NameCollision, "duplicate function definition '" & defn.Name & "'", "top-level names must be unique")
                     End If
                     Dim sig As New FunctionSignature With {
                         .Name = defn.Name,
@@ -192,7 +192,7 @@ Namespace CodeGen
                 Dim defDecl = TryCast(form, DefDeclaration)
                 If defDecl IsNot Nothing Then
                     If _globals.ContainsKey(defDecl.Name) OrElse _functions.ContainsKey(defDecl.Name) Then
-                        Fail(defDecl.Span, DiagnosticCodes.IRUnsupported, "duplicate top-level name '" & defDecl.Name & "'", "top-level names must be unique")
+                        Fail(defDecl.Span, DiagnosticCodes.NameCollision, "duplicate top-level name '" & defDecl.Name & "'", "top-level names must be unique")
                     End If
                     Dim t = ResolveType(defDecl.TypeAnnotation, defDecl.TypeAnnotation.Span, "type of '" & defDecl.Name & "'")
                     If t.IsVoid Then Fail(defDecl.Span, DiagnosticCodes.IRUnsupported, "def value must have a value type", "Unit is not a valid global value type")
@@ -607,10 +607,10 @@ Namespace CodeGen
                 If recDecl Is Nothing Then Continue For
                 _currentFileName = FormFile(form)
                 If _recordDecls.ContainsKey(recDecl.Name) Then
-                    Fail(recDecl.Span, DiagnosticCodes.IRUnsupported, "duplicate record definition '" & recDecl.Name & "'", "record type names must be unique")
+                    Fail(recDecl.Span, DiagnosticCodes.NameCollision, "duplicate record definition '" & recDecl.Name & "'", "record type names must be unique")
                 End If
                 If _functions.ContainsKey(recDecl.Name) Then
-                    Fail(recDecl.Span, DiagnosticCodes.IRUnsupported, "record name '" & recDecl.Name & "' conflicts with a function name", "type and value names share the top-level namespace")
+                    Fail(recDecl.Span, DiagnosticCodes.NameCollision, "record name '" & recDecl.Name & "' conflicts with a function name", "type and value names share the top-level namespace")
                 End If
                 _recordDecls(recDecl.Name) = recDecl
             Next
@@ -619,7 +619,7 @@ Namespace CodeGen
                 For Each ext In _externalRecords
                     If localNames.Contains(ext.Name) Then Continue For
                     If _recordDecls.ContainsKey(ext.Name) Then
-                        Fail(ext.Declaration.Span, DiagnosticCodes.IRUnsupported, "duplicate referenced record '" & ext.Name & "'", "referenced AXIOM libraries must export distinct record type names")
+                        Fail(ext.Declaration.Span, DiagnosticCodes.NameCollision, "duplicate referenced record '" & ext.Name & "'", "referenced AXIOM libraries must export distinct record type names")
                     End If
                     _recordDecls(ext.Name) = ext.Declaration
                     _formFiles(ext.Declaration) = ext.SourceFile
@@ -724,7 +724,7 @@ Namespace CodeGen
             For i As Integer = 0 To defn.Parameters.Count - 1
                 Dim p = defn.Parameters(i)
                 If scope.Vars.ContainsKey(p.Name) Then
-                    Fail(p.Span, DiagnosticCodes.IRUnsupported, "duplicate parameter name '" & p.Name & "'", "parameter names must be unique")
+                    Fail(p.Span, DiagnosticCodes.DuplicateBinding, "duplicate parameter name '" & p.Name & "'", "parameter names must be unique")
                 End If
                 scope.Vars(p.Name) = sig.ParameterTypes(i)
             Next
@@ -1368,7 +1368,7 @@ Namespace CodeGen
             Dim child As New InferScope(scope)
             For Each binding In expr.Bindings
                 If child.Vars.ContainsKey(binding.Name) Then
-                    Fail(binding.Span, DiagnosticCodes.IRUnsupported, "duplicate let binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
+                    Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate let binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
                 End If
                 Dim vt As AxType
                 Dim varType As AxType
@@ -1394,7 +1394,7 @@ Namespace CodeGen
             Dim loopTypes As New List(Of AxType)()
             For Each binding In expr.Bindings
                 If child.Vars.ContainsKey(binding.Name) Then
-                    Fail(binding.Span, DiagnosticCodes.IRUnsupported, "duplicate loop binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
+                    Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate loop binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
                 End If
                 Dim vt As AxType
                 Dim varType As AxType

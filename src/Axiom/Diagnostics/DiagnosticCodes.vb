@@ -38,5 +38,40 @@
         Public Const ProjectMetadataInvalid As String = "J0002"
         Public Const ProjectNoSources As String = "J0003"
         Public Const ProjectIoFailure As String = "J0004"
+
+        ' CLI / tooling diagnostics
+        Public Const InputReadFailure As String = "A0001"
+        Public Const OutputWriteFailure As String = "A0002"
+        Public Const BclSourcesNotFound As String = "A0003"
+        Public Const InvalidCommandLine As String = "C0001"
+        Public Const ProgramExecutionFailure As String = "R0001"
+
+        ' --safe / trap-elimination diagnostics
+        Public Const SafeNotImplemented As String = "S0001"
+        Public Const SafeUnprovenTrap As String = "S0002"
+        Public Const SafePartialCall As String = "S0003"
+        Public Const SafeAliasedMutation As String = "S0004"
+
+        ' Data / runtime trap codes (numeric, index, conversion, library boundary)
+        Public Const TypeMismatch As String = "E1002"
+        Public Const DivisionByZeroTrap As String = "E1003"
+        Public Const OverflowTrap As String = "E1004"
+        Public Const IndexOutOfBoundsTrap As String = "E1005"
+        Public Const ConversionDomainTrap As String = "E1006"
+        Public Const LibraryBoundaryTrap As String = "E1007"
+        Public Const TrapCodeUnregistered As String = "E1008"
+
+        ' Frontend static checks (name resolution, shadowing, type checks, exhaustiveness)
+        Public Const DuplicateBinding As String = "T2001"
+        Public Const ShadowedBinding As String = "T2002"
+        Public Const NonExhaustiveMatch As String = "T2003"
+        Public Const NameCollision As String = "T2004"
+        Public Const AnnotationExpressionInvalid As String = "T2005"
+
+        ' Non-fatal structural diagnostics
+        Public Const TupleLiteralIndexWarning As String = "W2001"
+        Public Const DeepNestingWarning As String = "W2003"
+        Public Const DeepLetChainWarning As String = "W2004"
+        Public Const PanicDeprecatedWarning As String = "W2005"
     End Module
 End Namespace

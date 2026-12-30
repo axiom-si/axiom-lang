@@ -123,7 +123,7 @@ Public Module CLI
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim formatted = AxiomCanonicalFormatter.Format(source, file)
@@ -137,7 +137,7 @@ Public Module CLI
             Try
                 System.IO.File.WriteAllText(outPath, formatted.Output, New UTF8Encoding(False))
             Catch ex As Exception
-                Return EmitCliError(cliArgs.OutputFormat, outPath, "A0002", "unable to write output file: " & ex.Message, "check the output path and permissions")
+                Return EmitCliError(cliArgs.OutputFormat, outPath, DiagnosticCodes.OutputWriteFailure, "unable to write output file: " & ex.Message, "check the output path and permissions")
             End Try
         Else
             Console.Write(formatted.Output)
@@ -169,7 +169,7 @@ Public Module CLI
             Try
                 System.IO.File.WriteAllText(outPath, json, New UTF8Encoding(False))
             Catch ex As Exception
-                Return EmitCliError("text", outPath, "A0002", "unable to write output file: " & ex.Message, "check the output path and permissions")
+                Return EmitCliError("text", outPath, DiagnosticCodes.OutputWriteFailure, "unable to write output file: " & ex.Message, "check the output path and permissions")
             End Try
         Else
             Console.WriteLine(json)
@@ -197,13 +197,13 @@ Public Module CLI
         Dim cliArgs = CliArgumentParser.Parse(args, "json", allowLeadingFormat:=True)
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file", "usage: axc --annotations <file.axm> [--out <manifest.json>]")
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file", "usage: axc --annotations <file.axm> [--out <manifest.json>]")
         End If
 
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim parsed = AxiomParser.Parse(source, file)
@@ -221,7 +221,7 @@ Public Module CLI
             Try
                 System.IO.File.WriteAllText(outPath, json, New UTF8Encoding(False))
             Catch ex As Exception
-                Return EmitCliError("text", outPath, "A0002", "unable to write manifest file: " & ex.Message, "check the output path and permissions")
+                Return EmitCliError("text", outPath, DiagnosticCodes.OutputWriteFailure, "unable to write manifest file: " & ex.Message, "check the output path and permissions")
             End Try
         Else
             Console.WriteLine(json)
@@ -239,7 +239,7 @@ Public Module CLI
         Dim cliArgs = CliArgumentParser.Parse(args, "text", allowLeadingFormat:=False)
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file",
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file",
                                 "usage: axc audit <file.axm|file.axproj> [--report <report.json>]")
         End If
 
@@ -265,13 +265,13 @@ Public Module CLI
                 sourcePaths.Add(Path.GetFullPath(file))
             End If
         Catch ex As Exception
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input: " & ex.Message, "check the path and permissions")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input: " & ex.Message, "check the path and permissions")
         End Try
 
         Dim bclJson = ResolveBclSourceDir(Path.Combine("bcl", "src", "Json"))
         Dim bclAudit = ResolveBclSourceDir(Path.Combine("bcl", "src", "DebugAudit"))
         If bclJson.Count = 0 OrElse bclAudit.Count = 0 Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0003",
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.BclSourcesNotFound,
                                 "cannot locate AXIOM BCL sources (bcl/src/Json and bcl/src/DebugAudit)",
                                 "run axc audit from inside the axiom-lang repository or set AXIOM_BCL_DIR")
         End If
@@ -307,7 +307,7 @@ Public Module CLI
             Try
                 System.IO.File.WriteAllText(emitRunner, runnerSource, New UTF8Encoding(False))
             Catch ex As Exception
-                Return EmitCliError("text", emitRunner, "A0002", "unable to write runner: " & ex.Message, "check the output path and permissions")
+                Return EmitCliError("text", emitRunner, DiagnosticCodes.OutputWriteFailure, "unable to write runner: " & ex.Message, "check the output path and permissions")
             End Try
         End If
 
@@ -341,7 +341,7 @@ Public Module CLI
             End Using
         Catch ex As Exception
             Dim pos As New SourcePosition(1, 1, 0)
-            Dim diag As New AxiomDiagnostic(file, "R0001", "error", New SourceSpan(pos, pos),
+            Dim diag As New AxiomDiagnostic(file, DiagnosticCodes.ProgramExecutionFailure, "error", New SourceSpan(pos, pos),
                                             "failed to start audit runner '" & build.OutputFile & "': " & ex.Message,
                                             "check that the output executable exists and is runnable")
             WriteDiagnosticsList(cliArgs.OutputFormat, file, New List(Of AxiomDiagnostic)() From {diag}, ok:=False)
@@ -359,7 +359,7 @@ Public Module CLI
         Dim cliArgs = CliArgumentParser.Parse(args, "text", allowLeadingFormat:=False)
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file",
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file",
                                 "usage: axc cli <file.axm|file.axproj> [--out <exe>] [--emit-runner <runner.axm>]")
         End If
 
@@ -418,12 +418,12 @@ Public Module CLI
                 compileSourcePaths.Add(fullFileInput)
             End If
         Catch ex As Exception
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input: " & ex.Message, "check the path and permissions")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input: " & ex.Message, "check the path and permissions")
         End Try
 
         Dim bclCli = ResolveBclSourceDir(Path.Combine("bcl", "src", "CommandLine"))
         If bclCli.Count = 0 Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0003",
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.BclSourcesNotFound,
                                 "cannot locate AXIOM BCL sources in bcl/src/CommandLine",
                                 "run axc cli from inside the axiom-lang repository or set AXIOM_BCL_DIR")
         End If
@@ -441,7 +441,7 @@ Public Module CLI
             Try
                 text = System.IO.File.ReadAllText(sourcePath, Encoding.UTF8)
             Catch ex As Exception
-                Return EmitCliError(cliArgs.OutputFormat, sourcePath, "A0001", "unable to read source file: " & ex.Message, "check the path and permissions")
+                Return EmitCliError(cliArgs.OutputFormat, sourcePath, DiagnosticCodes.InputReadFailure, "unable to read source file: " & ex.Message, "check the path and permissions")
             End Try
             Dim unitName = Path.GetFileName(sourcePath)
             units.Add(New AxiomSourceUnit(unitName, text))
@@ -473,14 +473,14 @@ Public Module CLI
         Try
             runnerSource = CliRunner.Generate(model)
         Catch ex As Exception
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0002", "unable to generate CLI runner: " & ex.Message, "check the CLI annotations")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.OutputWriteFailure, "unable to generate CLI runner: " & ex.Message, "check the CLI annotations")
         End Try
         Dim emitRunner = cliArgs.GetOption("emitrunner")
         If Not String.IsNullOrEmpty(emitRunner) Then
             Try
                 System.IO.File.WriteAllText(emitRunner, runnerSource, New UTF8Encoding(False))
             Catch ex As Exception
-                Return EmitCliError("text", emitRunner, "A0002", "unable to write runner: " & ex.Message, "check the output path and permissions")
+                Return EmitCliError("text", emitRunner, DiagnosticCodes.OutputWriteFailure, "unable to write runner: " & ex.Message, "check the output path and permissions")
             End Try
         End If
 
@@ -686,20 +686,20 @@ Public Module CLI
         Dim cliArgs = CliArgumentParser.Parse(args, "json", allowLeadingFormat:=True)
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file", "usage: axc --safe <file.axm>")
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file", "usage: axc --safe <file.axm>")
         End If
 
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim parsed = AxiomParser.Parse(source, file)
         Dim diags As New List(Of AxiomDiagnostic)()
         diags.AddRange(parsed.Diagnostics)
         Dim pos As New SourcePosition(1, 1, 0)
-        diags.Add(New AxiomDiagnostic(file, "S0001", "error", New SourceSpan(pos, pos),
+        diags.Add(New AxiomDiagnostic(file, DiagnosticCodes.SafeNotImplemented, "error", New SourceSpan(pos, pos),
                                        "--safe trap-elimination analysis is not implemented in this build (M6); only syntax parsing was performed",
                                        "use --diags=json for syntax diagnostics; full --safe proof is planned for M6"))
 
@@ -728,13 +728,13 @@ Public Module CLI
         Dim cliArgs = CliArgumentParser.Parse(args, "json", allowLeadingFormat:=True)
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file", "usage: axc --ir <file.axm> [--out <file.ll>]")
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file", "usage: axc --ir <file.axm> [--out <file.ll>]")
         End If
 
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim moduleName = Path.GetFileNameWithoutExtension(file)
@@ -758,7 +758,7 @@ Public Module CLI
                 If Not String.IsNullOrEmpty(dir) AndAlso Not Directory.Exists(dir) Then Directory.CreateDirectory(dir)
                 System.IO.File.WriteAllText(outPath, irResult.IRText, New UTF8Encoding(False))
             Catch ex As Exception
-                Return EmitCliError(cliArgs.OutputFormat, outPath, "A0002", "unable to write IR file: " & ex.Message, "check the output path and permissions")
+                Return EmitCliError(cliArgs.OutputFormat, outPath, DiagnosticCodes.OutputWriteFailure, "unable to write IR file: " & ex.Message, "check the output path and permissions")
             End Try
         Else
             Console.Write(irResult.IRText)
@@ -826,14 +826,14 @@ Public Module CLI
     Private Function RunParseCommand(cliArgs As CliArgumentSet) As Integer
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file",
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file",
                                 "usage: axc --diags=json <file.axm>")
         End If
 
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001",
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure,
                                 "unable to read input file: " & readError,
                                 "check that the path exists and is readable")
         End If
@@ -856,14 +856,14 @@ Public Module CLI
     Private Function RunDebugCommand(cliArgs As CliArgumentSet, includeTokens As Boolean, includeAst As Boolean) As Integer
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError("json", "<command-line>", "C0001", "missing input file",
+            Return EmitCliError("json", "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file",
                                 "usage: axc --ast <file.axm> or axc --debug <file.axm>")
         End If
 
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError("json", file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError("json", file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim parsed = AxiomParser.Parse(source, file)
@@ -875,13 +875,13 @@ Public Module CLI
     Private Function RunTokensCommand(cliArgs As CliArgumentSet) As Integer
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError("json", "<command-line>", "C0001", "missing input file", "usage: axc --tokens <file.axm>")
+            Return EmitCliError("json", "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file", "usage: axc --tokens <file.axm>")
         End If
 
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError("json", file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError("json", file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim lexed = AxiomLexer.Tokenize(source, file)
@@ -904,7 +904,7 @@ Public Module CLI
     Private Function RunBuildOrRunCommand(cliArgs As CliArgumentSet, mode As String) As Integer
         Dim file = cliArgs.FirstFile()
         If String.IsNullOrWhiteSpace(file) Then
-            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", "C0001", "missing input file",
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file",
                                 "usage: axc " & mode & " <file.axm|file.axproj>")
         End If
 
@@ -920,7 +920,7 @@ Public Module CLI
         Dim source As String = Nothing
         Dim readError As String = Nothing
         If Not TryReadSource(file, source, readError) Then
-            Return EmitCliError(cliArgs.OutputFormat, file, "A0001", "unable to read input file: " & readError, "check that the path exists and is readable")
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
         Dim outPath = cliArgs.GetOption("out")
@@ -969,7 +969,7 @@ Public Module CLI
             End Using
         Catch ex As Exception
             Dim pos As New SourcePosition(1, 1, 0)
-            Dim diag As New AxiomDiagnostic(file, "R0001", "error", New SourceSpan(pos, pos),
+            Dim diag As New AxiomDiagnostic(file, DiagnosticCodes.ProgramExecutionFailure, "error", New SourceSpan(pos, pos),
                                             "failed to start compiled program '" & buildResult.OutputFile & "': " & ex.Message,
                                             "check that the output executable exists and is runnable")
             Dim diags As New List(Of AxiomDiagnostic)()
@@ -1004,7 +1004,7 @@ Public Module CLI
                 Return 1
             End If
             If result.Project Is Nothing OrElse Not result.Project.IsExecutable OrElse String.IsNullOrEmpty(result.ExecutableFile) Then
-                Return EmitCliError(cliArgs.OutputFormat, projectFile, "C0001", "project is not an executable AXIOM program",
+                Return EmitCliError(cliArgs.OutputFormat, projectFile, DiagnosticCodes.InvalidCommandLine, "project is not an executable AXIOM program",
                                     "use 'axc build <project.axproj>' for libraries, or declare ""outputType"": ""executable"" for a native AXIOM program")
             End If
             Try
@@ -1018,7 +1018,7 @@ Public Module CLI
                     Return proc.ExitCode
                 End Using
             Catch ex As Exception
-                Return EmitCliError(cliArgs.OutputFormat, projectFile, "R0001",
+                Return EmitCliError(cliArgs.OutputFormat, projectFile, DiagnosticCodes.ProgramExecutionFailure,
                                     "failed to start AXIOM executable '" & result.ExecutableFile & "': " & ex.Message,
                                     "check that the output executable exists and is runnable")
             End Try
@@ -1161,7 +1161,7 @@ Public Module CLI
     End Function
 
     Private Function DiagnosticCodesInvalidArg() As String
-        Return "C0001"
+        Return DiagnosticCodes.InvalidCommandLine
     End Function
 
 End Module

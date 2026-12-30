@@ -6,13 +6,15 @@ $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 if ([string]::IsNullOrWhiteSpace($Axc)) {
-    $candidate = Join-Path $here "..\src\Axc\bin\Debug\net10.0\axc.exe"
-    if (Test-Path $candidate) {
-        $Axc = (Resolve-Path $candidate).Path
-    } else {
-        $candidate = Join-Path $here "..\src\Axc\bin\Release\net10.0\axc.exe"
+    $candidates = @(
+        (Join-Path $here "..\dist\bin\axc.exe"),
+        (Join-Path $here "..\src\Axc\bin\Debug\net10.0\axc.exe"),
+        (Join-Path $here "..\src\Axc\bin\Release\net10.0\axc.exe")
+    )
+    foreach ($candidate in $candidates) {
         if (Test-Path $candidate) {
             $Axc = (Resolve-Path $candidate).Path
+            break
         }
     }
 }
@@ -2283,4 +2285,40 @@ try {
     Check "axc cli reports P0111 for invalid CLI annotations" ($bad.ExitCode -ne 0 -and $bad.StdOut -like "*P0111*")
 } finally {
     if (Test-Path $cliTmp) { Remove-Item $cliTmp -Recurse -Force }
+}
+
+# 21. v1 static checks, numeric traps and diagnostic catalog coverage.
+$v1Tmp = Join-Path $here "tmp_v1_checks"
+New-Item -ItemType Directory -Force -Path $v1Tmp | Out-Null
+try {
+    $nonEx = Join-Path $v1Tmp "match_non_exhaustive.axm"
+    [System.IO.File]::WriteAllText($nonEx, "(defn f (x (Opt Int)) -> Int`n  (match x ((Some n) n)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $nonEx)
+    Check "match non-exhaustive reports T2003" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2003*" -and $r.StdOut -like "*None*")
+
+    $ex = Join-Path $v1Tmp "match_exhaustive.axm"
+    [System.IO.File]::WriteAllText($ex, "(defn f (x (Opt Int)) -> Int`n  (match x ((Some n) n) (None 0)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $ex)
+    Check "match exhaustive compiles" ($r.ExitCode -eq 0)
+
+    $guard = Join-Path $v1Tmp "match_guard.axm"
+    [System.IO.File]::WriteAllText($guard, "(defn f (x (Opt Int)) -> Int`n  (match x ((guard (Some n) (> n 0)) n) (None 0)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $guard)
+    Check "guarded pattern does not count toward coverage" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2003*")
+
+    $divz = Join-Path $v1Tmp "div_zero.axm"
+    [System.IO.File]::WriteAllText($divz, "(println (div 1 0))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $divz)
+    Check "integer div by zero traps with E1003" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1003*")
+
+    $modz = Join-Path $v1Tmp "mod_zero.axm"
+    [System.IO.File]::WriteAllText($modz, "(println (mod 1 0))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $modz)
+    Check "integer mod by zero traps with E1003" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1003*")
+
+    $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
+    $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1
+    Check "diagnostic catalog covers all emitted codes" ($LASTEXITCODE -eq 0)
+} finally {
+    if (Test-Path $v1Tmp) { Remove-Item $v1Tmp -Recurse -Force }
 }

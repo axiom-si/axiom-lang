@@ -34,7 +34,7 @@ Supported today:
 - Standard-library runtime: an embedded C runtime (`src/Axiom/Runtime/axiom_rt.c`) is compiled with the toolchain `clang.exe` and linked into every executable or library; no external AXIOM runtime library is required.
 Limitations (reported as structured `G0001`/`G0003` diagnostics):
 - `Int` is not yet arbitrary precision (64-bit native); fixed-width overflow traps are not emitted; `Rat`/`toRat`/`parse_rat` and `Int / Int -> Rat` are not implemented.
-- `Bytes`/`bytes`/`read_bytes`, the `arr` constructor (use `(Vec T)` and `vec`; `(Arr T)` remains a raw interop buffer), **generic** records (`(record Box (t) ...)`), multi-constructor `data` declarations, and full HM type inference/name-shadowing/exhaustiveness checks are not yet lowered. Empty or element-type-erased containers (`(vec)`, `(heap)`, `(deque)`, `(fenwick n)`, `[]`, `{}`, `#{}`) need a type annotation or other expected-type context unless noted.
+- the `arr` constructor (use `(Vec T)` and `vec`; `(Arr T)` remains a raw interop buffer), **generic** records (`(record Box (t) ...)`), multi-constructor `data` declarations, and full HM type inference/name-shadowing/exhaustiveness checks are not yet lowered. Empty or element-type-erased containers (`(vec)`, `(heap)`, `(deque)`, `(fenwick n)`, `[]`, `{}`, `#{}`) need a type annotation or other expected-type context unless noted.
 - `(Arr T)` remains a caller-provided flat buffer with no length/bounds checks; dynamic `Vec`/`Map`/`Set`/handles trap on invalid indexes as specified. `--safe` trap elimination remains roadmap work.
 ### 9.4 AXIOM Project Files (`*.axproj`) and VB.NET Interop
 An AXIOM library project is a JSON file (`*.axproj`, vbproj-style metadata) placed in the folder containing its `.axm` sources. Build it with:

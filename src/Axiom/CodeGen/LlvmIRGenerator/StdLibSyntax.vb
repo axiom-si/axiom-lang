@@ -1,4 +1,4 @@
-Imports Axiom.CodeGen.Models
+﻿Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
@@ -540,13 +540,13 @@ Namespace CodeGen
             If TypeOf pattern Is WildcardPatternNode Then Return False
             Dim vp = TryCast(pattern, VariablePatternNode)
             If vp IsNot Nothing Then
-                If bindScope.Vars.ContainsKey(vp.Name) Then Fail(vp.Span, DiagnosticCodes.IRUnsupported, "duplicate pattern binder '" & vp.Name & "'", Nothing)
+                If bindScope.Vars.ContainsKey(vp.Name) Then Fail(vp.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & vp.Name & "'", Nothing)
                 bindScope.Vars(vp.Name) = scrutType
                 Return False
             End If
             Dim asPat = TryCast(pattern, AsPatternNode)
             If asPat IsNot Nothing Then
-                If bindScope.Vars.ContainsKey(asPat.Name) Then Fail(asPat.Span, DiagnosticCodes.IRUnsupported, "duplicate pattern binder '" & asPat.Name & "'", Nothing)
+                If bindScope.Vars.ContainsKey(asPat.Name) Then Fail(asPat.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & asPat.Name & "'", Nothing)
                 bindScope.Vars(asPat.Name) = scrutType
                 Return InferPattern(asPat.Pattern, scrutType, bindScope, outerScope)
             End If
@@ -635,8 +635,228 @@ Namespace CodeGen
                     resultType = JoinTypes(resultType, bt, clause.Span, "match clauses")
                 End If
             Next
+            Dim witness As String = Nothing
+            If Not PatternMatrixCovers(scrutType, expr.Clauses, witness) Then
+                Fail(expr.Span, DiagnosticCodes.NonExhaustiveMatch,
+                     "match on " & scrutType.Describe() & " is not exhaustive: missing pattern " & witness,
+                     "add a branch covering " & witness & " or a final wildcard branch; guarded patterns do not count toward coverage")
+            End If
             If resultType Is Nothing Then Return AxType.UnitType
             Return resultType
+        End Function
+
+        Private Function PatternMatrixCovers(scrutType As AxType, clauses As List(Of MatchClauseNode), ByRef witness As String) As Boolean
+            Dim rows As New List(Of List(Of PatternNode))()
+            For Each clause In clauses
+                If PatternHasGuard(clause.Pattern) Then Continue For
+                rows.Add(New List(Of PatternNode)() From {clause.Pattern})
+            Next
+            Dim types As New List(Of AxType)() From {scrutType}
+            Dim found As String = Nothing
+            Dim uncovered = FindUncoveredRow(rows, types, found)
+            If uncovered Then
+                witness = If(String.IsNullOrEmpty(found), "_", found)
+                Return False
+            End If
+            Return True
+        End Function
+
+        Private Function UnwrapAsPattern(p As PatternNode) As PatternNode
+            Dim asPat = TryCast(p, AsPatternNode)
+            While asPat IsNot Nothing
+                p = asPat.Pattern
+                asPat = TryCast(p, AsPatternNode)
+            End While
+            Return p
+        End Function
+
+        Private Function IsWildcardPattern(p As PatternNode) As Boolean
+            Return p Is Nothing OrElse TypeOf p Is WildcardPatternNode OrElse TypeOf p Is VariablePatternNode
+        End Function
+
+        Private Function BoolLiteralPatternValue(p As PatternNode, ByRef value As Boolean) As Boolean
+            Dim lit = TryCast(p, LiteralPatternNode)
+            If lit Is Nothing Then Return False
+            Dim bl = TryCast(lit.Literal, BoolLiteralExprNode)
+            If bl Is Nothing Then Return False
+            value = bl.Value
+            Return True
+        End Function
+
+        Private Class CoverageConstructor
+            Public Name As String
+            Public ArgumentTypes As List(Of AxType)
+            Public Kind As Integer ' 0 = literal bool, 1 = named constructor/record/tuple
+            Public BoolValue As Boolean
+        End Class
+
+        Private Function EnumerateConstructors(t As AxType) As List(Of CoverageConstructor)
+            Dim list As New List(Of CoverageConstructor)()
+            If t.IsBool Then
+                list.Add(New CoverageConstructor With {.Name = "true", .ArgumentTypes = New List(Of AxType)(), .Kind = 0, .BoolValue = True})
+                list.Add(New CoverageConstructor With {.Name = "false", .ArgumentTypes = New List(Of AxType)(), .Kind = 0, .BoolValue = False})
+                Return list
+            End If
+            If t.IsUnit Then
+                list.Add(New CoverageConstructor With {.Name = "()", .ArgumentTypes = New List(Of AxType)(), .Kind = 1})
+                Return list
+            End If
+            If t.IsOpt Then
+                list.Add(New CoverageConstructor With {.Name = "None", .ArgumentTypes = New List(Of AxType)(), .Kind = 1})
+                list.Add(New CoverageConstructor With {.Name = "Some", .ArgumentTypes = New List(Of AxType)() From {t.ElementType}, .Kind = 1})
+                Return list
+            End If
+            If t.IsRes Then
+                list.Add(New CoverageConstructor With {.Name = "Ok", .ArgumentTypes = New List(Of AxType)() From {t.ElementType}, .Kind = 1})
+                list.Add(New CoverageConstructor With {.Name = "Err", .ArgumentTypes = New List(Of AxType)() From {t.ValueType}, .Kind = 1})
+                Return list
+            End If
+            If t.IsList Then
+                list.Add(New CoverageConstructor With {.Name = "Nil", .ArgumentTypes = New List(Of AxType)(), .Kind = 1})
+                list.Add(New CoverageConstructor With {.Name = "Cons", .ArgumentTypes = New List(Of AxType)() From {t.ElementType, t}, .Kind = 1})
+                Return list
+            End If
+            If t.IsTuple Then
+                list.Add(New CoverageConstructor With {.Name = "tuple", .ArgumentTypes = New List(Of AxType)(t.TupleElements), .Kind = 1})
+                Return list
+            End If
+            If t.IsRecord Then
+                list.Add(New CoverageConstructor With {.Name = t.RecordName, .ArgumentTypes = New List(Of AxType)(t.TupleElements), .Kind = 1})
+                Return list
+            End If
+            Return Nothing
+        End Function
+
+        Private Function PatternMatchesConstructor(p As PatternNode, ctor As CoverageConstructor) As Boolean
+            p = UnwrapAsPattern(p)
+            If IsWildcardPattern(p) Then Return True
+            If ctor.Kind = 0 Then
+                Dim bv As Boolean
+                Return BoolLiteralPatternValue(p, bv) AndAlso bv = ctor.BoolValue
+            End If
+            Dim lit = TryCast(p, LiteralPatternNode)
+            If lit IsNot Nothing Then
+                If TypeOf lit.Literal Is UnitLiteralExprNode Then Return ctor.Name = "()"
+                Return False
+            End If
+            Dim ctorPat = TryCast(p, ConstructorPatternNode)
+            If ctorPat IsNot Nothing Then Return String.Equals(ctorPat.Name, ctor.Name, StringComparison.Ordinal)
+            Dim tupPat = TryCast(p, TuplePatternNode)
+            If tupPat IsNot Nothing Then Return ctor.Name = "tuple" OrElse ctor.Name.StartsWith("(")
+            Return False
+        End Function
+
+        Private Function ConstructorSubpatterns(p As PatternNode, ctor As CoverageConstructor) As List(Of PatternNode)
+            p = UnwrapAsPattern(p)
+            If IsWildcardPattern(p) Then
+                Dim wild As New List(Of PatternNode)()
+                For i As Integer = 0 To ctor.ArgumentTypes.Count - 1
+                    wild.Add(New WildcardPatternNode(Nothing))
+                Next
+                Return wild
+            End If
+            Dim ctorPat = TryCast(p, ConstructorPatternNode)
+            If ctorPat IsNot Nothing Then Return ctorPat.Arguments
+            Dim tupPat = TryCast(p, TuplePatternNode)
+            If tupPat IsNot Nothing Then Return tupPat.Elements
+            Return New List(Of PatternNode)()
+        End Function
+
+        ''' <summary>
+        ''' Maranget-style usability check: returns True if some value matching the types is not
+        ''' covered by any row, and writes a witness pattern description into <paramref name="witness"/>.
+        ''' </summary>
+        Private Function FindUncoveredRow(rows As List(Of List(Of PatternNode)), types As List(Of AxType), ByRef witness As String) As Boolean
+            If types.Count = 0 Then
+                If rows.Count = 0 Then
+                    witness = ""
+                    Return True
+                End If
+                Return False
+            End If
+            Dim headType = types(0)
+            Dim restTypes As New List(Of AxType)()
+            For i As Integer = 1 To types.Count - 1
+                restTypes.Add(types(i))
+            Next
+
+            Dim defaultRows As New List(Of List(Of PatternNode))()
+            For Each row In rows
+                Dim hp = UnwrapAsPattern(row(0))
+                If IsWildcardPattern(hp) Then
+                    Dim rest As New List(Of PatternNode)()
+                    For i As Integer = 1 To row.Count - 1
+                        rest.Add(row(i))
+                    Next
+                    defaultRows.Add(rest)
+                End If
+            Next
+
+            Dim ctors = EnumerateConstructors(headType)
+            If ctors Is Nothing Then
+                ' Infinite or open type: only a wildcard row can cover every value.
+                If defaultRows.Count = 0 Then
+                    Dim restWitness As String = Nothing
+                    Dim restRows As New List(Of List(Of PatternNode))()
+                    Dim uncoveredRest = FindUncoveredRow(restRows, restTypes, restWitness)
+                    witness = "_" & If(uncoveredRest, restWitness, "")
+                    Return True
+                End If
+                Dim tailWitness As String = Nothing
+                Dim uncovered = FindUncoveredRow(defaultRows, restTypes, tailWitness)
+                If uncovered Then
+                    witness = "_" & tailWitness
+                    Return True
+                End If
+                Return False
+            End If
+
+            For Each ctor In ctors
+                Dim specialized As New List(Of List(Of PatternNode))()
+                For Each row In rows
+                    Dim hp = UnwrapAsPattern(row(0))
+                    If IsWildcardPattern(hp) Then
+                        Dim newRow As New List(Of PatternNode)()
+                        For i As Integer = 0 To ctor.ArgumentTypes.Count - 1
+                            newRow.Add(New WildcardPatternNode(Nothing))
+                        Next
+                        For i As Integer = 1 To row.Count - 1
+                            newRow.Add(row(i))
+                        Next
+                        specialized.Add(newRow)
+                    ElseIf PatternMatchesConstructor(hp, ctor) Then
+                        Dim subs = ConstructorSubpatterns(hp, ctor)
+                        Dim newRow As New List(Of PatternNode)()
+                        For i As Integer = 0 To ctor.ArgumentTypes.Count - 1
+                            If i < subs.Count Then newRow.Add(subs(i)) Else newRow.Add(New WildcardPatternNode(Nothing))
+                        Next
+                        For i As Integer = 1 To row.Count - 1
+                            newRow.Add(row(i))
+                        Next
+                        specialized.Add(newRow)
+                    End If
+                Next
+                Dim newTypes As New List(Of AxType)()
+                newTypes.AddRange(ctor.ArgumentTypes)
+                newTypes.AddRange(restTypes)
+                Dim subWitness As String = Nothing
+                If FindUncoveredRow(specialized, newTypes, subWitness) Then
+                    Dim argWitness As String = Nothing
+                    If ctor.ArgumentTypes.Count > 0 Then
+                        ' subWitness contains the argument witnesses followed by the tail witness; split them.
+                        Dim argsWitnessText = TakeLeadingWitnesses(subWitness, ctor.ArgumentTypes)
+                        argWitness = If(String.IsNullOrEmpty(argsWitnessText), " _".Trim(), " " & argsWitnessText)
+                    End If
+                    witness = ctor.Name & argWitness & subWitness
+                    Return True
+                End If
+            Next
+            Return False
+        End Function
+
+        Private Function TakeLeadingWitnesses(text As String, argTypes As List(Of AxType)) As String
+            ' Witnesses are only used for human-readable diagnostics; keep the full text for robustness.
+            Return text
         End Function
 
         Private Function PatternHasGuard(p As PatternNode) As Boolean

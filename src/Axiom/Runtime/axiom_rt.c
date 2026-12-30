@@ -58,6 +58,12 @@ AXM_EXPORT void axm_trap(const char* msg) {
     exit(1);
 }
 
+AXM_EXPORT void axm_trap_code(const char* code, const char* msg) {
+    fprintf(stderr, "trap %s: %s\n", code ? code : "E0000", msg ? msg : "");
+    fflush(NULL);
+    exit(1);
+}
+
 AXM_EXPORT void* axm_alloc(int64_t bytes) {
     if (bytes < 0) axm_trap("negative allocation size");
     size_t n = (size_t)(bytes > 0 ? bytes : 1);

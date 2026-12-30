@@ -980,6 +980,8 @@ Namespace CodeGen
 
         Private Function EmitEuclidean(ctx As FunctionContext, a As IRValue, b As IRValue, irType As IRType, wantDiv As Boolean) As IRValue
             Dim zero = IRConstant.Int(0, irType.BitWidth)
+            Dim divisorIsZero = EmitCompare(ctx, IRCompareOp.EQ, b, zero, irType)
+            EmitTrapIf(ctx, divisorIsZero, DiagnosticCodes.DivisionByZeroTrap, "division by zero")
             Dim remVal = EmitBinary(ctx, IRBinaryOp.SRem, a, b, irType)
             Dim bNeg = EmitCompare(ctx, IRCompareOp.SLT, b, zero, irType)
             Dim negB = EmitBinary(ctx, IRBinaryOp.[Sub], zero, b, irType)
@@ -1170,6 +1172,18 @@ Namespace CodeGen
             Else
                 Fail(New SourceSpan(New SourcePosition(1, 1, 0), New SourcePosition(1, 1, 0)), DiagnosticCodes.IRUnsupported, "printing this value type is not supported by the LLVM backend", Nothing)
             End If
+        End Sub
+
+        Private Sub EmitTrapIf(ctx As FunctionContext, condition As IRValue, code As String, message As String)
+            Dim contBlock = NewBlock(ctx, "trap_ok")
+            Dim trapBlock = NewBlock(ctx, "trap_hit")
+            EmitCondBr(ctx, condition, trapBlock.Label, contBlock.Label)
+            SwitchBlock(ctx, trapBlock)
+            CallRuntimeVoid(ctx, "axm_trap_code",
+                            New IRGlobalRef(GetStringGlobal(code), IRType.Ptr),
+                            New IRGlobalRef(GetStringGlobal(message), IRType.Ptr))
+            EmitRawUnreachable(ctx)
+            SwitchBlock(ctx, contBlock)
         End Sub
 
         Private Function EmitAssert(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
