@@ -433,7 +433,7 @@ AXM_EXPORT int64_t axm_int_mul(int64_t ha, int64_t hb) {
     return axm_big_wrap(r);
 }
 
-AXM_EXPORT int axm_int_cmp(int64_t ha, int64_t hb) {
+static int axm_int_cmp_raw(int64_t ha, int64_t hb) {
     AxBigInt* a = axm_big_of(ha);
     AxBigInt* b = axm_big_of(hb);
     if (a->len == 0 && b->len == 0) return 0;
@@ -442,12 +442,17 @@ AXM_EXPORT int axm_int_cmp(int64_t ha, int64_t hb) {
     return a->sign >= 0 ? c : -c;
 }
 
-AXM_EXPORT int64_t axm_int_eq(int64_t ha, int64_t hb) {
-    return axm_int_cmp(ha, hb) == 0 ? 1 : 0;
+/* Ordering tag convention used by generated code: 0=Lt, 1=Eq, 2=Gt. */
+AXM_EXPORT int axm_int_cmp(int64_t ha, int64_t hb) {
+    return axm_int_cmp_raw(ha, hb) + 1;
 }
 
-AXM_EXPORT int64_t axm_int_min(int64_t a, int64_t b) { return axm_int_cmp(a, b) <= 0 ? a : b; }
-AXM_EXPORT int64_t axm_int_max(int64_t a, int64_t b) { return axm_int_cmp(a, b) >= 0 ? a : b; }
+AXM_EXPORT int64_t axm_int_eq(int64_t ha, int64_t hb) {
+    return axm_int_cmp_raw(ha, hb) == 0 ? 1 : 0;
+}
+
+AXM_EXPORT int64_t axm_int_min(int64_t a, int64_t b) { return axm_int_cmp_raw(a, b) <= 0 ? a : b; }
+AXM_EXPORT int64_t axm_int_max(int64_t a, int64_t b) { return axm_int_cmp_raw(a, b) >= 0 ? a : b; }
 
 static int64_t axm_big_divmod(int64_t ha, int64_t hb, int want_div) {
     AxBigInt* a = axm_big_of(ha);
@@ -1658,11 +1663,11 @@ AXM_EXPORT void* axm_vec_zip(void* pa, void* pb) {
 
 AXM_EXPORT void* axm_range(int64_t ha, int64_t hb, int64_t hstep) {
     int64_t zero = axm_int_from_i64(0);
-    if (axm_int_cmp(hstep, zero) == 0) axm_trap_code("E1007", "range: step must be non-zero");
+    if (axm_int_cmp_raw(hstep, zero) == 0) axm_trap_code("E1007", "range: step must be non-zero");
     AxVec* r = (AxVec*)axm_vec_new(0);
-    int forward = axm_int_cmp(hstep, zero) > 0;
+    int forward = axm_int_cmp_raw(hstep, zero) > 0;
     int64_t x = ha;
-    while (forward ? axm_int_cmp(x, hb) < 0 : axm_int_cmp(x, hb) > 0) {
+    while (forward ? axm_int_cmp_raw(x, hb) < 0 : axm_int_cmp_raw(x, hb) > 0) {
         axm_vec_push(r, x);
         x = axm_int_add(x, hstep);
     }

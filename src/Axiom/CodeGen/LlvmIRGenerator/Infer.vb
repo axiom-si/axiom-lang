@@ -904,6 +904,9 @@ Namespace CodeGen
                     tag = "Int"
             End Select
 
+            If tag = "Int" Then
+                Return AxType.IntegerType(irType, tag)
+            End If
             Dim bits = irType.BitWidth
             Dim minValue As BigInteger
             Dim maxValue As BigInteger
