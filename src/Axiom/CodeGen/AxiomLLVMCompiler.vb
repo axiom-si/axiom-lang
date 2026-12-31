@@ -89,6 +89,38 @@ Namespace CodeGen
         End Function
 
         ''' <summary>
+        ''' Run the conservative --safe trap-elimination analysis on one AXIOM source file.
+        ''' Returns the diagnostics produced by parsing, type inference and the safety proof;
+        ''' an empty list means the program passed --safe.
+        ''' </summary>
+        Public Shared Function CheckSafe(source As String, fileName As String) As IReadOnlyList(Of AxiomDiagnostic)
+            Dim diagnostics As New List(Of AxiomDiagnostic)()
+            Dim parsed = AxiomParser.Parse(source, fileName)
+            diagnostics.AddRange(parsed.Diagnostics)
+            If parsed.HasErrors Then Return diagnostics
+            Dim units As New List(Of KeyValuePair(Of String, ProgramNode)) From {
+                New KeyValuePair(Of String, ProgramNode)(fileName, parsed.Program)
+            }
+            Try
+                Dim bag As New DiagnosticBag(fileName)
+                Dim generator As New LlvmIRGenerator(units, bag, "axiom_module", AxiomModuleKind.Executable, Nothing, Nothing, Nothing, Nothing, Nothing)
+                Dim safeDiags = generator.RunSafeCheck()
+                diagnostics.AddRange(bag.Items)
+                diagnostics.AddRange(safeDiags)
+            Catch ex As AxiomCompileException
+                Dim exBag As New DiagnosticBag(If(String.IsNullOrWhiteSpace(ex.FileName), fileName, ex.FileName))
+                exBag.AddError(ex.Code, ex.Span, ex.Message, ex.Hint)
+                diagnostics.AddRange(exBag.Items)
+            Catch ex As Exception
+                Dim pos As New SourcePosition(1, 1, 0)
+                diagnostics.Add(New AxiomDiagnostic(fileName, DiagnosticCodes.SafeUnprovenTrap, "error",
+                                                    New SourceSpan(pos, pos), "safe analysis failed: " & ex.Message,
+                                                    "fix compile errors first with --ir"))
+            End Try
+            Return diagnostics
+        End Function
+
+        ''' <summary>
         ''' Parse AXIOM source, generate IR objects and textual IR, save the .ll file, then
         ''' compile/link it to a native x86-64 executable through the LLVM toolchain.
         ''' </summary>

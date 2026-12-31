@@ -426,12 +426,12 @@ try {
     if (Test-Path $tmpRecordDir) { Remove-Item $tmpRecordDir -Recurse -Force }
 }
 
-# 10b. safe mode placeholder.
+# 10b. safe mode analysis.
 $r = Invoke-Axc @("--safe", $fact)
-Check "safe exit 1 (M6 pending)" ($r.ExitCode -eq 1)
+Check "safe rejects unproven fact program" ($r.ExitCode -eq 1)
 $j = Convert-Json $r.StdOut
-Check "safe json fields" ($j.safe -eq $false -and $j.implemented -eq $false)
-Check "safe reports S0001" ((Get-Codes $j) -contains "S0001")
+Check "safe json fields" ($j.safe -eq $false -and $j.implemented -eq $true)
+Check "safe reports S0002/S0003" ((Get-Codes $j) -contains "S0003" -or (Get-Codes $j) -contains "S0002")
 
 # 11. Framework slash aliases and version.
 $r = Invoke-Axc @("/diags", "--file", $fact, "--json")
@@ -2335,6 +2335,42 @@ try {
     [System.IO.File]::WriteAllText($divMin, "(println (toInt (div -128i8 -1i8)))`n", (New-Object System.Text.UTF8Encoding($false)))
     $r = Invoke-Axc @("run", $divMin)
     Check "fixed-width minInt div -1 traps with E1004" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1004*")
+
+    $oracleScript = Join-Path (Split-Path -Parent $here) "tools\oracle-diff.py"
+    if ((Test-Path $oracleScript) -and (Get-Command python -ErrorAction SilentlyContinue)) {
+        $oracleOut = & python $oracleScript --axc $Axc 2>&1
+        Check "numeric oracle-diff matches Python reference model" ($LASTEXITCODE -eq 0)
+    }
+
+    $shadowFile = Join-Path $v1Tmp "shadow_local.axm"
+    [System.IO.File]::WriteAllText($shadowFile, "(defn f (x Int) -> Int`n  (let ((x 1)) x))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $shadowFile)
+    Check "local shadowing reports T2002" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2002*")
+
+    $shadowPrelude = Join-Path $v1Tmp "shadow_prelude.axm"
+    [System.IO.File]::WriteAllText($shadowPrelude, "(defn f (a Int) -> Int`n  (let ((neg a)) neg))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $shadowPrelude)
+    Check "shadowing prelude name reports T2002" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2002*")
+
+    $topPrelude = Join-Path $v1Tmp "top_prelude.axm"
+    [System.IO.File]::WriteAllText($topPrelude, "(defn min (x Int) -> Int x)`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $topPrelude)
+    Check "top-level name colliding with prelude reports T2004" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2004*")
+
+    $safeOk = Join-Path $v1Tmp "safe_ok.axm"
+    [System.IO.File]::WriteAllText($safeOk, "(defn f (v (Vec Int)) (i Int) -> Int`n  (if (and (>= i 0) (< i (len v))) (at v i) 0))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--safe", $safeOk)
+    Check "safe accepts guarded index" ($r.ExitCode -eq 0 -and $r.StdOut -like "*""safe"":true*")
+
+    $safeBad = Join-Path $v1Tmp "safe_unproven.axm"
+    [System.IO.File]::WriteAllText($safeBad, "(defn f (v (Vec Int)) (i Int) -> Int`n  (at v i))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--safe", $safeBad)
+    Check "safe rejects unguarded index with S0002" ($r.ExitCode -eq 1 -and $r.StdOut -like "*S0002*")
+
+    $safeDiv = Join-Path $v1Tmp "safe_div.axm"
+    [System.IO.File]::WriteAllText($safeDiv, "(defn f (x Int) -> Int`n  (div 10 x))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--safe", $safeDiv)
+    Check "safe rejects unguarded div with S0002" ($r.ExitCode -eq 1 -and $r.StdOut -like "*S0002*")
 
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1

@@ -331,11 +331,11 @@ AXM_EXPORT const char* axm_str_concat(const char* a, const char* b) {
 
 AXM_EXPORT int32_t axm_str_at(const char* s, int64_t index) {
     if (!s) s = "";
-    if (index < 0) axm_trap("at: string index out of bounds");
+    if (index < 0) axm_trap_code("E1005", "at: string index out of bounds");
     int64_t actual = 0;
     int64_t len = (int64_t)strlen(s);
     int64_t pos = utf8_byte_offset(s, index, &actual);
-    if (actual != index || pos >= len) axm_trap("at: string index out of bounds");
+    if (actual != index || pos >= len) axm_trap_code("E1005", "at: string index out of bounds");
     int32_t cp;
     utf8_decode(s, len, &pos, &cp);
     return cp;
@@ -357,7 +357,7 @@ AXM_EXPORT const char* axm_str_slice(const char* s, int64_t start, int64_t end) 
     if (!s) s = "";
     int64_t len = (int64_t)strlen(s);
     int64_t ncp = axm_str_len(s);
-    if (start < 0 || end < start || end > ncp) axm_trap("slice: string range out of bounds");
+    if (start < 0 || end < start || end > ncp) axm_trap_code("E1005", "slice: string range out of bounds");
     int64_t b0 = utf8_byte_offset(s, start, NULL);
     int64_t b1 = utf8_byte_offset(s, end, NULL);
     if (b0 > len) b0 = len;
@@ -449,7 +449,7 @@ AXM_EXPORT void* axm_str_split(const char* s, const char* sep) {
     if (!s) s = "";
     if (!sep) sep = "";
     int64_t sl = (int64_t)strlen(sep);
-    if (sl == 0) axm_trap("split: empty separator");
+    if (sl == 0) axm_trap_code("E1007", "split: empty separator");
     AxVec* res = (AxVec*)axm_vec_new(0);
     const char* p = s;
     for (;;) {
@@ -514,7 +514,7 @@ AXM_EXPORT void* axm_parse_f64_opt(const char* s) {
 AXM_EXPORT int64_t axm_ord(int32_t cp) { return (int64_t)(uint32_t)cp; }
 
 AXM_EXPORT int32_t axm_chr(int64_t cp) {
-    if (cp < 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) axm_trap("chr: invalid Unicode scalar value");
+    if (cp < 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) axm_trap_code("E1007", "chr: invalid Unicode scalar value");
     return (int32_t)cp;
 }
 
@@ -598,23 +598,23 @@ AXM_EXPORT const char* axm_fmt(const char* fmt, void* args_vec) {
         if (c == '{') {
             if (i + 1 < len && fmt[i + 1] == '{') { axm_sb_add_str(sb, "{"); i += 2; continue; }
             if (i + 1 < len && fmt[i + 1] == '}') {
-                if (argi >= args->len) axm_trap("fmt: too few arguments");
+                if (argi >= args->len) axm_trap_code("E1007", "fmt: too few arguments");
                 const char* a = (const char*)(uintptr_t)args->data[argi++];
                 axm_sb_add_str(sb, a ? a : "");
                 i += 2;
                 continue;
             }
-            axm_trap("fmt: invalid placeholder");
+            axm_trap_code("E1007", "fmt: invalid placeholder");
         } else if (c == '}') {
             if (i + 1 < len && fmt[i + 1] == '}') { axm_sb_add_str(sb, "}"); i += 2; continue; }
-            axm_trap("fmt: unmatched '}'");
+            axm_trap_code("E1007", "fmt: unmatched '}'");
         } else {
             char tmp[2] = { c, 0 };
             axm_sb_add_str(sb, tmp);
             ++i;
         }
     }
-    if (argi != args->len) axm_trap("fmt: too many arguments");
+    if (argi != args->len) axm_trap_code("E1007", "fmt: too many arguments");
     return axm_sb_finish(sb);
 }
 
@@ -684,16 +684,16 @@ AXM_EXPORT void* axm_read_ints(void) {
         if (!*p) break;
         const char* start = p;
         if (*p == '+' || *p == '-') ++p;
-        if (!(*p >= '0' && *p <= '9')) axm_trap("read_ints: malformed integer token");
+        if (!(*p >= '0' && *p <= '9')) axm_trap_code("E1007", "read_ints: malformed integer token");
         while (*p >= '0' && *p <= '9') ++p;
-        if (*p && !(*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r' || *p == '\v' || *p == '\f')) axm_trap("read_ints: malformed integer token");
+        if (*p && !(*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r' || *p == '\v' || *p == '\f')) axm_trap_code("E1007", "read_ints: malformed integer token");
         int64_t n = (int64_t)(p - start);
         char tmp[64];
-        if (n >= (int64_t)sizeof(tmp)) axm_trap("read_ints: integer token too long");
+        if (n >= (int64_t)sizeof(tmp)) axm_trap_code("E1007", "read_ints: integer token too long");
         memcpy(tmp, start, (size_t)n);
         tmp[n] = 0;
         void* opt = axm_parse_int_opt(tmp);
-        if (!opt) axm_trap("read_ints: integer out of range");
+        if (!opt) axm_trap_code("E1007", "read_ints: integer out of range");
         axm_vec_push(v, axm_opt_get(opt));
     }
     return v;
@@ -767,16 +767,16 @@ AXM_EXPORT int64_t axm_list_len(void* list) {
 }
 
 AXM_EXPORT int64_t axm_list_nth(void* list, int64_t index) {
-    if (index < 0) axm_trap("at: list index out of bounds");
+    if (index < 0) axm_trap_code("E1005", "at: list index out of bounds");
     AxCons* c = (AxCons*)list;
     int64_t i = 0;
     while (c && i < index) { c = c->tail; ++i; }
-    if (!c) axm_trap("at: list index out of bounds");
+    if (!c) axm_trap_code("E1005", "at: list index out of bounds");
     return c->head;
 }
 
 AXM_EXPORT void* axm_tuple_new(int64_t n) {
-    if (n < 0) axm_trap("negative tuple size");
+    if (n < 0) axm_trap_code("E1007", "negative tuple size");
     AxTuple* t = (AxTuple*)axm_alloc(sizeof(AxTuple));
     t->len = n;
     t->data = (int64_t*)axm_alloc((n > 0 ? n : 1) * (int64_t)sizeof(int64_t));
@@ -785,13 +785,13 @@ AXM_EXPORT void* axm_tuple_new(int64_t n) {
 
 AXM_EXPORT void axm_tuple_set(void* tup, int64_t i, int64_t word) {
     AxTuple* t = (AxTuple*)tup;
-    if (!t || i < 0 || i >= t->len) axm_trap("tuple index out of bounds");
+    if (!t || i < 0 || i >= t->len) axm_trap_code("E1005", "tuple index out of bounds");
     t->data[i] = word;
 }
 
 AXM_EXPORT int64_t axm_tuple_get(void* tup, int64_t i) {
     AxTuple* t = (AxTuple*)tup;
-    if (!t || i < 0 || i >= t->len) axm_trap("tuple index out of bounds");
+    if (!t || i < 0 || i >= t->len) axm_trap_code("E1005", "tuple index out of bounds");
     return t->data[i];
 }
 
@@ -805,7 +805,7 @@ AXM_EXPORT int64_t axm_tuple_len(void* tup) {
 /* ------------------------------------------------------------------ */
 
 AXM_EXPORT void* axm_vec_new(int64_t cap) {
-    if (cap < 0) axm_trap("vec: negative capacity");
+    if (cap < 0) axm_trap_code("E1007", "vec: negative capacity");
     AxVec* v = (AxVec*)axm_alloc(sizeof(AxVec));
     v->len = 0;
     v->cap = cap;
@@ -814,7 +814,7 @@ AXM_EXPORT void* axm_vec_new(int64_t cap) {
 }
 
 AXM_EXPORT void* axm_vec_fill(int64_t n, int64_t word) {
-    if (n < 0) axm_trap("vec: negative length");
+    if (n < 0) axm_trap_code("E1007", "vec: negative length");
     AxVec* v = (AxVec*)axm_vec_new(n);
     for (int64_t i = 0; i < n; ++i) v->data[i] = word;
     v->len = n;
@@ -840,19 +840,19 @@ AXM_EXPORT void axm_vec_push(void* p, int64_t word) {
 
 AXM_EXPORT int64_t axm_vec_at(void* p, int64_t i) {
     AxVec* v = (AxVec*)p;
-    if (i < 0 || i >= v->len) axm_trap("at: index out of bounds");
+    if (i < 0 || i >= v->len) axm_trap_code("E1005", "at: index out of bounds");
     return v->data[i];
 }
 
 AXM_EXPORT void axm_vec_set(void* p, int64_t i, int64_t word) {
     AxVec* v = (AxVec*)p;
-    if (i < 0 || i >= v->len) axm_trap("set!: index out of bounds");
+    if (i < 0 || i >= v->len) axm_trap_code("E1005", "set!: index out of bounds");
     v->data[i] = word;
 }
 
 AXM_EXPORT void axm_vec_insert(void* p, int64_t i, int64_t word) {
     AxVec* v = (AxVec*)p;
-    if (i < 0 || i > v->len) axm_trap("insert!: index out of bounds");
+    if (i < 0 || i > v->len) axm_trap_code("E1005", "insert!: index out of bounds");
     axm_vec_reserve(v, v->len + 1);
     if (i < v->len) memmove(v->data + i + 1, v->data + i, (size_t)(v->len - i) * sizeof(int64_t));
     v->data[i] = word;
@@ -861,7 +861,7 @@ AXM_EXPORT void axm_vec_insert(void* p, int64_t i, int64_t word) {
 
 AXM_EXPORT void axm_vec_erase(void* p, int64_t i) {
     AxVec* v = (AxVec*)p;
-    if (i < 0 || i >= v->len) axm_trap("erase!: index out of bounds");
+    if (i < 0 || i >= v->len) axm_trap_code("E1005", "erase!: index out of bounds");
     if (i + 1 < v->len) memmove(v->data + i, v->data + i + 1, (size_t)(v->len - i - 1) * sizeof(int64_t));
     v->len--;
 }
@@ -882,7 +882,7 @@ AXM_EXPORT void* axm_vec_pop_opt(void* p) {
 
 AXM_EXPORT void* axm_vec_slice(void* p, int64_t start, int64_t end) {
     AxVec* v = (AxVec*)p;
-    if (start < 0 || end < start || end > v->len) axm_trap("slice: range out of bounds");
+    if (start < 0 || end < start || end > v->len) axm_trap_code("E1005", "slice: range out of bounds");
     AxVec* r = (AxVec*)axm_vec_new(end - start);
     for (int64_t i = start; i < end; ++i) r->data[r->len++] = v->data[i];
     return r;
@@ -1163,7 +1163,7 @@ AXM_EXPORT void* axm_vec_zip(void* pa, void* pb) {
 }
 
 AXM_EXPORT void* axm_range(int64_t a, int64_t b, int64_t step) {
-    if (step == 0) axm_trap("range: step must be non-zero");
+    if (step == 0) axm_trap_code("E1007", "range: step must be non-zero");
     AxVec* r = (AxVec*)axm_vec_new(0);
     if (step > 0) {
         for (int64_t x = a; x < b; x += step) axm_vec_push(r, x);
@@ -1231,7 +1231,7 @@ AXM_EXPORT int64_t axm_set_len(void* p) { return p ? ((AxSet*)p)->len : 0; }
 
 AXM_EXPORT int64_t axm_set_at(void* p, int64_t i) {
     AxSet* s = (AxSet*)p;
-    if (i < 0 || i >= s->len) axm_trap("at: set index out of bounds");
+    if (i < 0 || i >= s->len) axm_trap_code("E1005", "at: set index out of bounds");
     return s->data[i];
 }
 
@@ -1290,7 +1290,7 @@ AXM_EXPORT int64_t axm_map_at(void* p, int64_t key) {
     AxMap* m = (AxMap*)p;
     int64_t i = map_lower(m, key);
     if (i < m->len && call2(m->cmp, m->data[i].k, key) == 1) return m->data[i].v;
-    axm_trap("at: map key not found");
+    axm_trap_code("E1005", "at: map key not found");
     return 0;
 }
 
@@ -1324,13 +1324,13 @@ AXM_EXPORT void* axm_map_values(void* p) {
 
 AXM_EXPORT int64_t axm_map_key_at(void* p, int64_t i) {
     AxMap* m = (AxMap*)p;
-    if (i < 0 || i >= m->len) axm_trap("at: map index out of bounds");
+    if (i < 0 || i >= m->len) axm_trap_code("E1005", "at: map index out of bounds");
     return m->data[i].k;
 }
 
 AXM_EXPORT int64_t axm_map_val_at(void* p, int64_t i) {
     AxMap* m = (AxMap*)p;
-    if (i < 0 || i >= m->len) axm_trap("at: map index out of bounds");
+    if (i < 0 || i >= m->len) axm_trap_code("E1005", "at: map index out of bounds");
     return m->data[i].v;
 }
 
@@ -1427,7 +1427,7 @@ AXM_EXPORT int64_t axm_nan(double x) {
 /* ------------------------------------------------------------------ */
 
 AXM_EXPORT int64_t axm_pow_i64(int64_t base, int64_t exp) {
-    if (exp < 0) axm_trap("pow: negative exponent");
+    if (exp < 0) axm_trap_code("E1007", "pow: negative exponent");
     uint64_t result = 1;
     uint64_t b = (uint64_t)base;
     uint64_t e = (uint64_t)exp;
@@ -1440,7 +1440,7 @@ AXM_EXPORT int64_t axm_pow_i64(int64_t base, int64_t exp) {
 }
 
 AXM_EXPORT double axm_pow_f64(double base, int64_t exp) {
-    if (exp < 0) axm_trap("pow: negative exponent");
+    if (exp < 0) axm_trap_code("E1007", "pow: negative exponent");
     double result = 1.0;
     double b = base;
     uint64_t e = (uint64_t)exp;
@@ -1483,7 +1483,7 @@ AXM_EXPORT double axm_sqrt_f64(double x) { return sqrt(x); }
 AXM_EXPORT double axm_fabs_f64(double x) { return fabs(x); }
 
 AXM_EXPORT int64_t axm_isqrt(int64_t n) {
-    if (n < 0) axm_trap("isqrt: negative argument");
+    if (n < 0) axm_trap_code("E1007", "isqrt: negative argument");
     if (n == 0) return 0;
     uint64_t x = (uint64_t)n;
     uint64_t r = (uint64_t)sqrt((double)x);
@@ -1504,8 +1504,8 @@ static uint64_t axm_mul_mod(uint64_t a, uint64_t b, uint64_t m) {
 }
 
 AXM_EXPORT int64_t axm_powmod(int64_t a, int64_t e, int64_t m) {
-    if (e < 0) axm_trap("powmod: negative exponent");
-    if (m < 1) axm_trap("powmod: modulus must be >= 1");
+    if (e < 0) axm_trap_code("E1007", "powmod: negative exponent");
+    if (m < 1) axm_trap_code("E1007", "powmod: modulus must be >= 1");
     uint64_t mod = (uint64_t)m;
     uint64_t base = (uint64_t)(a % m);
     if (a < 0) base = (base + mod) % mod;
@@ -1520,7 +1520,7 @@ AXM_EXPORT int64_t axm_powmod(int64_t a, int64_t e, int64_t m) {
 }
 
 AXM_EXPORT void* axm_invmod_opt(int64_t a, int64_t m) {
-    if (m < 1) axm_trap("invmod: modulus must be >= 1");
+    if (m < 1) axm_trap_code("E1007", "invmod: modulus must be >= 1");
     int64_t old_r = a % m, r = m;
     if (old_r < 0) old_r += m;
     int64_t old_s = 1, s = 0;
@@ -1546,7 +1546,7 @@ AXM_EXPORT int64_t axm_is_prime(int64_t n) {
 }
 
 AXM_EXPORT void* axm_factorize(int64_t n, void* cmp) {
-    if (n < 1) axm_trap("factorize: argument must be >= 1");
+    if (n < 1) axm_trap_code("E1007", "factorize: argument must be >= 1");
     AxMap* m = (AxMap*)axm_map_new(cmp);
     int64_t x = n;
     for (int64_t p = 2; p <= x / p; ++p) {
@@ -1576,7 +1576,7 @@ AXM_EXPORT void* axm_sieve(int64_t n) {
 }
 
 AXM_EXPORT int64_t axm_ncr(int64_t n, int64_t k) {
-    if (n < 0) axm_trap("ncr: negative n");
+    if (n < 0) axm_trap_code("E1007", "ncr: negative n");
     if (k < 0 || k > n) return 0;
     if (k > n - k) k = n - k;
     uint64_t result = 1;
@@ -1594,7 +1594,7 @@ AXM_EXPORT int64_t axm_ncr(int64_t n, int64_t k) {
 }
 
 AXM_EXPORT int64_t axm_npr(int64_t n, int64_t k) {
-    if (n < 0) axm_trap("npr: negative n");
+    if (n < 0) axm_trap_code("E1007", "npr: negative n");
     if (k < 0 || k > n) return 0;
     uint64_t result = 1;
     for (int64_t i = 0; i < k; ++i) result *= (uint64_t)(n - i);
@@ -1602,13 +1602,13 @@ AXM_EXPORT int64_t axm_npr(int64_t n, int64_t k) {
 }
 
 AXM_EXPORT int64_t axm_catalan(int64_t n) {
-    if (n < 0) axm_trap("catalan: negative n");
+    if (n < 0) axm_trap_code("E1007", "catalan: negative n");
     if (n == 0) return 1;
     return axm_ncr(2 * n, n) / (n + 1);
 }
 
 AXM_EXPORT int64_t axm_fib(int64_t n) {
-    if (n < 0) axm_trap("fib: negative n");
+    if (n < 0) axm_trap_code("E1007", "fib: negative n");
     int64_t a = 0, b = 1;
     for (int64_t i = 0; i < n; ++i) {
         int64_t t = a + b;
@@ -1938,10 +1938,10 @@ AXM_EXPORT void axm_assert(int64_t cond, const char* msg) {
 }
 
 AXM_EXPORT void axm_assert_close(double a, double b, double eps) {
-    if (isnan(eps) || isinf(eps) || eps < 0.0 || isnan(a) || isnan(b)) axm_trap("assert_close!: invalid arguments");
+    if (isnan(eps) || isinf(eps) || eps < 0.0 || isnan(a) || isnan(b)) axm_trap_code("E1007", "assert_close!: invalid arguments");
     double d = a - b;
     if (d < 0) d = -d;
-    if (!(d <= eps)) axm_trap("assert_close!: |a-b| > eps");
+    if (!(d <= eps)) axm_trap_code("E1007", "assert_close!: |a-b| > eps");
 }
 
 AXM_EXPORT void* axm_str_chars(const char* s) {
@@ -1962,7 +1962,7 @@ AXM_EXPORT void* axm_str_chars(const char* s) {
 /* ------------------------------------------------------------------ */
 
 AXM_EXPORT void* axm_mat_new(int64_t n, int64_t m, int64_t word) {
-    if (n < 0 || m < 0) axm_trap("mat: negative dimension");
+    if (n < 0 || m < 0) axm_trap_code("E1007", "mat: negative dimension");
     AxVec* outer = (AxVec*)axm_vec_new(n);
     for (int64_t i = 0; i < n; ++i) {
         AxVec* row = (AxVec*)axm_vec_fill(m, word);
@@ -1977,9 +1977,9 @@ AXM_EXPORT void* axm_mat_transpose(void* pm) {
     int64_t cols = -1;
     for (int64_t i = 0; i < n; ++i) {
         AxVec* row = (AxVec*)(uintptr_t)m->data[i];
-        if (!row) axm_trap("transpose: null row");
+        if (!row) axm_trap_code("E1007", "transpose: null row");
         if (cols < 0) cols = row->len;
-        else if (row->len != cols) axm_trap("transpose: rows must have equal length");
+        else if (row->len != cols) axm_trap_code("E1007", "transpose: rows must have equal length");
     }
     if (cols < 0) cols = 0;
     AxVec* r = (AxVec*)axm_vec_new(cols);
@@ -1995,7 +1995,7 @@ AXM_EXPORT void* axm_mat_transpose(void* pm) {
 }
 
 AXM_EXPORT void* axm_mat_identity(int64_t n, int64_t zeroWord, int64_t oneWord) {
-    if (n < 0) axm_trap("identity: negative dimension");
+    if (n < 0) axm_trap_code("E1007", "identity: negative dimension");
     AxVec* outer = (AxVec*)axm_vec_new(n);
     for (int64_t i = 0; i < n; ++i) {
         AxVec* row = (AxVec*)axm_vec_fill(n, zeroWord);
@@ -2010,11 +2010,11 @@ static void mat_dims(void* pm, int64_t* rows, int64_t* cols) {
     *rows = m->len;
     if (m->len == 0) { *cols = 0; return; }
     AxVec* first = (AxVec*)(uintptr_t)m->data[0];
-    if (!first) axm_trap("matrix has null row");
+    if (!first) axm_trap_code("E1007", "matrix has null row");
     *cols = first->len;
     for (int64_t i = 1; i < m->len; ++i) {
         AxVec* row = (AxVec*)(uintptr_t)m->data[i];
-        if (!row || row->len != *cols) axm_trap("matrix rows must have equal length");
+        if (!row || row->len != *cols) axm_trap_code("E1007", "matrix rows must have equal length");
     }
 }
 
@@ -2022,7 +2022,7 @@ AXM_EXPORT void* axm_matmul_i64(void* pa, void* pb) {
     int64_t an, am, bn, bm;
     mat_dims(pa, &an, &am);
     mat_dims(pb, &bn, &bm);
-    if (am != bn) axm_trap("matmul: inner dimensions do not match");
+    if (am != bn) axm_trap_code("E1007", "matmul: inner dimensions do not match");
     AxVec* a = (AxVec*)pa;
     AxVec* b = (AxVec*)pb;
     AxVec* r = (AxVec*)axm_mat_new(an, bm, 0);
@@ -2045,7 +2045,7 @@ AXM_EXPORT void* axm_matmul_f64(void* pa, void* pb) {
     int64_t an, am, bn, bm;
     mat_dims(pa, &an, &am);
     mat_dims(pb, &bn, &bm);
-    if (am != bn) axm_trap("matmul: inner dimensions do not match");
+    if (am != bn) axm_trap_code("E1007", "matmul: inner dimensions do not match");
     AxVec* a = (AxVec*)pa;
     AxVec* b = (AxVec*)pb;
     AxVec* r = (AxVec*)axm_mat_new(an, bm, 0);
@@ -2069,10 +2069,10 @@ AXM_EXPORT void* axm_matmul_f64(void* pa, void* pb) {
 }
 
 static void* matpow_common(void* pa, int64_t e, int isF64, int64_t zeroWord, int64_t oneWord) {
-    if (e < 0) axm_trap("matpow: negative exponent");
+    if (e < 0) axm_trap_code("E1007", "matpow: negative exponent");
     int64_t n, m;
     mat_dims(pa, &n, &m);
-    if (n != m) axm_trap("matpow: matrix must be square");
+    if (n != m) axm_trap_code("E1007", "matpow: matrix must be square");
     void* result = axm_mat_identity(n, zeroWord, oneWord);
     void* base = pa;
     int64_t exp = e;
@@ -2118,7 +2118,7 @@ AXM_EXPORT void* axm_list_tail_or(void* p, void* def) {
 typedef struct { int64_t n; int64_t* parent; int64_t* size; } AxDsu;
 
 AXM_EXPORT void* axm_dsu_new(int64_t n) {
-    if (n < 0) axm_trap("dsu: negative size");
+    if (n < 0) axm_trap_code("E1007", "dsu: negative size");
     AxDsu* d = (AxDsu*)axm_alloc(sizeof(AxDsu));
     d->n = n;
     d->parent = (int64_t*)axm_alloc((n > 0 ? n : 1) * (int64_t)sizeof(int64_t));
@@ -2128,7 +2128,7 @@ AXM_EXPORT void* axm_dsu_new(int64_t n) {
 }
 
 static int64_t dsu_find_root(AxDsu* d, int64_t x) {
-    if (!d || x < 0 || x >= d->n) axm_trap("dsu: index out of range");
+    if (!d || x < 0 || x >= d->n) axm_trap_code("E1005", "dsu: index out of range");
     int64_t r = x;
     while (d->parent[r] != r) r = d->parent[r];
     while (d->parent[x] != x) {
@@ -2185,7 +2185,7 @@ AXM_EXPORT void axm_heap_push(void* p, int64_t v) {
 
 AXM_EXPORT int64_t axm_heap_pop(void* p) {
     AxHeap* h = (AxHeap*)p;
-    if (h->len == 0) axm_trap("heap_pop!: empty heap");
+    if (h->len == 0) axm_trap_code("E1007", "heap_pop!: empty heap");
     int64_t top = h->data[0];
     h->len--;
     if (h->len > 0) {
@@ -2205,7 +2205,7 @@ AXM_EXPORT int64_t axm_heap_pop(void* p) {
 
 AXM_EXPORT int64_t axm_heap_peek(void* p) {
     AxHeap* h = (AxHeap*)p;
-    if (h->len == 0) axm_trap("heap_peek: empty heap");
+    if (h->len == 0) axm_trap_code("E1007", "heap_peek: empty heap");
     return h->data[0];
 }
 
@@ -2268,7 +2268,7 @@ AXM_EXPORT void axm_deque_clear(void* p) { AxDeque* d = (AxDeque*)p; d->len = 0;
 typedef struct { int64_t n, size; int64_t* tree; void* op; int64_t identity; } AxSegTree;
 
 AXM_EXPORT void* axm_segtree_new(int64_t n, void* op, int64_t identity) {
-    if (n < 0) axm_trap("segtree: negative size");
+    if (n < 0) axm_trap_code("E1007", "segtree: negative size");
     AxSegTree* st = (AxSegTree*)axm_alloc(sizeof(AxSegTree));
     st->n = n; st->op = op; st->identity = identity;
     int64_t size = 1;
@@ -2281,7 +2281,7 @@ AXM_EXPORT void* axm_segtree_new(int64_t n, void* op, int64_t identity) {
 
 AXM_EXPORT void axm_segtree_set(void* p, int64_t i, int64_t v) {
     AxSegTree* st = (AxSegTree*)p;
-    if (i < 0 || i >= st->n) axm_trap("segtree_set!: index out of range");
+    if (i < 0 || i >= st->n) axm_trap_code("E1005", "segtree_set!: index out of range");
     int64_t idx = st->size + i;
     st->tree[idx] = v;
     while (idx > 1) {
@@ -2292,7 +2292,7 @@ AXM_EXPORT void axm_segtree_set(void* p, int64_t i, int64_t v) {
 
 AXM_EXPORT int64_t axm_segtree_fold(void* p, int64_t l, int64_t r) {
     AxSegTree* st = (AxSegTree*)p;
-    if (l < 0 || l > r || r > st->n) axm_trap("segtree_fold: invalid range");
+    if (l < 0 || l > r || r > st->n) axm_trap_code("E1005", "segtree_fold: invalid range");
     int64_t left = st->identity, right = st->identity;
     int64_t a = l + st->size, b = r + st->size;
     while (a < b) {
@@ -2306,7 +2306,7 @@ AXM_EXPORT int64_t axm_segtree_fold(void* p, int64_t l, int64_t r) {
 typedef struct { int64_t n; int64_t* tree; } AxFenwick;
 
 AXM_EXPORT void* axm_fenwick_new(int64_t n) {
-    if (n < 0) axm_trap("fenwick: negative size");
+    if (n < 0) axm_trap_code("E1007", "fenwick: negative size");
     AxFenwick* f = (AxFenwick*)axm_alloc(sizeof(AxFenwick));
     f->n = n;
     f->tree = (int64_t*)axm_alloc((n + 1) * (int64_t)sizeof(int64_t));
@@ -2315,13 +2315,13 @@ AXM_EXPORT void* axm_fenwick_new(int64_t n) {
 
 AXM_EXPORT void axm_bit_add_i64(void* p, int64_t i, int64_t delta) {
     AxFenwick* f = (AxFenwick*)p;
-    if (i < 0 || i >= f->n) axm_trap("bit_add!: index out of range");
+    if (i < 0 || i >= f->n) axm_trap_code("E1005", "bit_add!: index out of range");
     for (int64_t j = i + 1; j <= f->n; j += (j & -j)) f->tree[j] += delta;
 }
 
 AXM_EXPORT int64_t axm_bit_sum_i64(void* p, int64_t i) {
     AxFenwick* f = (AxFenwick*)p;
-    if (i < 0 || i > f->n) axm_trap("bit_sum: index out of range");
+    if (i < 0 || i > f->n) axm_trap_code("E1005", "bit_sum: index out of range");
     int64_t s = 0;
     for (int64_t j = i; j > 0; j -= (j & -j)) s += f->tree[j];
     return s;
@@ -2329,7 +2329,7 @@ AXM_EXPORT int64_t axm_bit_sum_i64(void* p, int64_t i) {
 
 AXM_EXPORT void axm_bit_add_f64(void* p, int64_t i, int64_t deltaBits) {
     AxFenwick* f = (AxFenwick*)p;
-    if (i < 0 || i >= f->n) axm_trap("bit_add!: index out of range");
+    if (i < 0 || i >= f->n) axm_trap_code("E1005", "bit_add!: index out of range");
     double delta;
     memcpy(&delta, &deltaBits, sizeof(delta));
     for (int64_t j = i + 1; j <= f->n; j += (j & -j)) {
@@ -2342,7 +2342,7 @@ AXM_EXPORT void axm_bit_add_f64(void* p, int64_t i, int64_t deltaBits) {
 
 AXM_EXPORT int64_t axm_bit_sum_f64(void* p, int64_t i) {
     AxFenwick* f = (AxFenwick*)p;
-    if (i < 0 || i > f->n) axm_trap("bit_sum: index out of range");
+    if (i < 0 || i > f->n) axm_trap_code("E1005", "bit_sum: index out of range");
     double s = 0.0;
     for (int64_t j = i; j > 0; j -= (j & -j)) {
         double cur;
@@ -2369,7 +2369,7 @@ AXM_EXPORT void* axm_graph_new(int64_t n) {
 
 AXM_EXPORT void axm_graph_set_edge(void* p, int64_t u, int64_t v, int64_t w) {
     AxGraph* g = (AxGraph*)p;
-    if (u < 0 || u >= g->n || v < 0 || v >= g->n) axm_trap("add_edge!: vertex out of range");
+    if (u < 0 || u >= g->n || v < 0 || v >= g->n) axm_trap_code("E1005", "add_edge!: vertex out of range");
     g->w[u * g->n + v] = w;
 }
 
@@ -2380,7 +2380,7 @@ static int64_t graph_edge(AxGraph* g, int64_t u, int64_t v) {
 AXM_EXPORT void* axm_bfs(void* p, int64_t s) {
     AxGraph* g = (AxGraph*)p;
     int64_t n = g->n;
-    if (s < 0 || s >= n) axm_trap("bfs: source out of range");
+    if (s < 0 || s >= n) axm_trap_code("E1005", "bfs: source out of range");
     AxVec* dist = (AxVec*)axm_vec_fill(n, -1);
     AxVec* q = (AxVec*)axm_vec_new(n);
     dist->data[s] = 0;
@@ -2401,7 +2401,7 @@ AXM_EXPORT void* axm_bfs(void* p, int64_t s) {
 AXM_EXPORT void* axm_dfs(void* p, int64_t s) {
     AxGraph* g = (AxGraph*)p;
     int64_t n = g->n;
-    if (s < 0 || s >= n) axm_trap("dfs: source out of range");
+    if (s < 0 || s >= n) axm_trap_code("E1005", "dfs: source out of range");
     char* seen = (char*)axm_alloc(n > 0 ? n : 1);
     AxVec* stack = (AxVec*)axm_vec_new(n);
     AxVec* res = (AxVec*)axm_vec_new(0);
@@ -2427,7 +2427,7 @@ static void graph_check_no_negative(AxGraph* g) {
 AXM_EXPORT void* axm_dijkstra(void* p, int64_t s) {
     AxGraph* g = (AxGraph*)p;
     int64_t n = g->n;
-    if (s < 0 || s >= n) axm_trap("dijkstra: source out of range");
+    if (s < 0 || s >= n) axm_trap_code("E1005", "dijkstra: source out of range");
     graph_check_no_negative(g);
     const int64_t INF = INT64_MAX;
     int64_t* dist = (int64_t*)axm_alloc((n > 0 ? n : 1) * (int64_t)sizeof(int64_t));
@@ -2458,7 +2458,7 @@ AXM_EXPORT void* axm_dijkstra(void* p, int64_t s) {
 AXM_EXPORT void* axm_bellman_ford(void* p, int64_t s) {
     AxGraph* g = (AxGraph*)p;
     int64_t n = g->n;
-    if (s < 0 || s >= n) axm_trap("bellman_ford: source out of range");
+    if (s < 0 || s >= n) axm_trap_code("E1005", "bellman_ford: source out of range");
     const int64_t INF = INT64_MAX;
     int64_t* dist = (int64_t*)axm_alloc((n > 0 ? n : 1) * (int64_t)sizeof(int64_t));
     for (int64_t i = 0; i < n; ++i) dist[i] = INF;
@@ -2625,7 +2625,7 @@ AXM_EXPORT int64_t axm_read_int(void) {
     do {
         c = getchar();
     } while (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f');
-    if (c == EOF) axm_trap("read_int: unexpected end of input");
+    if (c == EOF) axm_trap_code("E1007", "read_int: unexpected end of input");
     int neg = 0;
     if (c == '+') {
         c = getchar();
@@ -2633,12 +2633,12 @@ AXM_EXPORT int64_t axm_read_int(void) {
         neg = 1;
         c = getchar();
     }
-    if (!(c >= '0' && c <= '9')) axm_trap("read_int: malformed integer");
+    if (!(c >= '0' && c <= '9')) axm_trap_code("E1007", "read_int: malformed integer");
     uint64_t acc = 0;
     uint64_t limit = neg ? 9223372036854775808ULL : 9223372036854775807ULL;
     while (c >= '0' && c <= '9') {
         uint64_t d = (uint64_t)(c - '0');
-        if (acc > (limit - d) / 10) axm_trap("read_int: integer out of range");
+        if (acc > (limit - d) / 10) axm_trap_code("E1007", "read_int: integer out of range");
         acc = acc * 10 + d;
         c = getchar();
     }
@@ -2651,8 +2651,8 @@ AXM_EXPORT int64_t axm_read_int(void) {
 }
 
 AXM_EXPORT int64_t axm_f64_to_i64(double x) {
-    if (isnan(x) || isinf(x)) axm_trap("toInt: NaN or infinity");
-    if (x < -9223372036854775808.0 || x >= 9223372036854775808.0) axm_trap("toInt: value out of Int range");
+    if (isnan(x) || isinf(x)) axm_trap_code("E1006", "toInt: NaN or infinity");
+    if (x < -9223372036854775808.0 || x >= 9223372036854775808.0) axm_trap_code("E1006", "toInt: value out of Int range");
     return (int64_t)trunc(x);
 }
 
@@ -2708,7 +2708,7 @@ AXM_EXPORT int64_t axm_file_exists(const char* path) {
 
 static void bytes_need(AxVec* v, int64_t off, int64_t count) {
     if (!v || off < 0 || count < 0 || off > v->len || count > v->len - off) {
-        axm_trap("bytes: access out of bounds");
+        axm_trap_code("E1005", "bytes: access out of bounds");
     }
 }
 
@@ -2753,7 +2753,7 @@ AXM_EXPORT void axm_write_binary(const char* path, void* vec) {
 AXM_EXPORT const char* axm_bytes_to_str_range(void* vec, int64_t off, int64_t len) {
     AxVec* v = (AxVec*)vec;
     if (!v || off < 0 || len < 0 || off > v->len || len > v->len - off) {
-        axm_trap("bytes_slice_str: access out of bounds");
+        axm_trap_code("E1005", "bytes_slice_str: access out of bounds");
     }
     char* buf = (char*)axm_alloc(len + 1);
     for (int64_t i = 0; i < len; ++i) buf[i] = (char)(v->data[off + i] & 0xFF);

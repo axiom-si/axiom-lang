@@ -28,6 +28,49 @@ Namespace CodeGen
 
     Friend Partial Class LlvmIRGenerator
 
+        ' Prelude value names (spec 7.1) that local bindings and top-level names must not shadow.
+        Private Shared Function IsPreludeValueName(name As String) As Boolean
+            Select Case name
+                Case "+", "-", "*", "/", "div", "mod", "pow", "abs", "neg", "min", "max", "gcd", "lcm",
+                     "=", "!=", "<", "<=", ">", ">=", "cmp", "not", "xor", "even?", "odd?",
+                     "toF64", "toRat", "toInt", "floor", "ceil", "trunc", "round",
+                     "sqrt", "exp", "log", "sin", "cos", "tan", "pi", "inf", "nan", "nan?",
+                     "total_cmp", "now_ms", "wrap+", "wrap-", "wrap*", "panic",
+                     "toI8", "toI16", "toI32", "toI64", "toU8", "toU16", "toU32", "toU64",
+                     "true", "false"
+                    Return True
+            End Select
+            Return False
+        End Function
+
+        ' Reports T2002 when a new local binder shadows an enclosing local binding, a top-level
+        ' definition, or a prelude value name (spec 5.4 rules 2-4).
+        Private Sub CheckLocalShadowing(name As String, span As SourceSpan, outerScope As InferScope, context As String)
+            If String.IsNullOrEmpty(name) OrElse name = "_" Then Return
+            If IsPreludeValueName(name) Then
+                Fail(span, DiagnosticCodes.ShadowedBinding,
+                     context & " '" & name & "' shadows a prelude name",
+                     "choose a different name; prelude names are always visible and cannot be shadowed")
+                Return
+            End If
+            If _functions.ContainsKey(name) OrElse _globals.ContainsKey(name) Then
+                Fail(span, DiagnosticCodes.ShadowedBinding,
+                     context & " '" & name & "' shadows a top-level definition",
+                     "choose a different name; top-level names cannot be shadowed")
+                Return
+            End If
+            Dim current = outerScope
+            While current IsNot Nothing
+                If current.Vars.ContainsKey(name) Then
+                    Fail(span, DiagnosticCodes.ShadowedBinding,
+                         context & " '" & name & "' shadows an enclosing local binding",
+                         "choose a different name; AXIOM forbids shadowing (use (rebind name value) inside a single let to update a value)")
+                    Return
+                End If
+                current = current.Parent
+            End While
+        End Sub
+
         Private ReadOnly _program As ProgramNode
         Private ReadOnly _unitList As IList(Of KeyValuePair(Of String, ProgramNode))
         Private ReadOnly _bag As DiagnosticBag
@@ -142,6 +185,8 @@ Namespace CodeGen
                 If defn IsNot Nothing Then
                     If _functions.ContainsKey(defn.Name) Then
                         Fail(defn.Span, DiagnosticCodes.NameCollision, "duplicate function definition '" & defn.Name & "'", "top-level names must be unique")
+                    ElseIf IsPreludeValueName(defn.Name) Then
+                        Fail(defn.Span, DiagnosticCodes.NameCollision, "top-level name '" & defn.Name & "' collides with a prelude name", "choose a different name; prelude names are always visible")
                     End If
                     Dim sig As New FunctionSignature With {
                         .Name = defn.Name,
@@ -193,6 +238,8 @@ Namespace CodeGen
                 If defDecl IsNot Nothing Then
                     If _globals.ContainsKey(defDecl.Name) OrElse _functions.ContainsKey(defDecl.Name) Then
                         Fail(defDecl.Span, DiagnosticCodes.NameCollision, "duplicate top-level name '" & defDecl.Name & "'", "top-level names must be unique")
+                    ElseIf IsPreludeValueName(defDecl.Name) Then
+                        Fail(defDecl.Span, DiagnosticCodes.NameCollision, "top-level name '" & defDecl.Name & "' collides with a prelude name", "choose a different name; prelude names are always visible")
                     End If
                     Dim t = ResolveType(defDecl.TypeAnnotation, defDecl.TypeAnnotation.Span, "type of '" & defDecl.Name & "'")
                     If t.IsVoid Then Fail(defDecl.Span, DiagnosticCodes.IRUnsupported, "def value must have a value type", "Unit is not a valid global value type")
@@ -734,6 +781,7 @@ Namespace CodeGen
                 If scope.Vars.ContainsKey(p.Name) Then
                     Fail(p.Span, DiagnosticCodes.DuplicateBinding, "duplicate parameter name '" & p.Name & "'", "parameter names must be unique")
                 End If
+                CheckLocalShadowing(p.Name, p.Span, Nothing, "parameter")
                 scope.Vars(p.Name) = sig.ParameterTypes(i)
             Next
             Dim bodyType = InferExprList(defn.Body, scope)
@@ -1401,6 +1449,8 @@ Namespace CodeGen
             For Each binding In expr.Bindings
                 If child.Vars.ContainsKey(binding.Name) Then
                     Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate let binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
+                Else
+                    CheckLocalShadowing(binding.Name, binding.Span, scope, "let binding")
                 End If
                 Dim vt As AxType
                 Dim varType As AxType
@@ -1427,6 +1477,8 @@ Namespace CodeGen
             For Each binding In expr.Bindings
                 If child.Vars.ContainsKey(binding.Name) Then
                     Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate loop binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
+                Else
+                    CheckLocalShadowing(binding.Name, binding.Span, scope, "loop binding")
                 End If
                 Dim vt As AxType
                 Dim varType As AxType
@@ -1505,6 +1557,11 @@ Namespace CodeGen
         Private Sub BindIterationPattern(pattern As PatternNode, elemType As AxType, scope As InferScope)
             Dim vp = TryCast(pattern, VariablePatternNode)
             If vp IsNot Nothing Then
+                If scope.Vars.ContainsKey(vp.Name) Then
+                    Fail(vp.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & vp.Name & "'", "pattern binder names must be unique")
+                Else
+                    CheckLocalShadowing(vp.Name, vp.Span, scope.Parent, "for binding")
+                End If
                 scope.Vars(vp.Name) = elemType
                 Return
             End If
@@ -1521,6 +1578,11 @@ Namespace CodeGen
             End If
             Dim asPat = TryCast(pattern, AsPatternNode)
             If asPat IsNot Nothing Then
+                If scope.Vars.ContainsKey(asPat.Name) Then
+                    Fail(asPat.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & asPat.Name & "'", "pattern binder names must be unique")
+                Else
+                    CheckLocalShadowing(asPat.Name, asPat.Span, scope.Parent, "for binding")
+                End If
                 scope.Vars(asPat.Name) = elemType
                 BindIterationPattern(asPat.Pattern, elemType, scope)
                 Return

@@ -540,13 +540,21 @@ Namespace CodeGen
             If TypeOf pattern Is WildcardPatternNode Then Return False
             Dim vp = TryCast(pattern, VariablePatternNode)
             If vp IsNot Nothing Then
-                If bindScope.Vars.ContainsKey(vp.Name) Then Fail(vp.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & vp.Name & "'", Nothing)
+                If bindScope.Vars.ContainsKey(vp.Name) Then
+                    Fail(vp.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & vp.Name & "'", Nothing)
+                Else
+                    CheckLocalShadowing(vp.Name, vp.Span, outerScope, "pattern binder")
+                End If
                 bindScope.Vars(vp.Name) = scrutType
                 Return False
             End If
             Dim asPat = TryCast(pattern, AsPatternNode)
             If asPat IsNot Nothing Then
-                If bindScope.Vars.ContainsKey(asPat.Name) Then Fail(asPat.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & asPat.Name & "'", Nothing)
+                If bindScope.Vars.ContainsKey(asPat.Name) Then
+                    Fail(asPat.Span, DiagnosticCodes.DuplicateBinding, "duplicate pattern binder '" & asPat.Name & "'", Nothing)
+                Else
+                    CheckLocalShadowing(asPat.Name, asPat.Span, outerScope, "pattern binder")
+                End If
                 bindScope.Vars(asPat.Name) = scrutType
                 Return InferPattern(asPat.Pattern, scrutType, bindScope, outerScope)
             End If

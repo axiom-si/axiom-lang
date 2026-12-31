@@ -680,7 +680,7 @@ Public Module CLI
     ''' <param name="args">Framework command line container.</param>
     ''' <returns>Non-zero in this build because M6 is not implemented.</returns>
     <ExportAPI("--safe")>
-    <Description("Run --safe mode: reject expressions that could trap. The M6 analysis is not implemented in this build; only syntax parsing runs and S0001 is reported.")>
+    <Description("Run --safe mode: reject expressions that may trap using a conservative trap-elimination analysis.")>
     <Usage("axc --safe &lt;file.axm&gt;")>
     Public Function SafeCommand(args As CommandLine) As Integer
         Dim cliArgs = CliArgumentParser.Parse(args, "json", allowLeadingFormat:=True)
@@ -695,26 +695,27 @@ Public Module CLI
             Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input file: " & readError, "check that the path exists and is readable")
         End If
 
-        Dim parsed = AxiomParser.Parse(source, file)
-        Dim diags As New List(Of AxiomDiagnostic)()
-        diags.AddRange(parsed.Diagnostics)
-        Dim pos As New SourcePosition(1, 1, 0)
-        diags.Add(New AxiomDiagnostic(file, DiagnosticCodes.SafeNotImplemented, "error", New SourceSpan(pos, pos),
-                                       "--safe trap-elimination analysis is not implemented in this build (M6); only syntax parsing was performed",
-                                       "use --diags=json for syntax diagnostics; full --safe proof is planned for M6"))
+        Dim diags As New List(Of AxiomDiagnostic)(AxiomLLVMCompiler.CheckSafe(source, file))
+        Dim safeOk = True
+        For Each d In diags
+            If String.Equals(d.Severity, "error", StringComparison.OrdinalIgnoreCase) Then safeOk = False
+        Next
 
         If String.Equals(cliArgs.OutputFormat, "json", StringComparison.OrdinalIgnoreCase) Then
-            Console.WriteLine(JsonDebug.Envelope(False, file, diags,
+            Console.WriteLine(JsonDebug.Envelope(safeOk, file, diags,
                 New KeyValuePair(Of String, Object)() {
                     New KeyValuePair(Of String, Object)("mode", "safe"),
-                    New KeyValuePair(Of String, Object)("safe", False),
-                    New KeyValuePair(Of String, Object)("implemented", False)
+                    New KeyValuePair(Of String, Object)("safe", safeOk),
+                    New KeyValuePair(Of String, Object)("implemented", True)
                 }))
+        ElseIf safeOk Then
+            Console.WriteLine(file & ": safe (no potentially trapping operations)")
         Else
             For Each d In diags
                 Console.Error.WriteLine(d.ToString())
             Next
         End If
+        If safeOk Then Return 0
         Return 1
     End Function
 

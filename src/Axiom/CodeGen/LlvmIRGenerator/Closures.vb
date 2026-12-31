@@ -1,4 +1,4 @@
-Imports System.Globalization
+﻿Imports System.Globalization
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
@@ -175,7 +175,11 @@ Namespace CodeGen
             Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
             For i As Integer = 0 To expr.Parameters.Count - 1
                 Dim pname = expr.Parameters(i).Name
-                If Not seen.Add(pname) Then Fail(expr.Parameters(i).Span, DiagnosticCodes.IRUnsupported, "duplicate parameter name '" & pname & "'", Nothing)
+                If Not seen.Add(pname) Then
+                    Fail(expr.Parameters(i).Span, DiagnosticCodes.DuplicateBinding, "duplicate parameter name '" & pname & "'", Nothing)
+                Else
+                    CheckLocalShadowing(pname, expr.Parameters(i).Span, scope, "fn parameter")
+                End If
                 child.Vars(pname) = paramTypes(i)
             Next
 
