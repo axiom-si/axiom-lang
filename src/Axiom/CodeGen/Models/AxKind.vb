@@ -5,6 +5,7 @@
         Unit
         Bottom
         IntValue
+        RatValue
         Bool
         Float
         Str

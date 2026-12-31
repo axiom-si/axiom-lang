@@ -150,7 +150,7 @@ Namespace CodeGen
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim t = InferExpr(expr.Arguments(0), scope)
                     If Not t.IsNumeric Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires a numeric argument", Nothing)
-                    result = t
+                    If t.IsRat Then result = AxType.IntegerType(IRType.I64, "Int") Else result = t
                 Case "exp", "log", "sin", "cos", "tan"
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim t = InferExpr(expr.Arguments(0), scope)
@@ -280,7 +280,9 @@ Namespace CodeGen
                 Case "floor", "ceil", "trunc", "round"
                     args = EvalArgs(ctx, callExpr)
                     Dim t = TypeOfExpr(callExpr.Arguments(0))
-                    If t.IsInteger Then
+                    If t.IsRat Then
+                        value = CallRuntime(ctx, "axm_rat_" & name, IRType.I64, args(0))
+                    ElseIf t.IsInteger Then
                         value = args(0)
                     Else
                         Dim d = ToDoubleValue(ctx, args(0), t)
@@ -371,6 +373,17 @@ Namespace CodeGen
                     CallRuntimeVoid(ctx, "axm_trap", args(0))
                     EmitRawUnreachable(ctx)
                     value = Nothing
+                Case "toRat"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim rt = TypeOfExpr(callExpr.Arguments(0))
+                    If rt.IsRat Then
+                        value = args(0)
+                    ElseIf rt.IsFloat Then
+                        Dim dd = ToDoubleValue(ctx, args(0), rt)
+                        value = CallRuntime(ctx, "axm_rat_from_f64", IRType.I64, dd)
+                    Else
+                        value = CallRuntime(ctx, "axm_rat_from_int", IRType.I64, EmitEnsureIntHandle(ctx, args(0), rt))
+                    End If
                 Case "read_int"
                     value = CallRuntime(ctx, "axm_read_int", IRType.I64)
                 Case Else

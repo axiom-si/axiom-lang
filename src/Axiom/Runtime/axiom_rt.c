@@ -649,6 +649,162 @@ AXM_EXPORT int64_t axm_fixed_to_int(int64_t v, int64_t bits, int64_t is_unsigned
     return axm_int_from_u64(u);
 }
 
+/* ------------------------------------------------------------------ */
+/* Exact rational numbers (Rat handle = pointer bits to AxRat)         */
+/* ------------------------------------------------------------------ */
+
+typedef struct AxRat {
+    int64_t num; /* Int handle */
+    int64_t den; /* Int handle, always > 0 */
+} AxRat;
+
+static AxRat* axm_rat_of(int64_t h) { return (AxRat*)(uintptr_t)h; }
+static int64_t axm_rat_h(AxRat* r) { return (int64_t)(uintptr_t)r; }
+
+static int64_t axm_rat_make(int64_t num, int64_t den) {
+    int64_t zero = axm_int_from_i64(0);
+    if (axm_int_cmp_raw(den, zero) == 0) axm_trap_code("E1003", "division by zero");
+    if (axm_int_cmp_raw(den, zero) < 0) { num = axm_int_neg(num); den = axm_int_neg(den); }
+    if (axm_int_cmp_raw(num, zero) == 0) {
+        AxRat* r = (AxRat*)malloc(sizeof(AxRat));
+        if (!r) axm_trap("out of memory");
+        r->num = zero;
+        r->den = axm_int_from_i64(1);
+        return axm_rat_h(r);
+    }
+    int64_t g = axm_int_gcd(num, den);
+    int64_t one = axm_int_from_i64(1);
+    if (axm_int_cmp_raw(g, one) != 0) {
+        num = axm_int_div(num, g);
+        den = axm_int_div(den, g);
+    }
+    AxRat* r = (AxRat*)malloc(sizeof(AxRat));
+    if (!r) axm_trap("out of memory");
+    r->num = num; r->den = den;
+    return axm_rat_h(r);
+}
+
+AXM_EXPORT int64_t axm_rat_from_int(int64_t h) {
+    return axm_rat_make(h, axm_int_from_i64(1));
+}
+
+AXM_EXPORT int64_t axm_rat_neg(int64_t hr) {
+    AxRat* a = axm_rat_of(hr);
+    return axm_rat_make(axm_int_neg(a->num), a->den);
+}
+AXM_EXPORT int64_t axm_rat_abs(int64_t hr) {
+    AxRat* a = axm_rat_of(hr);
+    return axm_rat_make(axm_int_abs(a->num), a->den);
+}
+
+AXM_EXPORT int64_t axm_rat_add(int64_t hx, int64_t hy) {
+    AxRat* a = axm_rat_of(hx); AxRat* b = axm_rat_of(hy);
+    int64_t num = axm_int_add(axm_int_mul(a->num, b->den), axm_int_mul(b->num, a->den));
+    int64_t den = axm_int_mul(a->den, b->den);
+    return axm_rat_make(num, den);
+}
+AXM_EXPORT int64_t axm_rat_sub(int64_t hx, int64_t hy) {
+    AxRat* a = axm_rat_of(hx); AxRat* b = axm_rat_of(hy);
+    int64_t num = axm_int_sub(axm_int_mul(a->num, b->den), axm_int_mul(b->num, a->den));
+    int64_t den = axm_int_mul(a->den, b->den);
+    return axm_rat_make(num, den);
+}
+AXM_EXPORT int64_t axm_rat_mul(int64_t hx, int64_t hy) {
+    AxRat* a = axm_rat_of(hx); AxRat* b = axm_rat_of(hy);
+    return axm_rat_make(axm_int_mul(a->num, b->num), axm_int_mul(a->den, b->den));
+}
+AXM_EXPORT int64_t axm_rat_div(int64_t hx, int64_t hy) {
+    AxRat* a = axm_rat_of(hx); AxRat* b = axm_rat_of(hy);
+    if (axm_int_cmp_raw(b->num, axm_int_from_i64(0)) == 0) axm_trap_code("E1003", "division by zero");
+    return axm_rat_make(axm_int_mul(a->num, b->den), axm_int_mul(a->den, b->num));
+}
+
+AXM_EXPORT int axm_rat_cmp(int64_t hx, int64_t hy) {
+    AxRat* a = axm_rat_of(hx); AxRat* b = axm_rat_of(hy);
+    int c = axm_int_cmp_raw(axm_int_mul(a->num, b->den), axm_int_mul(b->num, a->den));
+    return c + 1; /* 0=Lt,1=Eq,2=Gt */
+}
+AXM_EXPORT int64_t axm_rat_eq(int64_t hx, int64_t hy) {
+    return axm_rat_cmp(hx, hy) == 1 ? 1 : 0;
+}
+AXM_EXPORT int64_t axm_rat_min(int64_t a, int64_t b) { return axm_rat_cmp(a, b) == 1 ? a : (axm_rat_cmp(a, b) == 0 ? a : b); }
+AXM_EXPORT int64_t axm_rat_max(int64_t a, int64_t b) { return axm_rat_cmp(a, b) >= 1 ? a : b; }
+
+AXM_EXPORT double axm_rat_to_f64(int64_t hr) {
+    AxRat* a = axm_rat_of(hr);
+    return axm_int_to_f64(a->num) / axm_int_to_f64(a->den);
+}
+
+AXM_EXPORT char* axm_rat_to_str(int64_t hr) {
+    AxRat* a = axm_rat_of(hr);
+    char* n = axm_int_to_str(a->num);
+    if (axm_int_cmp_raw(a->den, axm_int_from_i64(1)) == 0) return n;
+    char* d = axm_int_to_str(a->den);
+    size_t ln = strlen(n), ld = strlen(d);
+    char* out = (char*)malloc(ln + ld + 2);
+    if (!out) axm_trap("out of memory");
+    memcpy(out, n, ln);
+    out[ln] = '/';
+    memcpy(out + ln + 1, d, ld);
+    out[ln + 1 + ld] = 0;
+    free(n); free(d);
+    return out;
+}
+AXM_EXPORT void axm_rat_print(int64_t hr) {
+    char* s = axm_rat_to_str(hr); fputs(s, stdout); free(s);
+}
+AXM_EXPORT void axm_sb_add_rat(void* sb, int64_t hr) {
+    char* s = axm_rat_to_str(hr); axm_sb_add_str(sb, s); free(s);
+}
+
+static int64_t axm_rat_int_result(int64_t hr, int kind) { /* 0=floor 1=ceil 2=trunc 3=round */
+    AxRat* a = axm_rat_of(hr);
+    int64_t zero = axm_int_from_i64(0);
+    int64_t one = axm_int_from_i64(1);
+    int64_t q = axm_int_div(a->num, a->den);
+    int64_t r = axm_int_mod(a->num, a->den);
+    if (kind == 0) return q;
+    if (kind == 2) { /* trunc toward zero */
+        if (axm_int_cmp_raw(q, zero) < 0 && axm_int_cmp_raw(r, zero) != 0) return axm_int_add(q, one);
+        return q;
+    }
+    int hasRem = axm_int_cmp_raw(r, zero) != 0;
+    if (kind == 1) { return hasRem ? axm_int_add(q, one) : q; }
+    /* round half to even */
+    if (!hasRem) return q;
+    int64_t twice = axm_int_add(r, r);
+    int c = axm_int_cmp_raw(twice, a->den);
+    if (c > 0) return axm_int_add(q, one);
+    if (c < 0) return q;
+    /* tie: choose even q */
+    int even = axm_int_is_even(q);
+    return even ? q : axm_int_add(q, one);
+}
+AXM_EXPORT int64_t axm_rat_floor(int64_t hr) { return axm_rat_int_result(hr, 0); }
+AXM_EXPORT int64_t axm_rat_ceil(int64_t hr) { return axm_rat_int_result(hr, 1); }
+AXM_EXPORT int64_t axm_rat_trunc(int64_t hr) { return axm_rat_int_result(hr, 2); }
+AXM_EXPORT int64_t axm_rat_round(int64_t hr) { return axm_rat_int_result(hr, 3); }
+
+AXM_EXPORT int64_t axm_rat_from_f64(double d) {
+    if (isnan(d) || isinf(d)) axm_trap_code("E1006", "toRat: NaN or infinity");
+    if (d == 0.0) return axm_rat_make(axm_int_from_i64(0), axm_int_from_i64(1));
+    int sign = d < 0 ? -1 : 1;
+    double ad = d < 0 ? -d : d;
+    int exp = 0;
+    double mant = frexp(ad, &exp); /* ad = mant * 2^exp, 0.5<=mant<1 */
+    uint64_t frac = (uint64_t)(mant * 9007199254740992.0); /* * 2^53 */
+    exp -= 53;
+    int64_t num = axm_int_from_u64(frac);
+    if (sign < 0) num = axm_int_neg(num);
+    int64_t den = axm_int_from_i64(1);
+    int64_t two = axm_int_from_i64(2);
+    if (exp > 0) num = axm_int_mul(num, axm_int_pow(two, axm_int_from_i64(exp)));
+    else if (exp < 0) den = axm_int_pow(two, axm_int_from_i64(-exp));
+    return axm_rat_make(num, den);
+    (void)num; (void)den;
+}
+
+
 AXM_EXPORT void* axm_alloc(int64_t bytes) {
     if (bytes < 0) axm_trap("negative allocation size");
     size_t n = (size_t)(bytes > 0 ? bytes : 1);

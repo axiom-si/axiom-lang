@@ -944,6 +944,20 @@ Namespace CodeGen
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
             Dim irT = argType.IRType
             Dim isFloat = argType.IsFloatLane
+            Dim resType = TypeOfExpr(callExpr)
+
+            If resType.IsRat OrElse argType.IsRat Then
+                If name = "-" AndAlso args.Count = 1 Then
+                    Return CallRuntime(ctx, "axm_rat_neg", IRType.I64, EmitToRatHandle(ctx, args(0), argType))
+                End If
+                Dim accRat = EmitToRatHandle(ctx, args(0), argType)
+                For i As Integer = 1 To args.Count - 1
+                    Dim fn = If(name = "+", "axm_rat_add", If(name = "-", "axm_rat_sub", "axm_rat_mul"))
+                    Dim ri = EmitToRatHandle(ctx, args(i), TypeOfExpr(callExpr.Arguments(i)))
+                    accRat = CallRuntime(ctx, fn, IRType.I64, accRat, ri)
+                Next
+                Return accRat
+            End If
 
             If IsBigIntType(argType) Then
                 If name = "-" AndAlso args.Count = 1 Then
@@ -1048,6 +1062,12 @@ Namespace CodeGen
         Private Function EmitFloatDivision(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
+            Dim resType = TypeOfExpr(callExpr)
+            If resType.IsRat Then
+                Dim ra = EmitToRatHandle(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                Dim rb = EmitToRatHandle(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                Return CallRuntime(ctx, "axm_rat_div", IRType.I64, ra, rb)
+            End If
             Return EmitBinary(ctx, IRBinaryOp.FDiv, args(0), args(1), argType.IRType)
         End Function
 
@@ -1104,6 +1124,13 @@ Namespace CodeGen
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
             Dim irT = argType.IRType
             Dim acc As IRValue = args(0)
+            If argType.IsRat Then
+                Dim rfn = If(name = "min", "axm_rat_min", "axm_rat_max")
+                For i As Integer = 1 To args.Count - 1
+                    acc = CallRuntime(ctx, rfn, IRType.I64, EmitToRatHandle(ctx, acc, argType), EmitToRatHandle(ctx, args(i), argType))
+                Next
+                Return acc
+            End If
             If IsBigIntType(argType) Then
                 Dim fn = If(name = "min", "axm_int_min", "axm_int_max")
                 For i As Integer = 1 To args.Count - 1
@@ -1142,6 +1169,9 @@ Namespace CodeGen
             Dim irT = argType.IRType
             Dim x = args(0)
             Dim isFloat = argType.IsFloatLane
+            If argType.IsRat Then
+                Return CallRuntime(ctx, If(name = "neg", "axm_rat_neg", "axm_rat_abs"), IRType.I64, x)
+            End If
             If IsBigIntType(argType) Then
                 Return CallRuntime(ctx, If(name = "neg", "axm_int_neg", "axm_int_abs"), IRType.I64, x)
             End If
@@ -1228,6 +1258,9 @@ Namespace CodeGen
             If src.IsVector Then
                 Return EmitSimdToFloat64(ctx, src, args(0))
             End If
+            If src.IsRat Then
+                Return CallRuntime(ctx, "axm_rat_to_f64", IRType.Double, args(0))
+            End If
             If IsBigIntType(src) Then
                 Return CallRuntime(ctx, "axm_int_to_f64", IRType.Double, args(0))
             End If
@@ -1245,6 +1278,9 @@ Namespace CodeGen
             Dim args = EvalArgs(ctx, callExpr)
             Dim src = TypeOfExpr(callExpr.Arguments(0))
             Dim intType = AxType.IntegerType(IRType.I64, "Int")
+            If src.IsRat Then
+                Return CallRuntime(ctx, "axm_rat_trunc", IRType.I64, args(0))
+            End If
             If IsBigIntType(src) Then
                 Return args(0)
             End If
@@ -1291,6 +1327,10 @@ Namespace CodeGen
         End Function
 
         Private Sub EmitPrintValue(ctx As FunctionContext, value As IRValue, argType As AxType)
+            If argType.IsRat Then
+                CallRuntimeVoid(ctx, "axm_rat_print", value)
+                Return
+            End If
             If IsBigIntType(argType) Then
                 CallRuntimeVoid(ctx, "axm_int_print", value)
                 Return

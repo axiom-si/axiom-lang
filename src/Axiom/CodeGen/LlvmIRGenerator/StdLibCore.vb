@@ -62,6 +62,8 @@ Namespace CodeGen
                 Fail(DummySpan(), DiagnosticCodes.IRCompileFailure, "internal error: cannot encode an empty value as a word", Nothing)
             End If
             Select Case t.Kind
+                Case AxKind.RatValue
+                    Return value
                 Case AxKind.IntValue
                     If t.IRType.BitWidth = 64 Then Return value
                     Return EmitCast(ctx, IRCastOp.SExt, value, t.IRType, IRType.I64)
@@ -87,6 +89,8 @@ Namespace CodeGen
 
         Friend Function EmitFromWord(ctx As FunctionContext, word As IRValue, t As AxType) As IRValue
             Select Case t.Kind
+                Case AxKind.RatValue
+                    Return word
                 Case AxKind.IntValue
                     If t.IRType.BitWidth = 64 Then Return word
                     Return EmitCast(ctx, IRCastOp.Trunc, word, IRType.I64, t.IRType)
@@ -141,6 +145,17 @@ Namespace CodeGen
                 Return CallRuntime(ctx, "axm_int_to_index", IRType.I64, value)
             End If
             Return EmitToI64Value(ctx, value, t)
+        End Function
+
+        ' Coerce a numeric value (Rat, Int) to an exact rational handle.
+        Friend Function EmitToRatHandle(ctx As FunctionContext, value As IRValue, t As AxType) As IRValue
+            If t IsNot Nothing AndAlso t.IsRat Then Return value
+            If IsBigIntType(t) Then Return CallRuntime(ctx, "axm_rat_from_int", IRType.I64, value)
+            If t IsNot Nothing AndAlso t.IsInteger Then
+                Dim h = EmitEnsureIntHandle(ctx, value, t)
+                Return CallRuntime(ctx, "axm_rat_from_int", IRType.I64, h)
+            End If
+            Return value
         End Function
 
         ' Coerce any AXIOM integer value to an arbitrary-precision Int handle.
@@ -260,6 +275,8 @@ Namespace CodeGen
 
         Private Function EmitCompareWords(ctx As FunctionContext, wa As IRValue, wb As IRValue, t As AxType) As IRValue
             Select Case t.Kind
+                Case AxKind.RatValue
+                    Return CallRuntime(ctx, "axm_rat_cmp", IRType.I32, wa, wb)
                 Case AxKind.IntValue
                     If Not t.IsFixedWidthInteger Then
                         Return CallRuntime(ctx, "axm_int_cmp", IRType.I32, wa, wb)
@@ -331,6 +348,9 @@ Namespace CodeGen
 
         Private Function EmitEqWords(ctx As FunctionContext, wa As IRValue, wb As IRValue, t As AxType) As IRValue
             Select Case t.Kind
+                Case AxKind.RatValue
+                    Dim rr = CallRuntime(ctx, "axm_rat_eq", IRType.I64, wa, wb)
+                    Return EmitCompare(ctx, IRCompareOp.NE, rr, IRConstant.Int(0, 64), IRType.I64)
                 Case AxKind.IntValue
                     If Not t.IsFixedWidthInteger Then
                         Dim r = CallRuntime(ctx, "axm_int_eq", IRType.I64, wa, wb)
@@ -420,6 +440,8 @@ Namespace CodeGen
                     Else
                         CallRuntimeVoid(ctx, "axm_sb_add_int", sb, word)
                     End If
+                Case AxKind.RatValue
+                    CallRuntimeVoid(ctx, "axm_sb_add_rat", sb, word)
                 Case AxKind.Bool
                     Dim cond = EmitCompare(ctx, IRCompareOp.NE, word, IRConstant.Int(0, 64), IRType.I64)
                     Dim trueStr = New IRGlobalRef(GetStringGlobal("true"), IRType.Ptr)

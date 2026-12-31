@@ -11,6 +11,7 @@ Namespace CodeGen.Models
         Public Shared ReadOnly CharType As New AxType(AxKind.CharValue, IRType.I32)
         Public Shared ReadOnly OrderingType As New AxType(AxKind.Ordering, IRType.I32)
         Public Shared ReadOnly BytesType As New AxType(AxKind.BytesValue, IRType.Ptr)
+        Public Shared ReadOnly RatType As New AxType(AxKind.RatValue, IRType.I64)
 
         Public ReadOnly Property Kind As AxKind
         Public ReadOnly Property IRType As IRType
@@ -180,6 +181,12 @@ Namespace CodeGen.Models
             End Get
         End Property
 
+        Public ReadOnly Property IsRat As Boolean
+            Get
+                Return Kind = AxKind.RatValue
+            End Get
+        End Property
+
         Public ReadOnly Property IsStr As Boolean
             Get
                 Return Kind = AxKind.Str
@@ -222,7 +229,7 @@ Namespace CodeGen.Models
 
         Public ReadOnly Property IsNumeric As Boolean
             Get
-                Return Kind = AxKind.IntValue OrElse Kind = AxKind.Float
+                Return Kind = AxKind.IntValue OrElse Kind = AxKind.Float OrElse Kind = AxKind.RatValue
             End Get
         End Property
 
@@ -326,6 +333,8 @@ Namespace CodeGen.Models
             Select Case Kind
                 Case AxKind.IntValue, AxKind.Float
                     Return String.Equals(IRType.ToString(), other.IRType.ToString(), StringComparison.Ordinal)
+                Case AxKind.RatValue
+                    Return True
                 Case AxKind.ArrayValue, AxKind.VecValue, AxKind.OptValue, AxKind.ListValue, AxKind.SetValue, AxKind.RefValue
                     Return ElementType IsNot Nothing AndAlso other.ElementType IsNot Nothing AndAlso ElementType.SameAs(other.ElementType)
                 Case AxKind.VectorValue
@@ -406,6 +415,8 @@ Namespace CodeGen.Models
                     Return "V" & LaneCount.ToString() & " " & If(LaneType Is Nothing, "?", LaneType.Describe())
                 Case AxKind.Float
                     Return If(IRType.Kind = IRTypeKind.Float32, "F32", "F64")
+                Case AxKind.RatValue
+                    Return "Rat"
                 Case AxKind.IntValue
                     Return "Int" & IRType.BitWidth.ToString()
                 Case Else

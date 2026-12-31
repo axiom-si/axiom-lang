@@ -506,6 +506,8 @@ Namespace CodeGen
                         Return AxType.FloatType(IRType.Float)
                     Case "Int"
                         Return AxType.IntegerType(IRType.I64, "Int")
+                    Case "Rat"
+                        Return AxType.RatType
                     Case "I8"
                         Return AxType.IntegerType(IRType.I8, "I8")
                     Case "U8"
@@ -1059,7 +1061,12 @@ Namespace CodeGen
                 Case "toInt"
                     Return InferToInt(expr, scope)
                 Case "toRat"
-                    Fail(expr.Span, DiagnosticCodes.IRUnsupported, "Rat values are not supported by the LLVM backend yet", "use F64 with toF64 or Int arithmetic")
+                    If expr.Arguments.Count <> 1 Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "toRat requires exactly one argument", Nothing)
+                    Dim rt = InferExpr(expr.Arguments(0), scope)
+                    If Not (rt.IsRat OrElse IsBigIntType(rt) OrElse rt.IsFloat) Then
+                        Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, "toRat requires Int, Rat or F64, found " & rt.Describe(), Nothing)
+                    End If
+                    Return AxType.RatType
                 Case "even?", "odd?"
                     Return InferParity(name, expr, scope)
                 Case "println", "print"
@@ -1132,7 +1139,11 @@ Namespace CodeGen
                 If t Is Nothing Then
                     t = at
                 ElseIf Not t.SameAs(at) Then
-                    Fail(arg.Span, DiagnosticCodes.IRTypeMismatch, "mixed numeric types in '" & name & "': " & t.Describe() & " and " & at.Describe(), "the LLVM backend requires all operands to have the same type; use a splat builtin to broadcast scalars")
+                    If Not t.IsVector AndAlso Not at.IsVector AndAlso ((t.IsRat AndAlso IsBigIntType(at)) OrElse (at.IsRat AndAlso IsBigIntType(t))) Then
+                        t = AxType.RatType
+                    Else
+                        Fail(arg.Span, DiagnosticCodes.IRTypeMismatch, "mixed numeric types in '" & name & "': " & t.Describe() & " and " & at.Describe(), "only Int and Rat promote exactly to Rat; use a splat builtin to broadcast scalars")
+                    End If
                 End If
             Next
             Return t
@@ -1144,13 +1155,20 @@ Namespace CodeGen
             Dim b = InferExpr(expr.Arguments(1), scope)
             Dim aFloat = a.IsFloat OrElse (a.IsVector AndAlso a.LaneType IsNot Nothing AndAlso a.LaneType.IsFloat)
             Dim bFloat = b.IsFloat OrElse (b.IsVector AndAlso b.LaneType IsNot Nothing AndAlso b.LaneType.IsFloat)
-            If Not (aFloat AndAlso bFloat) Then
-                Fail(expr.Span, DiagnosticCodes.IRUnsupported,
-                     "exact rational division '/' is only supported for F32/F64 (scalar or SIMD float vector) by the LLVM backend",
-                     "write (toF64 a) / (toF64 b) for floating point, or use (div a b) / (mod a b) for integer Euclidean division")
+            If aFloat AndAlso bFloat Then
+                EnsureAssignable(a, b, expr.Arguments(1).Span, "right operand of '/'")
+                Return a
             End If
-            EnsureAssignable(a, b, expr.Arguments(1).Span, "right operand of '/'")
-            Return a
+            If a.IsVector OrElse b.IsVector Then
+                Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "'/' requires matching float vectors or scalar numeric operands", Nothing)
+            End If
+            Dim aOk = a.IsRat OrElse IsBigIntType(a)
+            Dim bOk = b.IsRat OrElse IsBigIntType(b)
+            If aOk AndAlso bOk Then Return AxType.RatType
+            Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                 "'/' requires F32/F64 pairs or Int/Rat operands, found " & a.Describe() & " and " & b.Describe(),
+                 "use (div a b) for integer Euclidean division or toF64 for floating point")
+            Return AxType.RatType
         End Function
 
         Private Function InferIntegerDivMod(name As String, expr As CallExprNode, scope As InferScope) As AxType
@@ -1202,6 +1220,9 @@ Namespace CodeGen
                 Dim at = InferExpr(arg, scope)
                 If t Is Nothing Then
                     t = at
+                ElseIf Not t.SameAs(at) AndAlso Not t.IsVector AndAlso Not at.IsVector AndAlso
+                       ((t.IsRat AndAlso IsBigIntType(at)) OrElse (at.IsRat AndAlso IsBigIntType(t))) Then
+                    t = AxType.RatType
                 Else
                     EnsureAssignable(t, at, arg.Span, "chained comparison '" & name & "'")
                 End If
@@ -1651,6 +1672,7 @@ Namespace CodeGen
         Private Sub EnsureAssignable(expected As AxType, actual As AxType, span As SourceSpan, context As String)
             If actual.IsBottom Then Return
             If expected.SameAs(actual) Then Return
+            If expected.IsRat AndAlso IsBigIntType(actual) Then Return
             Fail(span, DiagnosticCodes.IRTypeMismatch,
                  "type mismatch in " & context & ": expected " & expected.Describe() & ", found " & actual.Describe(),
                  "AXIOM does not perform implicit numeric conversions; use toF64/toInt or matching literals")
