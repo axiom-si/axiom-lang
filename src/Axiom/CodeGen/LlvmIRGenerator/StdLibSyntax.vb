@@ -448,7 +448,7 @@ Namespace CodeGen
                 Dim v = EmitVectorLaneExtract(ctx, currentValue, vecIr, laneType.IRType, CInt(lit.Value))
                 Return New KeyValuePair(Of IRValue, AxType)(v, laneType)
             End If
-            Dim indexValue = EmitExpr(ctx, indexExpr)
+            Dim indexValue = EmitToIndexI64(ctx, EmitExpr(ctx, indexExpr), idxType)
             Dim nextType = StepIndexTypeKnown(currentType, indexExpr, idxType)
             Dim result As IRValue
             If currentType.IsVec Then
@@ -507,7 +507,7 @@ Namespace CodeGen
                 idx += 1
             End While
             Dim indexExpr = place.Arguments(place.Arguments.Count - 1)
-            Dim indexValue = EmitExpr(ctx, indexExpr)
+            Dim indexValue = EmitToIndexI64(ctx, EmitExpr(ctx, indexExpr), TypeOfExpr(indexExpr))
             If containerType.IsArray Then
                 Dim ptr = EmitGep(ctx, containerType.ElementType.IRType, containerValue, indexValue)
                 Dim v = EmitExpr(ctx, expr.Value)

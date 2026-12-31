@@ -141,6 +141,509 @@ AXM_EXPORT int64_t axm_chk_abs_u(int64_t a) {
     return a;
 }
 
+/* ------------------------------------------------------------------ */
+/* Arbitrary-precision integers (Int handle = pointer bits in int64)   */
+/* ------------------------------------------------------------------ */
+
+typedef struct AxBigInt {
+    int32_t sign;   /* -1, 0, +1 (0 only for zero, len=0) */
+    int32_t len;    /* number of 32-bit limbs, no leading zero limb */
+    uint32_t limbs[1];
+} AxBigInt;
+
+AXM_EXPORT void axm_sb_add_str(void* sb, const char* s);
+
+static AxBigInt g_small[1153];
+static int g_small_ready = 0;
+
+static void axm_big_init_small(void) {
+    if (g_small_ready) return;
+    for (int i = -128; i <= 1024; ++i) {
+        AxBigInt* b = &g_small[i + 128];
+        b->len = (i == 0) ? 0 : 1;
+        b->sign = (i > 0) ? 1 : (i < 0 ? -1 : 0);
+        b->limbs[0] = (uint32_t)(i < 0 ? -i : i);
+    }
+    g_small_ready = 1;
+}
+
+static AxBigInt* axm_big_of(int64_t h) {
+    axm_big_init_small();
+    return (AxBigInt*)(uintptr_t)h;
+}
+
+static int64_t axm_big_handle(AxBigInt* b) {
+    return (int64_t)(uintptr_t)b;
+}
+
+static int64_t axm_big_cached(int sign, uint64_t mag) {
+    axm_big_init_small();
+    if (sign >= 0 && mag <= 1024) return axm_big_handle(&g_small[(int)mag + 128]);
+    if (sign < 0 && mag <= 128) return axm_big_handle(&g_small[(int)(-((int64_t)mag)) + 128]);
+    return axm_big_handle(&g_small[128]); /* zero placeholder; not used */
+}
+
+static AxBigInt* axm_big_alloc(int len) {
+    size_t bytes = sizeof(AxBigInt) + (len > 1 ? (size_t)(len - 1) * sizeof(uint32_t) : 0);
+    AxBigInt* b = (AxBigInt*)calloc(1, bytes);
+    if (!b) axm_trap("out of memory");
+    b->sign = 0;
+    b->len = 0;
+    return b;
+}
+
+static void axm_big_trim(AxBigInt* b) {
+    while (b->len > 0 && b->limbs[b->len - 1] == 0) b->len--;
+    if (b->len == 0) b->sign = 0;
+}
+
+static int64_t axm_big_wrap(AxBigInt* b) {
+    axm_big_trim(b);
+    if (b->len <= 1 && b->limbs[0] <= 1024) {
+        int64_t cached;
+        if (b->sign >= 0) { cached = axm_big_cached(1, b->limbs[0]); free(b); return cached; }
+        if (b->limbs[0] <= 128) { cached = axm_big_cached(-1, b->limbs[0]); free(b); return cached; }
+    }
+    return axm_big_handle(b);
+}
+
+static int64_t axm_big_from_mag(int sign, uint64_t mag) {
+    axm_big_init_small();
+    if (mag == 0) return axm_big_handle(&g_small[128]);
+    if (sign > 0 && mag <= 1024) return axm_big_handle(&g_small[(int)mag + 128]);
+    if (sign < 0 && mag <= 128) return axm_big_handle(&g_small[(int)(-((int64_t)mag)) + 128]);
+    AxBigInt* b = axm_big_alloc(mag > 0xFFFFFFFFULL ? 2 : 1);
+    b->limbs[0] = (uint32_t)(mag & 0xFFFFFFFFULL);
+    b->len = 1;
+    if (mag > 0xFFFFFFFFULL) { b->limbs[1] = (uint32_t)(mag >> 32); b->len = 2; }
+    b->sign = sign;
+    return axm_big_handle(b);
+}
+
+AXM_EXPORT int64_t axm_int_from_i64(int64_t v) {
+    if (v == 0) { axm_big_init_small(); return axm_big_handle(&g_small[128]); }
+    if (v > 0) return axm_big_from_mag(1, (uint64_t)v);
+    uint64_t mag = (uint64_t)(-(v + 1)) + 1ULL;
+    return axm_big_from_mag(-1, mag);
+}
+
+AXM_EXPORT int64_t axm_int_from_u64(uint64_t v) {
+    return axm_big_from_mag(1, v);
+}
+
+AXM_EXPORT int64_t axm_int_from_str(const char* s) {
+    if (!s) axm_trap("invalid integer literal");
+    const char* p = s;
+    while (*p == ' ' || *p == '\t') p++;
+    int sign = 1;
+    if (*p == '-' || *p == '+') { if (*p == '-') sign = -1; p++; }
+    while (*p == '0') p++;
+    if (*p == 0) { axm_big_init_small(); return axm_big_handle(&g_small[128]); }
+    int digits = 0;
+    const char* q = p;
+    while (*q >= '0' && *q <= '9') { digits++; q++; }
+    if (digits == 0) axm_trap_code("E1006", "invalid integer literal");
+    int nlimbs = (digits * 3322) / 32000 + 2;
+    AxBigInt* r = axm_big_alloc(nlimbs);
+    r->sign = 1; r->len = 1; r->limbs[0] = 0;
+    for (const char* c = p; c < q; ++c) {
+        uint64_t carry = (uint64_t)(*c - '0');
+        for (int i = 0; i < r->len; ++i) {
+            uint64_t cur = (uint64_t)r->limbs[i] * 10ULL + carry;
+            r->limbs[i] = (uint32_t)(cur & 0xFFFFFFFFULL);
+            carry = cur >> 32;
+        }
+        while (carry) {
+            if (r->len >= nlimbs) axm_trap("integer literal too large");
+            r->limbs[r->len++] = (uint32_t)carry;
+            carry >>= 32;
+        }
+    }
+    axm_big_trim(r);
+    r->sign = (r->len == 0) ? 0 : sign;
+    return axm_big_wrap(r);
+}
+
+static int axm_big_cmp_mag(const AxBigInt* a, const AxBigInt* b) {
+    if (a->len != b->len) return a->len < b->len ? -1 : 1;
+    for (int i = a->len - 1; i >= 0; --i) {
+        if (a->limbs[i] != b->limbs[i]) return a->limbs[i] < b->limbs[i] ? -1 : 1;
+    }
+    return 0;
+}
+
+static AxBigInt* axm_big_add_mag(const AxBigInt* a, const AxBigInt* b) {
+    int n = (a->len > b->len ? a->len : b->len) + 1;
+    AxBigInt* r = axm_big_alloc(n);
+    uint64_t carry = 0;
+    for (int i = 0; i < n; ++i) {
+        uint64_t av = i < a->len ? a->limbs[i] : 0;
+        uint64_t bv = i < b->len ? b->limbs[i] : 0;
+        uint64_t cur = av + bv + carry;
+        r->limbs[i] = (uint32_t)(cur & 0xFFFFFFFFULL);
+        carry = cur >> 32;
+    }
+    r->len = n;
+    r->sign = 1;
+    axm_big_trim(r);
+    return r;
+}
+
+/* requires |a| >= |b| */
+static AxBigInt* axm_big_sub_mag(const AxBigInt* a, const AxBigInt* b) {
+    AxBigInt* r = axm_big_alloc(a->len);
+    int64_t borrow = 0;
+    for (int i = 0; i < a->len; ++i) {
+        int64_t av = (int64_t)a->limbs[i] - (i < b->len ? (int64_t)b->limbs[i] : 0) - borrow;
+        if (av < 0) { av += ((int64_t)1 << 32); borrow = 1; } else borrow = 0;
+        r->limbs[i] = (uint32_t)av;
+    }
+    r->len = a->len;
+    r->sign = 1;
+    axm_big_trim(r);
+    return r;
+}
+
+static AxBigInt* axm_big_mul_mag(const AxBigInt* a, const AxBigInt* b) {
+    if (a->len == 0 || b->len == 0) { axm_big_init_small(); return &g_small[128]; }
+    AxBigInt* r = axm_big_alloc(a->len + b->len);
+    r->len = a->len + b->len;
+    r->sign = 1;
+    for (int i = 0; i < a->len; ++i) {
+        uint64_t carry = 0;
+        for (int j = 0; j < b->len; ++j) {
+            uint64_t cur = (uint64_t)a->limbs[i] * (uint64_t)b->limbs[j] +
+                           (uint64_t)r->limbs[i + j] + carry;
+            r->limbs[i + j] = (uint32_t)(cur & 0xFFFFFFFFULL);
+            carry = cur >> 32;
+        }
+        int k = i + b->len;
+        while (carry) {
+            uint64_t cur = (uint64_t)r->limbs[k] + carry;
+            r->limbs[k] = (uint32_t)(cur & 0xFFFFFFFFULL);
+            carry = cur >> 32;
+            k++;
+        }
+    }
+    axm_big_trim(r);
+    return r;
+}
+
+static int axm_big_bit(const AxBigInt* a, int bit) {
+    int limb = bit / 32, off = bit % 32;
+    if (limb >= a->len) return 0;
+    return (int)((a->limbs[limb] >> off) & 1U);
+}
+
+static void axm_big_shl1(AxBigInt* a) {
+    if (a->len == 0) return;
+    uint32_t carry = 0;
+    for (int i = 0; i < a->len; ++i) {
+        uint32_t next = a->limbs[i] >> 31;
+        a->limbs[i] = (a->limbs[i] << 1) | carry;
+        carry = next;
+    }
+    if (carry) a->limbs[a->len++] = carry;
+}
+
+static void axm_big_divmod_mag(const AxBigInt* a, const AxBigInt* b, AxBigInt** qout, AxBigInt** rout) {
+    if (b->len == 0) axm_trap_code("E1003", "division by zero");
+    if (axm_big_cmp_mag(a, b) < 0) {
+        AxBigInt* r = axm_big_alloc(a->len > 0 ? a->len : 1);
+        for (int i = 0; i < a->len; ++i) r->limbs[i] = a->limbs[i];
+        r->len = a->len; r->sign = (r->len == 0) ? 0 : 1;
+        AxBigInt* q = axm_big_alloc(1);
+        *qout = q; *rout = r;
+        return;
+    }
+    int bits = a->len * 32;
+    AxBigInt* q = axm_big_alloc(a->len);
+    q->len = a->len;
+    q->sign = 1;
+    AxBigInt* r = axm_big_alloc(b->len + 2);
+    r->sign = 1;
+    for (int bit = bits - 1; bit >= 0; --bit) {
+        axm_big_shl1(r);
+        if (axm_big_bit(a, bit)) {
+            if (r->len == 0) { r->len = 1; r->limbs[0] = 1; }
+            else r->limbs[0] |= 1U;
+        }
+        if (axm_big_cmp_mag(r, b) >= 0) {
+            AxBigInt* nr = axm_big_sub_mag(r, b);
+            free(r);
+            r = nr;
+            q->limbs[bit / 32] |= (1U << (bit % 32));
+        }
+    }
+    axm_big_trim(q);
+    axm_big_trim(r);
+    if (q->len > 0) q->sign = 1;
+    if (r->len > 0) r->sign = 1;
+    *qout = q; *rout = r;
+}
+
+static int64_t axm_big_add_handle(int64_t ha, int64_t hb) {
+    AxBigInt* a = axm_big_of(ha);
+    AxBigInt* b = axm_big_of(hb);
+    if (a->len == 0) return hb;
+    if (b->len == 0) return ha;
+    if (a->sign == b->sign) {
+        AxBigInt* r = axm_big_add_mag(a, b);
+        r->sign = a->sign;
+        return axm_big_wrap(r);
+    }
+    int c = axm_big_cmp_mag(a, b);
+    if (c == 0) { axm_big_init_small(); return axm_big_handle(&g_small[128]); }
+    if (c > 0) {
+        AxBigInt* r = axm_big_sub_mag(a, b);
+        r->sign = a->sign;
+        return axm_big_wrap(r);
+    }
+    AxBigInt* r = axm_big_sub_mag(b, a);
+    r->sign = b->sign;
+    return axm_big_wrap(r);
+}
+
+AXM_EXPORT int64_t axm_int_add(int64_t a, int64_t b) { return axm_big_add_handle(a, b); }
+
+AXM_EXPORT int64_t axm_int_neg(int64_t ha) {
+    AxBigInt* a = axm_big_of(ha);
+    if (a->len == 0) return ha;
+    AxBigInt* r = axm_big_alloc(a->len);
+    r->len = a->len;
+    r->sign = -a->sign;
+    for (int i = 0; i < a->len; ++i) r->limbs[i] = a->limbs[i];
+    return axm_big_wrap(r);
+}
+
+AXM_EXPORT int64_t axm_int_sub(int64_t a, int64_t b) { return axm_big_add_handle(a, axm_int_neg(b)); }
+
+AXM_EXPORT int64_t axm_int_abs(int64_t ha) {
+    AxBigInt* a = axm_big_of(ha);
+    if (a->sign >= 0) return ha;
+    return axm_int_neg(ha);
+}
+
+AXM_EXPORT int64_t axm_int_mul(int64_t ha, int64_t hb) {
+    AxBigInt* a = axm_big_of(ha);
+    AxBigInt* b = axm_big_of(hb);
+    if (a->len == 0 || b->len == 0) { axm_big_init_small(); return axm_big_handle(&g_small[128]); }
+    AxBigInt* r = axm_big_mul_mag(a, b);
+    r->sign = a->sign * b->sign;
+    return axm_big_wrap(r);
+}
+
+AXM_EXPORT int axm_int_cmp(int64_t ha, int64_t hb) {
+    AxBigInt* a = axm_big_of(ha);
+    AxBigInt* b = axm_big_of(hb);
+    if (a->len == 0 && b->len == 0) return 0;
+    if (a->sign != b->sign) return a->sign < b->sign ? -1 : 1;
+    int c = axm_big_cmp_mag(a, b);
+    return a->sign >= 0 ? c : -c;
+}
+
+AXM_EXPORT int64_t axm_int_eq(int64_t ha, int64_t hb) {
+    return axm_int_cmp(ha, hb) == 0 ? 1 : 0;
+}
+
+AXM_EXPORT int64_t axm_int_min(int64_t a, int64_t b) { return axm_int_cmp(a, b) <= 0 ? a : b; }
+AXM_EXPORT int64_t axm_int_max(int64_t a, int64_t b) { return axm_int_cmp(a, b) >= 0 ? a : b; }
+
+static int64_t axm_big_divmod(int64_t ha, int64_t hb, int want_div) {
+    AxBigInt* a = axm_big_of(ha);
+    AxBigInt* b = axm_big_of(hb);
+    if (b->len == 0) axm_trap_code("E1003", "division by zero");
+    AxBigInt* q0 = NULL; AxBigInt* r0 = NULL;
+    axm_big_divmod_mag(a, b, &q0, &r0);
+    int sa = a->sign, sb = b->sign;
+    AxBigInt* q = q0;
+    AxBigInt* r = r0;
+    if (sa >= 0) {
+        if (q->len > 0) q->sign = sb > 0 ? 1 : -1;
+        if (r->len > 0) r->sign = 1;
+    } else {
+        if (r->len == 0) {
+            if (q->len > 0) q->sign = sb > 0 ? -1 : 1;
+        } else {
+            /* r = |b| - r0, q = -sb * (q0 + 1) */
+            AxBigInt* one = axm_big_of(axm_big_from_mag(1, 1));
+            AxBigInt* q1 = axm_big_add_mag(q, one);
+            free(q);
+            q = q1;
+            if (q->len > 0) q->sign = sb > 0 ? -1 : 1;
+            AxBigInt* nr = axm_big_sub_mag(b, r);
+            free(r);
+            r = nr;
+            if (r->len > 0) r->sign = 1;
+        }
+    }
+    int64_t result;
+    if (want_div) { result = axm_big_wrap(q); free(r); }
+    else { free(q); result = axm_big_wrap(r); }
+    return result;
+}
+
+AXM_EXPORT int64_t axm_int_div(int64_t a, int64_t b) { return axm_big_divmod(a, b, 1); }
+AXM_EXPORT int64_t axm_int_mod(int64_t a, int64_t b) { return axm_big_divmod(a, b, 0); }
+
+AXM_EXPORT int64_t axm_int_to_i64(int64_t h) {
+    AxBigInt* a = axm_big_of(h);
+    if (a->len == 0) return 0;
+    if (a->len > 2) axm_trap_code("E1006", "integer out of Int64 range");
+    uint64_t mag = a->limbs[0];
+    if (a->len == 2) mag |= ((uint64_t)a->limbs[1]) << 32;
+    if (a->sign > 0) {
+        if (mag > (uint64_t)INT64_MAX) axm_trap_code("E1006", "integer out of Int64 range");
+        return (int64_t)mag;
+    }
+    if (mag > (uint64_t)INT64_MAX + 1ULL) axm_trap_code("E1006", "integer out of Int64 range");
+    if (mag == (uint64_t)INT64_MAX + 1ULL) return INT64_MIN;
+    return -(int64_t)mag;
+}
+
+AXM_EXPORT int64_t axm_int_to_index(int64_t h) {
+    AxBigInt* a = axm_big_of(h);
+    if (a->len > 2) axm_trap_code("E1005", "index out of range");
+    return axm_int_to_i64(h);
+}
+
+AXM_EXPORT double axm_int_to_f64(int64_t h) {
+    AxBigInt* a = axm_big_of(h);
+    if (a->len == 0) return 0.0;
+    double r = 0.0;
+    for (int i = a->len - 1; i >= 0; --i) {
+        r = r * 4294967296.0 + (double)a->limbs[i];
+    }
+    return a->sign < 0 ? -r : r;
+}
+
+AXM_EXPORT char* axm_int_to_str(int64_t h) {
+    AxBigInt* a = axm_big_of(h);
+    if (a->len == 0) {
+        char* z = (char*)malloc(2);
+        if (!z) axm_trap("out of memory");
+        z[0] = '0'; z[1] = 0; return z;
+    }
+    uint32_t* acc = (uint32_t*)malloc(sizeof(uint32_t) * (size_t)a->len);
+    if (!acc) axm_trap("out of memory");
+    for (int i = 0; i < a->len; ++i) acc[i] = a->limbs[i];
+    int alen = a->len;
+    size_t cap = (size_t)alen * 10 + 3;
+    char* tmp = (char*)malloc(cap);
+    if (!tmp) axm_trap("out of memory");
+    size_t pos = 0;
+    while (alen > 0) {
+        uint64_t rem = 0;
+        for (int i = alen - 1; i >= 0; --i) {
+            uint64_t cur = (rem << 32) | acc[i];
+            acc[i] = (uint32_t)(cur / 10ULL);
+            rem = cur % 10ULL;
+        }
+        tmp[pos++] = (char)('0' + (int)rem);
+        while (alen > 0 && acc[alen - 1] == 0) alen--;
+    }
+    if (a->sign < 0) tmp[pos++] = '-';
+    char* out = (char*)malloc(pos + 1);
+    if (!out) axm_trap("out of memory");
+    for (size_t i = 0; i < pos; ++i) out[i] = tmp[pos - 1 - i];
+    out[pos] = 0;
+    free(tmp); free(acc);
+    return out;
+}
+
+AXM_EXPORT void axm_int_print(int64_t h) {
+    char* s = axm_int_to_str(h);
+    fputs(s, stdout);
+    free(s);
+}
+
+AXM_EXPORT void axm_sb_add_int(void* sb, int64_t h) {
+    char* s = axm_int_to_str(h);
+    axm_sb_add_str(sb, s);
+    free(s);
+}
+
+AXM_EXPORT int64_t axm_int_pow(int64_t hbase, int64_t hexp) {
+    AxBigInt* e = axm_big_of(hexp);
+    if (e->sign < 0) axm_trap_code("E1007", "pow: negative exponent");
+    if (e->len > 2) axm_trap_code("E1007", "pow: exponent too large");
+    uint64_t exp = e->len == 0 ? 0 : ((e->len == 2 ? ((uint64_t)e->limbs[1] << 32) : 0) | e->limbs[0]);
+    AxBigInt* base = axm_big_of(hbase);
+    int64_t result = axm_big_from_mag(1, 1);
+    int64_t b = hbase;
+    while (exp > 0) {
+        if (exp & 1ULL) result = axm_int_mul(result, b);
+        exp >>= 1;
+        if (exp) b = axm_int_mul(b, b);
+    }
+    (void)base;
+    return result;
+}
+
+AXM_EXPORT int64_t axm_int_gcd(int64_t ha, int64_t hb) {
+    int64_t a = axm_int_abs(ha), b = axm_int_abs(hb);
+    while (axm_big_of(b)->len != 0) {
+        int64_t r = axm_int_mod(a, b);
+        a = b; b = r;
+    }
+    return a;
+}
+
+AXM_EXPORT int64_t axm_int_lcm(int64_t ha, int64_t hb) {
+    if (axm_big_of(ha)->len == 0 || axm_big_of(hb)->len == 0) {
+        axm_big_init_small(); return axm_big_handle(&g_small[128]);
+    }
+    int64_t g = axm_int_gcd(ha, hb);
+    return axm_int_mul(axm_int_abs(axm_int_div(ha, g)), axm_int_abs(hb));
+}
+
+AXM_EXPORT int64_t axm_int_is_even(int64_t h) {
+    AxBigInt* a = axm_big_of(h);
+    if (a->len == 0) return 1;
+    return (a->limbs[0] & 1U) ? 0 : 1;
+}
+
+AXM_EXPORT int64_t axm_int_to_fixed(int64_t h, int64_t bits, int64_t is_unsigned) {
+    AxBigInt* a = axm_big_of(h);
+    if (a->len == 0) return 0;
+    if (is_unsigned) {
+        if (a->sign < 0) axm_trap_code("E1006", "fixed-width conversion out of range");
+        if (a->len > 2) axm_trap_code("E1006", "fixed-width conversion out of range");
+        uint64_t mag = a->limbs[0];
+        if (a->len == 2) mag |= ((uint64_t)a->limbs[1]) << 32;
+        uint64_t maxv = (bits >= 64) ? UINT64_MAX : (((uint64_t)1 << bits) - 1);
+        if (mag > maxv) axm_trap_code("E1006", "fixed-width conversion out of range");
+        return (int64_t)mag;
+    } else {
+        if (a->len > 2) axm_trap_code("E1006", "fixed-width conversion out of range");
+        uint64_t mag = a->limbs[0];
+        if (a->len == 2) mag |= ((uint64_t)a->limbs[1]) << 32;
+        uint64_t maxPos = (bits >= 64) ? (uint64_t)INT64_MAX : (((uint64_t)1 << (bits - 1)) - 1);
+        uint64_t maxNeg = maxPos + 1ULL;
+        if (a->sign > 0) {
+            if (mag > maxPos) axm_trap_code("E1006", "fixed-width conversion out of range");
+            return (int64_t)mag;
+        } else {
+            if (mag > maxNeg) axm_trap_code("E1006", "fixed-width conversion out of range");
+            if (mag == ((uint64_t)1 << 63)) return INT64_MIN;
+            return -(int64_t)mag;
+        }
+    }
+}
+
+AXM_EXPORT int64_t axm_fixed_to_int(int64_t v, int64_t bits, int64_t is_unsigned) {
+    if (!is_unsigned) {
+        if (bits < 64) {
+            int shift = 64 - (int)bits;
+            v = (v << shift) >> shift;
+        }
+        return axm_int_from_i64(v);
+    }
+    uint64_t u = (uint64_t)v;
+    if (bits < 64) u &= ((uint64_t)1 << bits) - 1;
+    return axm_int_from_u64(u);
+}
+
 AXM_EXPORT void* axm_alloc(int64_t bytes) {
     if (bytes < 0) axm_trap("negative allocation size");
     size_t n = (size_t)(bytes > 0 ? bytes : 1);
@@ -374,7 +877,7 @@ AXM_EXPORT void* axm_str_find_opt(const char* hay, const char* needle) {
     if (!hay) hay = "";
     if (!needle) needle = "";
     int64_t nl = (int64_t)strlen(needle);
-    if (nl == 0) return axm_opt_some(0);
+    if (nl == 0) return axm_opt_some(axm_int_from_i64(0));
     const char* p = strstr(hay, needle);
     if (!p) return NULL;
     int64_t byteOff = (int64_t)(p - hay);
@@ -384,7 +887,7 @@ AXM_EXPORT void* axm_str_find_opt(const char* hay, const char* needle) {
         utf8_decode(hay, len, &pos, &c);
         ++cp;
     }
-    return axm_opt_some(cp);
+    return axm_opt_some(axm_int_from_i64(cp));
 }
 
 AXM_EXPORT int64_t axm_str_starts_with(const char* s, const char* prefix) {
@@ -485,17 +988,7 @@ AXM_EXPORT void* axm_parse_int_opt(const char* s) {
     for (const char* q = p; *q; ++q) {
         if (*q < '0' || *q > '9') return NULL;
     }
-    /* accumulate with overflow detection (i64 backend Int) */
-    int neg = (*s == '-');
-    uint64_t acc = 0;
-    uint64_t limit = neg ? 9223372036854775808ULL : 9223372036854775807ULL;
-    for (const char* q = p; *q; ++q) {
-        uint64_t d = (uint64_t)(*q - '0');
-        if (acc > (limit - d) / 10) return NULL;
-        acc = acc * 10 + d;
-    }
-    int64_t val = neg ? (int64_t)(0 - acc) : (int64_t)acc;
-    return axm_opt_some(val);
+    return axm_opt_some(axm_int_from_str(s));
 }
 
 AXM_EXPORT void* axm_parse_f64_opt(const char* s) {
@@ -511,7 +1004,7 @@ AXM_EXPORT void* axm_parse_f64_opt(const char* s) {
     return axm_opt_some(bits);
 }
 
-AXM_EXPORT int64_t axm_ord(int32_t cp) { return (int64_t)(uint32_t)cp; }
+AXM_EXPORT int64_t axm_ord(int32_t cp) { return axm_int_from_i64((int64_t)(uint32_t)cp); }
 
 AXM_EXPORT int32_t axm_chr(int64_t cp) {
     if (cp < 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) axm_trap_code("E1007", "chr: invalid Unicode scalar value");
@@ -629,14 +1122,14 @@ AXM_EXPORT int64_t axm_now_ms(void) {
     LARGE_INTEGER counter;
     if (freq.QuadPart == 0) QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&counter);
-    return (int64_t)(counter.QuadPart * 1000 / freq.QuadPart);
+    return axm_int_from_i64((int64_t)(counter.QuadPart * 1000 / freq.QuadPart));
 }
 #else
 #include <time.h>
 AXM_EXPORT int64_t axm_now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+    return axm_int_from_i64((int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
 }
 #endif
 
@@ -688,12 +1181,13 @@ AXM_EXPORT void* axm_read_ints(void) {
         while (*p >= '0' && *p <= '9') ++p;
         if (*p && !(*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r' || *p == '\v' || *p == '\f')) axm_trap_code("E1007", "read_ints: malformed integer token");
         int64_t n = (int64_t)(p - start);
-        char tmp[64];
-        if (n >= (int64_t)sizeof(tmp)) axm_trap_code("E1007", "read_ints: integer token too long");
+        char* tmp = (char*)malloc((size_t)n + 1);
+        if (!tmp) axm_trap("out of memory");
         memcpy(tmp, start, (size_t)n);
         tmp[n] = 0;
         void* opt = axm_parse_int_opt(tmp);
-        if (!opt) axm_trap_code("E1007", "read_ints: integer out of range");
+        free(tmp);
+        if (!opt) axm_trap_code("E1007", "read_ints: malformed integer token");
         axm_vec_push(v, axm_opt_get(opt));
     }
     return v;
@@ -1139,7 +1633,7 @@ AXM_EXPORT void* axm_vec_enumerate(void* p) {
     AxVec* r = (AxVec*)axm_vec_new(v->len);
     for (int64_t i = 0; i < v->len; ++i) {
         AxTuple* t = (AxTuple*)axm_tuple_new(2);
-        t->data[0] = i;
+        t->data[0] = axm_int_from_i64(i);
         t->data[1] = v->data[i];
         r->data[i] = (int64_t)(uintptr_t)t;
     }
@@ -1162,13 +1656,15 @@ AXM_EXPORT void* axm_vec_zip(void* pa, void* pb) {
     return r;
 }
 
-AXM_EXPORT void* axm_range(int64_t a, int64_t b, int64_t step) {
-    if (step == 0) axm_trap_code("E1007", "range: step must be non-zero");
+AXM_EXPORT void* axm_range(int64_t ha, int64_t hb, int64_t hstep) {
+    int64_t zero = axm_int_from_i64(0);
+    if (axm_int_cmp(hstep, zero) == 0) axm_trap_code("E1007", "range: step must be non-zero");
     AxVec* r = (AxVec*)axm_vec_new(0);
-    if (step > 0) {
-        for (int64_t x = a; x < b; x += step) axm_vec_push(r, x);
-    } else {
-        for (int64_t x = a; x > b; x += step) axm_vec_push(r, x);
+    int forward = axm_int_cmp(hstep, zero) > 0;
+    int64_t x = ha;
+    while (forward ? axm_int_cmp(x, hb) < 0 : axm_int_cmp(x, hb) > 0) {
+        axm_vec_push(r, x);
+        x = axm_int_add(x, hstep);
     }
     return r;
 }
@@ -1659,7 +2155,7 @@ AXM_EXPORT void* axm_rng_new(int64_t seed) {
 }
 
 AXM_EXPORT int64_t axm_rng_next_int(void* p) {
-    return (int64_t)xoshiro_next((AxRng*)p);
+    return axm_int_from_i64((int64_t)xoshiro_next((AxRng*)p));
 }
 
 AXM_EXPORT double axm_rng_next_f64(void* p) {
@@ -1751,7 +2247,7 @@ AXM_EXPORT int64_t axm_str_eq(const char* a, const char* b) {
 AXM_EXPORT void* axm_vec_index_of_opt(void* p, int64_t word, void* eq) {
     AxVec* v = (AxVec*)p;
     for (int64_t i = 0; i < v->len; ++i) {
-        if (call2(eq, v->data[i], word)) return axm_opt_some(i);
+        if (call2(eq, v->data[i], word)) return axm_opt_some(axm_int_from_i64(i));
     }
     return NULL;
 }
@@ -2622,32 +3118,19 @@ AXM_EXPORT void* axm_scc(void* p) {
 
 AXM_EXPORT int64_t axm_read_int(void) {
     int c;
-    do {
-        c = getchar();
-    } while (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f');
+    do { c = getchar(); } while (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f');
     if (c == EOF) axm_trap_code("E1007", "read_int: unexpected end of input");
-    int neg = 0;
-    if (c == '+') {
-        c = getchar();
-    } else if (c == '-') {
-        neg = 1;
-        c = getchar();
-    }
+    char buf[512];
+    int len = 0;
+    if (c == '+' || c == '-') { buf[len++] = (char)c; c = getchar(); }
     if (!(c >= '0' && c <= '9')) axm_trap_code("E1007", "read_int: malformed integer");
-    uint64_t acc = 0;
-    uint64_t limit = neg ? 9223372036854775808ULL : 9223372036854775807ULL;
     while (c >= '0' && c <= '9') {
-        uint64_t d = (uint64_t)(c - '0');
-        if (acc > (limit - d) / 10) axm_trap_code("E1007", "read_int: integer out of range");
-        acc = acc * 10 + d;
+        if (len < (int)sizeof(buf) - 1) buf[len++] = (char)c;
         c = getchar();
     }
+    buf[len] = 0;
     if (c != EOF) ungetc(c, stdin);
-    if (neg) {
-        if (acc == 9223372036854775808ULL) return INT64_MIN;
-        return -(int64_t)acc;
-    }
-    return (int64_t)acc;
+    return axm_int_from_str(buf);
 }
 
 AXM_EXPORT int64_t axm_f64_to_i64(double x) {
@@ -2726,7 +3209,7 @@ AXM_EXPORT void* axm_read_binary(const char* path) {
         if (!tmp) { fclose(f); axm_trap("read_binary: out of memory"); }
         size_t got = fread(tmp, 1, (size_t)sz, f);
         fclose(f);
-        for (size_t i = 0; i < got; ++i) axm_vec_push(v, (int64_t)tmp[i]);
+        for (size_t i = 0; i < got; ++i) axm_vec_push(v, axm_int_from_i64((int64_t)tmp[i]));
         free(tmp);
     } else {
         fclose(f);
@@ -2743,7 +3226,7 @@ AXM_EXPORT void axm_write_binary(const char* path, void* vec) {
         size_t n = (size_t)v->len;
         unsigned char* tmp = (unsigned char*)malloc(n);
         if (!tmp) { fclose(f); axm_trap("write_binary: out of memory"); }
-        for (int64_t i = 0; i < v->len; ++i) tmp[i] = (unsigned char)(v->data[i] & 0xFF);
+        for (int64_t i = 0; i < v->len; ++i) tmp[i] = (unsigned char)(axm_int_to_i64(v->data[i]) & 0xFF);
         if (fwrite(tmp, 1, n, f) != n) { free(tmp); fclose(f); axm_trap("write_binary: write failed"); }
         free(tmp);
     }

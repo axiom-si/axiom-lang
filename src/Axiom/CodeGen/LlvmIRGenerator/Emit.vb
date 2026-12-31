@@ -1,4 +1,4 @@
-Imports System.Globalization
+﻿Imports System.Globalization
 Imports System.Text
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
@@ -580,7 +580,8 @@ Namespace CodeGen
             Dim negVal = EmitLoad(ctx, negSlot, IRType.I1)
             Dim negAcc = EmitBinary(ctx, IRBinaryOp.[Sub], IRConstant.Int(0, 64), accVal, IRType.I64)
             Dim result = EmitSelect(ctx, negVal, negAcc, accVal, IRType.I64)
-            EmitRet(ctx, result)
+            Dim boxed = CallRuntime(ctx, "axm_int_from_i64", IRType.I64, result)
+            EmitRet(ctx, boxed)
         End Sub
 
         ' -----------------------------------------------------------------
@@ -725,6 +726,11 @@ Namespace CodeGen
 
             Dim il = TryCast(expr, IntegerLiteralExprNode)
             If il IsNot Nothing Then
+                If IsBigIntType(t) Then
+                    Dim litText = il.Value.ToString(CultureInfo.InvariantCulture)
+                    Return CallRuntime(ctx, "axm_int_from_str", IRType.I64,
+                                       New IRGlobalRef(GetStringGlobal(litText), IRType.Ptr))
+                End If
                 Return New IRConstant(t.IRType, il.Value.ToString(CultureInfo.InvariantCulture))
             End If
 
@@ -936,8 +942,20 @@ Namespace CodeGen
         Private Function EmitArithmetic(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
-            Dim irType = argType.IRType
+            Dim irT = argType.IRType
             Dim isFloat = argType.IsFloatLane
+
+            If IsBigIntType(argType) Then
+                If name = "-" AndAlso args.Count = 1 Then
+                    Return CallRuntime(ctx, "axm_int_neg", IRType.I64, args(0))
+                End If
+                Dim accBig As IRValue = args(0)
+                For i As Integer = 1 To args.Count - 1
+                    Dim fn = If(name = "+", "axm_int_add", If(name = "-", "axm_int_sub", "axm_int_mul"))
+                    accBig = CallRuntime(ctx, fn, IRType.I64, accBig, args(i))
+                Next
+                Return accBig
+            End If
 
             If argType.IsFixedWidthInteger Then
                 If name = "-" AndAlso args.Count = 1 Then
@@ -952,12 +970,12 @@ Namespace CodeGen
 
             If name = "-" AndAlso args.Count = 1 Then
                 If argType.IsVector Then
-                    Return EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), IRConstant.Zero(irType), args(0), irType)
+                    Return EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), IRConstant.Zero(irT), args(0), irT)
                 End If
                 If isFloat Then
-                    Return EmitBinary(ctx, IRBinaryOp.FSub, FloatConstant(0.0, irType), args(0), irType)
+                    Return EmitBinary(ctx, IRBinaryOp.FSub, FloatConstant(0.0, irT), args(0), irT)
                 Else
-                    Return EmitBinary(ctx, IRBinaryOp.[Sub], IRConstant.Int(0, irType.BitWidth), args(0), irType)
+                    Return EmitBinary(ctx, IRBinaryOp.[Sub], IRConstant.Int(0, irT.BitWidth), args(0), irT)
                 End If
             End If
 
@@ -972,7 +990,7 @@ Namespace CodeGen
                     Case Else
                         op = If(isFloat, IRBinaryOp.FMul, IRBinaryOp.Mul)
                 End Select
-                acc = EmitBinary(ctx, op, acc, args(i), irType)
+                acc = EmitBinary(ctx, op, acc, args(i), irT)
             Next
             Return acc
         End Function
@@ -1036,6 +1054,10 @@ Namespace CodeGen
         Private Function EmitDivMod(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
+            If IsBigIntType(argType) Then
+                Dim fn = If(String.Equals(name, "div", StringComparison.Ordinal), "axm_int_div", "axm_int_mod")
+                Return CallRuntime(ctx, fn, IRType.I64, args(0), args(1))
+            End If
             If argType.IsFixedWidthInteger AndAlso argType.IsUnsignedInteger Then
                 Dim zero = IRConstant.Int(0, argType.IRType.BitWidth)
                 EmitTrapIf(ctx, EmitCompare(ctx, IRCompareOp.EQ, args(1), zero, argType.IRType),
@@ -1043,7 +1065,7 @@ Namespace CodeGen
                 Dim op = If(String.Equals(name, "div", StringComparison.Ordinal), IRBinaryOp.UDiv, IRBinaryOp.URem)
                 Return EmitBinary(ctx, op, args(0), args(1), argType.IRType)
             End If
-            Dim irType = argType.IRType
+            Dim irT = argType.IRType
             If argType.IsFixedWidthInteger Then
                 Dim minConst As Long
                 If argType.IRType.BitWidth = 64 Then
@@ -1051,37 +1073,44 @@ Namespace CodeGen
                 Else
                     minConst = -CLng(1) << (argType.IRType.BitWidth - 1)
                 End If
-                Dim minVal = IRConstant.Int(minConst, irType.BitWidth)
-                Dim negOne = IRConstant.Int(-1, irType.BitWidth)
-                Dim isMin = EmitCompare(ctx, IRCompareOp.EQ, args(0), minVal, irType)
-                Dim isNegOne = EmitCompare(ctx, IRCompareOp.EQ, args(1), negOne, irType)
+                Dim minVal = IRConstant.Int(minConst, irT.BitWidth)
+                Dim negOne = IRConstant.Int(-1, irT.BitWidth)
+                Dim isMin = EmitCompare(ctx, IRCompareOp.EQ, args(0), minVal, irT)
+                Dim isNegOne = EmitCompare(ctx, IRCompareOp.EQ, args(1), negOne, irT)
                 Dim both = EmitBinary(ctx, IRBinaryOp.[And], isMin, isNegOne, IRType.I1)
                 EmitTrapIf(ctx, both, DiagnosticCodes.OverflowTrap, "integer overflow")
             End If
-            Return EmitEuclidean(ctx, args(0), args(1), irType, String.Equals(name, "div", StringComparison.Ordinal))
+            Return EmitEuclidean(ctx, args(0), args(1), irT, String.Equals(name, "div", StringComparison.Ordinal))
         End Function
 
-        Private Function EmitEuclidean(ctx As FunctionContext, a As IRValue, b As IRValue, irType As IRType, wantDiv As Boolean) As IRValue
-            Dim zero = IRConstant.Int(0, irType.BitWidth)
-            Dim divisorIsZero = EmitCompare(ctx, IRCompareOp.EQ, b, zero, irType)
+        Private Function EmitEuclidean(ctx As FunctionContext, a As IRValue, b As IRValue, irT As IRType, wantDiv As Boolean) As IRValue
+            Dim zero = IRConstant.Int(0, irT.BitWidth)
+            Dim divisorIsZero = EmitCompare(ctx, IRCompareOp.EQ, b, zero, irT)
             EmitTrapIf(ctx, divisorIsZero, DiagnosticCodes.DivisionByZeroTrap, "division by zero")
-            Dim remVal = EmitBinary(ctx, IRBinaryOp.SRem, a, b, irType)
-            Dim bNeg = EmitCompare(ctx, IRCompareOp.SLT, b, zero, irType)
-            Dim negB = EmitBinary(ctx, IRBinaryOp.[Sub], zero, b, irType)
-            Dim absB = EmitSelect(ctx, bNeg, negB, b, irType)
-            Dim remNeg = EmitCompare(ctx, IRCompareOp.SLT, remVal, zero, irType)
-            Dim remPlus = EmitBinary(ctx, IRBinaryOp.[Add], remVal, absB, irType)
-            Dim modVal = EmitSelect(ctx, remNeg, remPlus, remVal, irType)
+            Dim remVal = EmitBinary(ctx, IRBinaryOp.SRem, a, b, irT)
+            Dim bNeg = EmitCompare(ctx, IRCompareOp.SLT, b, zero, irT)
+            Dim negB = EmitBinary(ctx, IRBinaryOp.[Sub], zero, b, irT)
+            Dim absB = EmitSelect(ctx, bNeg, negB, b, irT)
+            Dim remNeg = EmitCompare(ctx, IRCompareOp.SLT, remVal, zero, irT)
+            Dim remPlus = EmitBinary(ctx, IRBinaryOp.[Add], remVal, absB, irT)
+            Dim modVal = EmitSelect(ctx, remNeg, remPlus, remVal, irT)
             If Not wantDiv Then Return modVal
-            Dim diff = EmitBinary(ctx, IRBinaryOp.[Sub], a, modVal, irType)
-            Return EmitBinary(ctx, IRBinaryOp.SDiv, diff, b, irType)
+            Dim diff = EmitBinary(ctx, IRBinaryOp.[Sub], a, modVal, irT)
+            Return EmitBinary(ctx, IRBinaryOp.SDiv, diff, b, irT)
         End Function
 
         Private Function EmitMinMax(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
-            Dim irType = argType.IRType
+            Dim irT = argType.IRType
             Dim acc As IRValue = args(0)
+            If IsBigIntType(argType) Then
+                Dim fn = If(name = "min", "axm_int_min", "axm_int_max")
+                For i As Integer = 1 To args.Count - 1
+                    acc = CallRuntime(ctx, fn, IRType.I64, acc, args(i))
+                Next
+                Return acc
+            End If
             For i As Integer = 1 To args.Count - 1
                 If argType.IsVector Then
                     Dim op As IRCompareOp
@@ -1090,18 +1119,18 @@ Namespace CodeGen
                     Else
                         op = If(name = "min", IRCompareOp.SLT, IRCompareOp.SGT)
                     End If
-                    Dim cmp = EmitCompare(ctx, op, acc, args(i), irType)
-                    acc = EmitSelect(ctx, cmp, acc, args(i), irType)
+                    Dim cmp = EmitCompare(ctx, op, acc, args(i), irT)
+                    acc = EmitSelect(ctx, cmp, acc, args(i), irT)
                 ElseIf argType.IsFloat Then
                     ' prelude min/max use cmp (total_cmp for F64), deterministic for NaN
                     Dim ord = EmitCompareValues(ctx, acc, args(i), argType)
                     Dim targetTag = If(name = "min", 0, 2)
-                    Dim pickAcc = EmitCompare(ctx, IRCompareOp.EQ, ord, IRConstant.Int(targetTag, 32), irType.I32)
-                    acc = EmitSelect(ctx, pickAcc, acc, args(i), irType)
+                    Dim pickAcc = EmitCompare(ctx, IRCompareOp.EQ, ord, IRConstant.Int(targetTag, 32), irT.I32)
+                    acc = EmitSelect(ctx, pickAcc, acc, args(i), irT)
                 Else
                     Dim op = If(name = "min", IRCompareOp.SLT, IRCompareOp.SGT)
-                    Dim cmp = EmitCompare(ctx, op, acc, args(i), irType)
-                    acc = EmitSelect(ctx, cmp, acc, args(i), irType)
+                    Dim cmp = EmitCompare(ctx, op, acc, args(i), irT)
+                    acc = EmitSelect(ctx, cmp, acc, args(i), irT)
                 End If
             Next
             Return acc
@@ -1110,36 +1139,39 @@ Namespace CodeGen
         Private Function EmitUnaryNumeric(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
-            Dim irType = argType.IRType
+            Dim irT = argType.IRType
             Dim x = args(0)
             Dim isFloat = argType.IsFloatLane
+            If IsBigIntType(argType) Then
+                Return CallRuntime(ctx, If(name = "neg", "axm_int_neg", "axm_int_abs"), IRType.I64, x)
+            End If
             If argType.IsFixedWidthInteger AndAlso Not argType.IsVector Then
                 Return EmitFixedCheckedUnary(ctx, name, x, argType)
             End If
             Dim zero As IRValue
             If argType.IsVector Then
-                zero = IRConstant.Zero(irType)
+                zero = IRConstant.Zero(irT)
             ElseIf isFloat Then
-                zero = FloatConstant(0.0, irType)
+                zero = FloatConstant(0.0, irT)
             Else
-                zero = IRConstant.Int(0, irType.BitWidth)
+                zero = IRConstant.Int(0, irT.BitWidth)
             End If
             Dim isNeg As IRCompareOp = If(isFloat, IRCompareOp.OLT, IRCompareOp.SLT)
             If name = "neg" Then
-                Return EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, x, irType)
+                Return EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, x, irT)
             End If
-            Dim cmp = EmitCompare(ctx, isNeg, x, zero, irType)
-            Dim negX = EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, x, irType)
-            Return EmitSelect(ctx, cmp, negX, x, irType)
+            Dim cmp = EmitCompare(ctx, isNeg, x, zero, irT)
+            Dim negX = EmitBinary(ctx, If(isFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, x, irT)
+            Return EmitSelect(ctx, cmp, negX, x, irT)
         End Function
 
         Private Function EmitComparison(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
-            Dim irType = argType.IRType
+            Dim irT = argType.IRType
             If argType.IsVector Then
                 Dim op = MapCompareOp(name, argType)
-                Return EmitCompare(ctx, op, args(0), args(1), irType)
+                Return EmitCompare(ctx, op, args(0), args(1), irT)
             End If
             Dim result As IRValue = Nothing
             For i As Integer = 0 To args.Count - 2
@@ -1148,14 +1180,14 @@ Namespace CodeGen
                     cmp = EmitEqualValues(ctx, args(i), args(i + 1), argType)
                 ElseIf name = "!=" Then
                     Dim eq = EmitEqualValues(ctx, args(i), args(i + 1), argType)
-                    cmp = EmitBinary(ctx, IRBinaryOp.Xor, eq, IRConstant.Bool(True), irType.I1)
+                    cmp = EmitBinary(ctx, IRBinaryOp.Xor, eq, IRConstant.Bool(True), irT.I1)
                 Else
                     cmp = EmitOrderComparison(ctx, name, args(i), args(i + 1), argType)
                 End If
                 If result Is Nothing Then
                     result = cmp
                 Else
-                    result = EmitBinary(ctx, IRBinaryOp.[And], result, cmp, irType.I1)
+                    result = EmitBinary(ctx, IRBinaryOp.[And], result, cmp, irT.I1)
                 End If
             Next
             Return result
@@ -1196,8 +1228,12 @@ Namespace CodeGen
             If src.IsVector Then
                 Return EmitSimdToFloat64(ctx, src, args(0))
             End If
+            If IsBigIntType(src) Then
+                Return CallRuntime(ctx, "axm_int_to_f64", IRType.Double, args(0))
+            End If
             If src.IsInteger Then
-                Return EmitCast(ctx, IRCastOp.SIToFP, args(0), src.IRType, IRType.Double)
+                Dim convOp = If(src.IsUnsignedInteger, IRCastOp.UIToFP, IRCastOp.SIToFP)
+                Return EmitCast(ctx, convOp, args(0), src.IRType, IRType.Double)
             End If
             If src.IsFloat AndAlso src.IRType.Kind = IRTypeKind.Float32 Then
                 Return EmitCast(ctx, IRCastOp.FPExt, args(0), src.IRType, IRType.Double)
@@ -1208,26 +1244,38 @@ Namespace CodeGen
         Private Function EmitToInt(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
             Dim src = TypeOfExpr(callExpr.Arguments(0))
+            Dim intType = AxType.IntegerType(IRType.I64, "Int")
+            If IsBigIntType(src) Then
+                Return args(0)
+            End If
             If src.IsFloat Then
                 Dim d = args(0)
                 If src.IRType.Kind = IRTypeKind.Float32 Then
                     d = EmitCast(ctx, IRCastOp.FPExt, args(0), IRType.Float, IRType.Double)
                 End If
-                Return CallRuntime(ctx, "axm_f64_to_i64", IRType.I64, d)
+                Dim raw = CallRuntime(ctx, "axm_f64_to_i64", IRType.I64, d)
+                Return EmitFromI64Value(ctx, raw, intType)
             End If
-            If src.IsInteger AndAlso src.IRType.BitWidth <> 64 Then
-                Dim op = If(src.IsUnsignedInteger, IRCastOp.ZExt, IRCastOp.SExt)
-                Return EmitCast(ctx, op, args(0), src.IRType, IRType.I64)
+            If src.IsInteger Then
+                Dim raw = EmitToI64Value(ctx, args(0), src)
+                Return EmitFromI64Value(ctx, raw, intType)
             End If
-            Return args(0)
+            Return EmitFromI64Value(ctx, args(0), intType)
         End Function
 
         Private Function EmitParity(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
             Dim args = EvalArgs(ctx, callExpr)
-            Dim irType = TypeOfExpr(callExpr.Arguments(0)).IRType
-            Dim low = EmitBinary(ctx, IRBinaryOp.[And], args(0), IRConstant.Int(1, irType.BitWidth), irType)
+            Dim argType = TypeOfExpr(callExpr.Arguments(0))
+            If IsBigIntType(argType) Then
+                Dim even = CallRuntime(ctx, "axm_int_is_even", IRType.I64, args(0))
+                Dim isEven = EmitCompare(ctx, IRCompareOp.NE, even, IRConstant.Int(0, 64), IRType.I64)
+                If name = "even?" Then Return isEven
+                Return EmitBinary(ctx, IRBinaryOp.[Xor], isEven, IRConstant.Bool(True), IRType.I1)
+            End If
+            Dim irT = argType.IRType
+            Dim low = EmitBinary(ctx, IRBinaryOp.[And], args(0), IRConstant.Int(1, irT.BitWidth), irT)
             Dim op = If(name = "even?", IRCompareOp.EQ, IRCompareOp.NE)
-            Return EmitCompare(ctx, op, low, IRConstant.Int(0, irType.BitWidth), irType)
+            Return EmitCompare(ctx, op, low, IRConstant.Int(0, irT.BitWidth), irT)
         End Function
 
         Private Function EmitPrintCall(ctx As FunctionContext, name As String, callExpr As CallExprNode) As IRValue
@@ -1243,6 +1291,10 @@ Namespace CodeGen
         End Function
 
         Private Sub EmitPrintValue(ctx As FunctionContext, value As IRValue, argType As AxType)
+            If IsBigIntType(argType) Then
+                CallRuntimeVoid(ctx, "axm_int_print", value)
+                Return
+            End If
             If argType.IsInteger Then
                 Dim asI64 As IRValue = value
                 If argType.IRType.BitWidth < 64 Then

@@ -1,4 +1,4 @@
-Imports System.Globalization
+﻿Imports System.Globalization
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
@@ -118,6 +118,49 @@ Namespace CodeGen
             Return EmitCast(ctx, IRCastOp.PtrToInt, ptr, IRType.Ptr, IRType.I64)
         End Function
 
+        Friend Function IsBigIntType(t As AxType) As Boolean
+            Return t IsNot Nothing AndAlso t.Kind = AxKind.IntValue AndAlso Not t.IsFixedWidthInteger
+        End Function
+
+        ' Convert an AXIOM integer value to a raw machine i64 (unboxing arbitrary-precision Int).
+        Friend Function EmitToI64Value(ctx As FunctionContext, value As IRValue, t As AxType) As IRValue
+            If t Is Nothing Then Return value
+            If IsBigIntType(t) Then
+                Return CallRuntime(ctx, "axm_int_to_i64", IRType.I64, value)
+            End If
+            If t.Kind = AxKind.IntValue AndAlso t.IRType.BitWidth < 64 Then
+                Dim op = If(t.IsUnsignedInteger, IRCastOp.ZExt, IRCastOp.SExt)
+                Return EmitCast(ctx, op, value, t.IRType, IRType.I64)
+            End If
+            Return value
+        End Function
+
+        ' Convert an AXIOM integer value to a machine index i64 (bounds/range trap E1005).
+        Friend Function EmitToIndexI64(ctx As FunctionContext, value As IRValue, t As AxType) As IRValue
+            If t IsNot Nothing AndAlso IsBigIntType(t) Then
+                Return CallRuntime(ctx, "axm_int_to_index", IRType.I64, value)
+            End If
+            Return EmitToI64Value(ctx, value, t)
+        End Function
+
+        ' Coerce any AXIOM integer value to an arbitrary-precision Int handle.
+        Friend Function EmitEnsureIntHandle(ctx As FunctionContext, value As IRValue, t As AxType) As IRValue
+            If IsBigIntType(t) Then Return value
+            Return CallRuntime(ctx, "axm_int_from_i64", IRType.I64, EmitToI64Value(ctx, value, t))
+        End Function
+
+        ' Convert a raw machine i64 into an AXIOM integer value of type t.
+        Friend Function EmitFromI64Value(ctx As FunctionContext, valueI64 As IRValue, t As AxType) As IRValue
+            If t Is Nothing Then Return valueI64
+            If IsBigIntType(t) Then
+                Return CallRuntime(ctx, "axm_int_from_i64", IRType.I64, valueI64)
+            End If
+            If t.Kind = AxKind.IntValue AndAlso t.IRType.BitWidth < 64 Then
+                Return EmitCast(ctx, IRCastOp.Trunc, valueI64, IRType.I64, t.IRType)
+            End If
+            Return valueI64
+        End Function
+
         ' -----------------------------------------------------------------
         ' Comparability / printability checks
         ' -----------------------------------------------------------------
@@ -217,7 +260,12 @@ Namespace CodeGen
 
         Private Function EmitCompareWords(ctx As FunctionContext, wa As IRValue, wb As IRValue, t As AxType) As IRValue
             Select Case t.Kind
-                Case AxKind.IntValue, AxKind.Ordering
+                Case AxKind.IntValue
+                    If Not t.IsFixedWidthInteger Then
+                        Return CallRuntime(ctx, "axm_int_cmp", IRType.I32, wa, wb)
+                    End If
+                    Return CallRuntime(ctx, "axm_cmp_i64", IRType.I32, wa, wb)
+                Case AxKind.Ordering
                     Return CallRuntime(ctx, "axm_cmp_i64", IRType.I32, wa, wb)
                 Case AxKind.Bool
                     Return CallRuntime(ctx, "axm_cmp_bool", IRType.I32, wa, wb)
@@ -283,7 +331,13 @@ Namespace CodeGen
 
         Private Function EmitEqWords(ctx As FunctionContext, wa As IRValue, wb As IRValue, t As AxType) As IRValue
             Select Case t.Kind
-                Case AxKind.IntValue, AxKind.Bool, AxKind.CharValue, AxKind.Ordering
+                Case AxKind.IntValue
+                    If Not t.IsFixedWidthInteger Then
+                        Dim r = CallRuntime(ctx, "axm_int_eq", IRType.I64, wa, wb)
+                        Return EmitCompare(ctx, IRCompareOp.NE, r, IRConstant.Int(0, 64), IRType.I64)
+                    End If
+                    Return EmitCompare(ctx, IRCompareOp.EQ, wa, wb, IRType.I64)
+                Case AxKind.Bool, AxKind.CharValue, AxKind.Ordering
                     Return EmitCompare(ctx, IRCompareOp.EQ, wa, wb, IRType.I64)
                 Case AxKind.Float
                     Dim fa = EmitFromWord(ctx, wa, t)
@@ -361,7 +415,11 @@ Namespace CodeGen
         Private Sub EmitAppendFormattedWord(ctx As FunctionContext, sb As IRValue, word As IRValue, t As AxType)
             Select Case t.Kind
                 Case AxKind.IntValue
-                    CallRuntimeVoid(ctx, "axm_sb_add_i64", sb, word)
+                    If t.IsFixedWidthInteger Then
+                        CallRuntimeVoid(ctx, "axm_sb_add_i64", sb, word)
+                    Else
+                        CallRuntimeVoid(ctx, "axm_sb_add_int", sb, word)
+                    End If
                 Case AxKind.Bool
                     Dim cond = EmitCompare(ctx, IRCompareOp.NE, word, IRConstant.Int(0, 64), IRType.I64)
                     Dim trueStr = New IRGlobalRef(GetStringGlobal("true"), IRType.Ptr)

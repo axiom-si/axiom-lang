@@ -1,4 +1,4 @@
-Imports Axiom.CodeGen.Models
+﻿Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
@@ -361,7 +361,8 @@ Namespace CodeGen
                     Else
                         Dim t = TypeOfExpr(callExpr.Arguments(1))
                         Dim w = EmitToWord(ctx, args(1), t)
-                        value = CallRuntime(ctx, "axm_vec_fill", IRType.Ptr, args(0), w)
+                        Dim n64 = EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                        value = CallRuntime(ctx, "axm_vec_fill", IRType.Ptr, n64, w)
                     End If
                 Case "list"
                     args = EvalArgs(ctx, callExpr)
@@ -418,7 +419,8 @@ Namespace CodeGen
                         Fail(callExpr.Span, DiagnosticCodes.IRUnsupported, "len is not implemented for " & t.Describe(), Nothing)
                         fnName = "axm_vec_len"
                     End If
-                    value = CallRuntime(ctx, fnName, IRType.I64, args(0))
+                    Dim rawLen = CallRuntime(ctx, fnName, IRType.I64, args(0))
+                    value = EmitFromI64Value(ctx, rawLen, TypeOfExpr(callExpr))
                 Case "get"
                     value = EmitGetCall(ctx, callExpr)
                 Case "keys", "values"
@@ -437,13 +439,13 @@ Namespace CodeGen
                     args = EvalArgs(ctx, callExpr)
                     Dim vt = TypeOfExpr(callExpr.Arguments(0))
                     Dim w = EmitToWord(ctx, args(2), vt.ElementType)
-                    CallRuntimeVoid(ctx, "axm_vec_insert", args(0), args(1), w)
+                    CallRuntimeVoid(ctx, "axm_vec_insert", args(0), EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))), w)
                     value = Nothing
                 Case "erase!"
                     args = EvalArgs(ctx, callExpr)
                     Dim ct = TypeOfExpr(callExpr.Arguments(0))
                     If ct.IsVec Then
-                        CallRuntimeVoid(ctx, "axm_vec_erase", args(0), args(1))
+                        CallRuntimeVoid(ctx, "axm_vec_erase", args(0), EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                     ElseIf ct.IsMap Then
                         Dim kw = EmitToWord(ctx, args(1), ct.ElementType)
                         CallRuntimeVoid(ctx, "axm_map_erase", args(0), kw)
@@ -499,9 +501,11 @@ Namespace CodeGen
                     Dim kw = EmitToWord(ctx, args(1), vt.ElementType)
                     Dim cmp = EmitComparatorClosure(ctx, vt.ElementType)
                     If name = "lower_bound" Then
-                        value = CallRuntime(ctx, "axm_vec_lower_bound", IRType.I64, args(0), kw, cmp)
+                        Dim rawIdx = CallRuntime(ctx, "axm_vec_lower_bound", IRType.I64, args(0), kw, cmp)
+                        value = EmitFromI64Value(ctx, rawIdx, TypeOfExpr(callExpr))
                     ElseIf name = "upper_bound" Then
-                        value = CallRuntime(ctx, "axm_vec_upper_bound", IRType.I64, args(0), kw, cmp)
+                        Dim rawIdx = CallRuntime(ctx, "axm_vec_upper_bound", IRType.I64, args(0), kw, cmp)
+                        value = EmitFromI64Value(ctx, rawIdx, TypeOfExpr(callExpr))
                     Else
                         Dim r = CallRuntime(ctx, "axm_vec_binary_search", IRType.I64, args(0), kw, cmp)
                         value = EmitCompare(ctx, IRCompareOp.NE, r, IRConstant.Int(0, 64), IRType.I64)
@@ -514,7 +518,8 @@ Namespace CodeGen
                     value = CallRuntime(ctx, "axm_vec_filter", IRType.Ptr, args(1), args(0))
                 Case "count"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_vec_count", IRType.I64, args(1), args(0))
+                    Dim rawCount = CallRuntime(ctx, "axm_vec_count", IRType.I64, args(1), args(0))
+                    value = EmitFromI64Value(ctx, rawCount, TypeOfExpr(callExpr))
                 Case "find"
                     args = EvalArgs(ctx, callExpr)
                     value = CallRuntime(ctx, "axm_vec_find_opt", IRType.Ptr, args(1), args(0))
@@ -551,27 +556,29 @@ Namespace CodeGen
                     value = CallRuntime(ctx, "axm_vec_enumerate", IRType.Ptr, args(0))
                 Case "range"
                     args = EvalArgs(ctx, callExpr)
-                    Dim startVal As IRValue = IRConstant.Int(0, 64)
+                    Dim startVal As IRValue = CallRuntime(ctx, "axm_int_from_i64", IRType.I64, IRConstant.Int(0, 64))
                     Dim endVal As IRValue
-                    Dim stepVal As IRValue = IRConstant.Int(1, 64)
+                    Dim stepVal As IRValue = CallRuntime(ctx, "axm_int_from_i64", IRType.I64, IRConstant.Int(1, 64))
                     If args.Count = 1 Then
-                        endVal = args(0)
+                        endVal = EmitEnsureIntHandle(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
                     ElseIf args.Count = 2 Then
-                        startVal = args(0)
-                        endVal = args(1)
+                        startVal = EmitEnsureIntHandle(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                        endVal = EmitEnsureIntHandle(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
                     Else
-                        startVal = args(0)
-                        endVal = args(1)
-                        stepVal = args(2)
+                        startVal = EmitEnsureIntHandle(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                        endVal = EmitEnsureIntHandle(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                        stepVal = EmitEnsureIntHandle(ctx, args(2), TypeOfExpr(callExpr.Arguments(2)))
                     End If
                     value = CallRuntime(ctx, "axm_range", IRType.Ptr, startVal, endVal, stepVal)
                 Case "slice"
                     args = EvalArgs(ctx, callExpr)
                     Dim ct = TypeOfExpr(callExpr.Arguments(0))
+                    Dim si = EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    Dim ei = EmitToIndexI64(ctx, args(2), TypeOfExpr(callExpr.Arguments(2)))
                     If ct.IsVec Then
-                        value = CallRuntime(ctx, "axm_vec_slice", IRType.Ptr, args(0), args(1), args(2))
+                        value = CallRuntime(ctx, "axm_vec_slice", IRType.Ptr, args(0), si, ei)
                     Else
-                        value = CallRuntime(ctx, "axm_str_slice", IRType.Ptr, args(0), args(1), args(2))
+                        value = CallRuntime(ctx, "axm_str_slice", IRType.Ptr, args(0), si, ei)
                     End If
                 Case "append"
                     args = EvalArgs(ctx, callExpr)
@@ -590,8 +597,13 @@ Namespace CodeGen
                     Dim t = vt.ElementType
                     Dim fnT = AxType.FunctionOf(New AxType() {t, t}, t)
                     Dim clos = EmitOperatorClosure(ctx, If(name = "sum", "+", "*"), fnT)
-                    Dim initTyped As IRValue = If(t.IsFloat, CType(FloatConstant(If(name = "sum", 0.0, 1.0), t.IRType), IRValue),
-                                                    CType(IRConstant.Int(If(name = "sum", 0, 1), t.IRType.BitWidth), IRValue))
+                    Dim initTyped As IRValue
+                    If t.IsFloat Then
+                        initTyped = FloatConstant(If(name = "sum", 0.0, 1.0), t.IRType)
+                    Else
+                        Dim rawInit = IRConstant.Int(If(name = "sum", 0, 1), 64)
+                        initTyped = EmitFromI64Value(ctx, rawInit, t)
+                    End If
                     Dim iw = EmitToWord(ctx, initTyped, t)
                     Dim w = CallRuntime(ctx, "axm_vec_fold", IRType.I64, args(0), iw, clos)
                     value = EmitFromWord(ctx, w, t)
@@ -601,7 +613,12 @@ Namespace CodeGen
                     Dim t = vt.ElementType
                     Dim fnT = AxType.FunctionOf(New AxType() {t, t}, t)
                     Dim clos = EmitOperatorClosure(ctx, "+", fnT)
-                    Dim zeroTyped As IRValue = If(t.IsFloat, CType(FloatConstant(0.0, t.IRType), IRValue), CType(IRConstant.Int(0, t.IRType.BitWidth), IRValue))
+                    Dim zeroTyped As IRValue
+                    If t.IsFloat Then
+                        zeroTyped = FloatConstant(0.0, t.IRType)
+                    Else
+                        zeroTyped = EmitFromI64Value(ctx, IRConstant.Int(0, 64), t)
+                    End If
                     Dim iw = EmitToWord(ctx, zeroTyped, t)
                     value = CallRuntime(ctx, "axm_vec_accumulate", IRType.Ptr, args(0), iw, clos)
                 Case "index_of"
@@ -648,9 +665,11 @@ Namespace CodeGen
             Dim ct = TypeOfExpr(callExpr.Arguments(0))
             Dim args = EvalArgs(ctx, callExpr)
             If ct.IsVec Then
-                Return CallRuntime(ctx, "axm_vec_get_opt", IRType.Ptr, args(0), args(1))
+                Return CallRuntime(ctx, "axm_vec_get_opt", IRType.Ptr, args(0),
+                                   EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
             ElseIf ct.IsStr Then
-                Return CallRuntime(ctx, "axm_str_get_opt", IRType.Ptr, args(0), args(1))
+                Return CallRuntime(ctx, "axm_str_get_opt", IRType.Ptr, args(0),
+                                   EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
             ElseIf ct.IsMap Then
                 Dim kw = EmitToWord(ctx, args(1), ct.ElementType)
                 Return CallRuntime(ctx, "axm_map_get_opt", IRType.Ptr, args(0), kw)
