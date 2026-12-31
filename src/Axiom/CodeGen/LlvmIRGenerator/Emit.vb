@@ -726,6 +726,11 @@ Namespace CodeGen
 
             Dim il = TryCast(expr, IntegerLiteralExprNode)
             If il IsNot Nothing Then
+                If t.IsRat Then
+                    Dim ilText = il.Value.ToString(CultureInfo.InvariantCulture)
+                    Return CallRuntime(ctx, "axm_rat_from_str", IRType.I64,
+                                       New IRGlobalRef(GetStringGlobal(ilText), IRType.Ptr))
+                End If
                 If IsBigIntType(t) Then
                     Dim litText = il.Value.ToString(CultureInfo.InvariantCulture)
                     Return CallRuntime(ctx, "axm_int_from_str", IRType.I64,
@@ -736,6 +741,10 @@ Namespace CodeGen
 
             Dim dl = TryCast(expr, DecimalLiteralExprNode)
             If dl IsNot Nothing Then
+                If t.IsRat Then
+                    Return CallRuntime(ctx, "axm_rat_from_str", IRType.I64,
+                                       New IRGlobalRef(GetStringGlobal(dl.RawText), IRType.Ptr))
+                End If
                 Return FloatConstant(dl.Value, t.IRType)
             End If
 
@@ -1124,12 +1133,13 @@ Namespace CodeGen
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
             Dim irT = argType.IRType
             Dim acc As IRValue = args(0)
-            If argType.IsRat Then
+            If argType.IsRat OrElse TypeOfExpr(callExpr).IsRat Then
                 Dim rfn = If(name = "min", "axm_rat_min", "axm_rat_max")
+                Dim accRat = EmitToRatHandle(ctx, acc, argType)
                 For i As Integer = 1 To args.Count - 1
-                    acc = CallRuntime(ctx, rfn, IRType.I64, EmitToRatHandle(ctx, acc, argType), EmitToRatHandle(ctx, args(i), argType))
+                    accRat = CallRuntime(ctx, rfn, IRType.I64, accRat, EmitToRatHandle(ctx, args(i), TypeOfExpr(callExpr.Arguments(i))))
                 Next
-                Return acc
+                Return accRat
             End If
             If IsBigIntType(argType) Then
                 Dim fn = If(name = "min", "axm_int_min", "axm_int_max")
@@ -1199,6 +1209,13 @@ Namespace CodeGen
             Dim args = EvalArgs(ctx, callExpr)
             Dim argType = TypeOfExpr(callExpr.Arguments(0))
             Dim irT = argType.IRType
+            If Not argType.IsVector AndAlso callExpr.Arguments.Any(Function(a) TypeOfExpr(a).IsRat) Then
+                For ai As Integer = 0 To args.Count - 1
+                    args(ai) = EmitToRatHandle(ctx, args(ai), TypeOfExpr(callExpr.Arguments(ai)))
+                Next
+                argType = AxType.RatType
+                irT = argType.IRType
+            End If
             If argType.IsVector Then
                 Dim op = MapCompareOp(name, argType)
                 Return EmitCompare(ctx, op, args(0), args(1), irT)

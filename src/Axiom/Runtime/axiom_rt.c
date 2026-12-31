@@ -785,6 +785,51 @@ AXM_EXPORT int64_t axm_rat_ceil(int64_t hr) { return axm_rat_int_result(hr, 1); 
 AXM_EXPORT int64_t axm_rat_trunc(int64_t hr) { return axm_rat_int_result(hr, 2); }
 AXM_EXPORT int64_t axm_rat_round(int64_t hr) { return axm_rat_int_result(hr, 3); }
 
+AXM_EXPORT int64_t axm_rat_from_str(const char* s) {
+    if (!s) axm_trap_code("E1006", "invalid rational literal");
+    const char* p = s;
+    while (*p == ' ' || *p == '\t') p++;
+    int sign = 1;
+    if (*p == '-' || *p == '+') { if (*p == '-') sign = -1; p++; }
+    /* p/q form */
+    const char* slash = strchr(p, '/');
+    if (slash) {
+        char* np = (char*)malloc((size_t)(slash - p) + 1);
+        if (!np) axm_trap("out of memory");
+        memcpy(np, p, (size_t)(slash - p)); np[slash - p] = 0;
+        char* dp = (char*)malloc(strlen(slash + 1) + 1);
+        if (!dp) axm_trap("out of memory");
+        strcpy(dp, slash + 1);
+        int64_t num = axm_int_from_str(np);
+        int64_t den = axm_int_from_str(dp);
+        free(np); free(dp);
+        if (sign < 0) num = axm_int_neg(num);
+        return axm_rat_make(num, den);
+    }
+    const char* dot = strchr(p, '.');
+    size_t intLen = dot ? (size_t)(dot - p) : strlen(p);
+    size_t fracLen = dot ? strlen(dot + 1) : 0;
+    size_t total = intLen + fracLen;
+    char* digits = (char*)malloc(total + 2);
+    if (!digits) axm_trap("out of memory");
+    if (intLen > 0) memcpy(digits, p, intLen);
+    if (fracLen > 0) memcpy(digits + intLen, dot + 1, fracLen);
+    digits[total] = 0;
+    if (total == 0) { free(digits); axm_trap_code("E1006", "invalid rational literal"); }
+    for (size_t i = 0; i < total; ++i) {
+        if (!(digits[i] >= '0' && digits[i] <= '9')) { free(digits); axm_trap_code("E1006", "invalid rational literal"); }
+    }
+    int64_t num = axm_int_from_str(digits);
+    free(digits);
+    int64_t den = axm_int_from_i64(1);
+    if (fracLen > 0) {
+        int64_t ten = axm_int_from_i64(10);
+        den = axm_int_pow(ten, axm_int_from_i64((int64_t)fracLen));
+    }
+    if (sign < 0) num = axm_int_neg(num);
+    return axm_rat_make(num, den);
+}
+
 AXM_EXPORT int64_t axm_rat_from_f64(double d) {
     if (isnan(d) || isinf(d)) axm_trap_code("E1006", "toRat: NaN or infinity");
     if (d == 0.0) return axm_rat_make(axm_int_from_i64(0), axm_int_from_i64(1));

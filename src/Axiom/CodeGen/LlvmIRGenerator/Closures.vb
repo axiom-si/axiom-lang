@@ -35,6 +35,10 @@ Namespace CodeGen
                     If ft IsNot Nothing Then Return ft
                 End If
             End If
+            If expected.IsRat AndAlso (TypeOf expr Is DecimalLiteralExprNode OrElse TypeOf expr Is IntegerLiteralExprNode) Then
+                _exprTypes(expr) = AxType.RatType
+                Return AxType.RatType
+            End If
             Dim nameNode = TryCast(expr, NameExprNode)
             If nameNode IsNot Nothing AndAlso nameNode.Kind = IdentifierKind.TypeOrConstructor Then
                 If nameNode.Text = "None" AndAlso expected.IsOpt Then

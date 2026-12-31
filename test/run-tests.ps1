@@ -2395,6 +2395,11 @@ try {
     $r = Invoke-Axc @("run", $genRec)
     Check "generic records instantiate, access and match" ($r.ExitCode -eq 0 -and $r.StdOut -like "*7*" -and $r.StdOut -like "*hi*" -and $r.StdOut -like "*6*")
 
+    $ratLit = Join-Path $v1Tmp "rat_literals.axm"
+    [System.IO.File]::WriteAllText($ratLit, "(let ((x Rat 1.5)) (println x) (println (+ x 1)) (println (= x (/ 3 2))) (println (< 1 (/ 3 2))))`n(defn half (d Int) -> Rat 0.5)`n(println (half 0))`n(let ((v (Vec Rat) [0.25 0.5])) (println v))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $ratLit)
+    Check "Rat literal overloading and mixed compare" ($r.ExitCode -eq 0 -and $r.StdOut -like "*3/2*" -and $r.StdOut -like "*5/2*" -and $r.StdOut -like "*1/2*" -and $r.StdOut -like "*[1/4 1/2]*")
+
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1
     Check "diagnostic catalog covers all emitted codes" ($LASTEXITCODE -eq 0)

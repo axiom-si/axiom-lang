@@ -948,7 +948,14 @@ Namespace CodeGen
                 CheckLocalShadowing(p.Name, p.Span, Nothing, "parameter")
                 scope.Vars(p.Name) = sig.ParameterTypes(i)
             Next
-            Dim bodyType = InferExprList(defn.Body, scope)
+            Dim bodyType As AxType = AxType.UnitType
+            For bi As Integer = 0 To defn.Body.Count - 1
+                If bi = defn.Body.Count - 1 Then
+                    bodyType = InferExprExpected(defn.Body(bi), sig.ReturnType, scope, "return value of '" & defn.Name & "'")
+                Else
+                    bodyType = InferExpr(defn.Body(bi), scope)
+                End If
+            Next
             Dim lastSpan = If(defn.Body.Count > 0, defn.Body(defn.Body.Count - 1).Span, defn.Span)
             EnsureAssignable(sig.ReturnType, bodyType, lastSpan, "return value of '" & defn.Name & "'")
         End Sub
@@ -1356,6 +1363,9 @@ Namespace CodeGen
                 If Not IsSimdScalarOrVector(at) Then Fail(arg.Span, DiagnosticCodes.IRTypeMismatch, name & " requires numeric or numeric SIMD vector arguments, found " & at.Describe(), Nothing)
                 If t Is Nothing Then
                     t = at
+                ElseIf Not t.SameAs(at) AndAlso Not t.IsVector AndAlso Not at.IsVector AndAlso
+                       ((t.IsRat AndAlso IsBigIntType(at)) OrElse (at.IsRat AndAlso IsBigIntType(t))) Then
+                    t = AxType.RatType
                 Else
                     EnsureAssignable(t, at, arg.Span, "argument of '" & name & "'")
                 End If
@@ -1834,7 +1844,6 @@ Namespace CodeGen
         Private Sub EnsureAssignable(expected As AxType, actual As AxType, span As SourceSpan, context As String)
             If actual.IsBottom Then Return
             If expected.SameAs(actual) Then Return
-            If expected.IsRat AndAlso IsBigIntType(actual) Then Return
             Fail(span, DiagnosticCodes.IRTypeMismatch,
                  "type mismatch in " & context & ": expected " & expected.Describe() & ", found " & actual.Describe(),
                  "AXIOM does not perform implicit numeric conversions; use toF64/toInt or matching literals")
