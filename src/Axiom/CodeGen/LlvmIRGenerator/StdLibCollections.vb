@@ -37,8 +37,14 @@ Namespace CodeGen
                         Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "vec expects 0 arguments (with type context) or 2 arguments (n x)", Nothing)
                     End If
                 Case "arr"
-                    Fail(expr.Span, DiagnosticCodes.IRUnsupported, "the arr constructor is not supported by the LLVM backend (Arr is reserved for caller-provided buffers)", "use vec for dynamically allocated vectors")
-                    result = AxType.BottomType
+                    If expr.Arguments.Count <> 2 Then
+                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "arr expects 2 arguments (n x)", "example: (arr 4 0.0)")
+                    End If
+                    Dim anT = InferExpr(expr.Arguments(0), scope)
+                    RequireArrayIndex(anT, expr.Arguments(0).Span, "arr length")
+                    Dim axT = InferExpr(expr.Arguments(1), scope)
+                    If axT.IsVoid OrElse axT.IsVector Then Fail(expr.Arguments(1).Span, DiagnosticCodes.IRTypeMismatch, "arr fill value must be a scalar value type", Nothing)
+                    result = AxType.ArrayOf(axT)
                 Case "list"
                     If expr.Arguments.Count = 0 Then
                         Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "cannot infer the element type of (list) without context", "annotate the binding as (List T)")
@@ -351,6 +357,14 @@ Namespace CodeGen
         ' Emission
         ' -----------------------------------------------------------------
 
+        Private Function ArrayElemSize(t As AxType) As Integer
+            If t.Kind = AxKind.Bool Then Return 1
+            If t.Kind = AxKind.IntValue Then Return Math.Max(1, CInt(t.IRType.BitWidth / 8))
+            If t.Kind = AxKind.Float Then Return If(t.IRType.Kind = IRTypeKind.Float32, 4, 8)
+            If t.Kind = AxKind.CharValue OrElse t.Kind = AxKind.Ordering Then Return 4
+            Return 8
+        End Function
+
         Private Function TryEmitCollStdCall(ctx As FunctionContext, name As String, callExpr As CallExprNode, ByRef value As IRValue) As Boolean
             Dim args As List(Of IRValue)
             Select Case name
@@ -364,6 +378,33 @@ Namespace CodeGen
                         Dim n64 = EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
                         value = CallRuntime(ctx, "axm_vec_fill", IRType.Ptr, n64, w)
                     End If
+                Case "arr"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim elemT = TypeOfExpr(callExpr).ElementType
+                    Dim elemSize = ArrayElemSize(elemT)
+                    Dim n64 = EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                    Dim byteCount = EmitBinary(ctx, IRBinaryOp.Mul, n64, IRConstant.Int(elemSize, 64), IRType.I64)
+                    Dim buf = CallRuntime(ctx, "axm_alloc", IRType.Ptr, byteCount)
+                    ' Fill the allocated buffer with the initial value.
+                    Dim iSlot = EmitAlloca(ctx, IRType.I64, "arridx")
+                    EmitStore(ctx, iSlot, IRType.I64, IRConstant.Int(0, 64))
+                    Dim hdr = NewBlock(ctx, "arr_hdr")
+                    Dim body = NewBlock(ctx, "arr_body")
+                    Dim done = NewBlock(ctx, "arr_done")
+                    EmitBr(ctx, hdr.Label)
+                    SwitchBlock(ctx, hdr)
+                    Dim iCur = EmitLoad(ctx, iSlot, IRType.I64)
+                    Dim cond = EmitCompare(ctx, IRCompareOp.SLT, iCur, n64, IRType.I64)
+                    EmitCondBr(ctx, cond, body.Label, done.Label)
+                    SwitchBlock(ctx, body)
+                    Dim iBody = EmitLoad(ctx, iSlot, IRType.I64)
+                    Dim slotPtr = EmitGep(ctx, elemT.IRType, buf, iBody)
+                    EmitStore(ctx, slotPtr, elemT.IRType, args(1))
+                    Dim iNext = EmitBinary(ctx, IRBinaryOp.Add, iBody, IRConstant.Int(1, 64), IRType.I64)
+                    EmitStore(ctx, iSlot, IRType.I64, iNext)
+                    EmitBr(ctx, hdr.Label)
+                    SwitchBlock(ctx, done)
+                    value = buf
                 Case "list"
                     args = EvalArgs(ctx, callExpr)
                     If args.Count = 0 Then

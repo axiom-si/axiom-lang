@@ -377,12 +377,10 @@ try {
     $actualStdlib = (($r.StdOut -replace "`r", "") -split "`n" | Where-Object { $_ -ne "" }) -join "`n"
     Check "stdlib run output sequence" ($actualStdlib -eq ($expectedStdlib -join "`n"))
 
-    $stdlibBad = Join-Path $tmpStdDir "bad_rat.axm"
-    [System.IO.File]::WriteAllText($stdlibBad, "(use io [println])`n(println (toRat 1))`n")
-    $r = Invoke-Axc @("build", $stdlibBad, "--out", (Join-Path $tmpStdDir "bad_rat.exe"), "--ir-out", (Join-Path $tmpStdDir "bad_rat.ll"), "--diags=json")
-    Check "stdlib Rat unsupported exit 1" ($r.ExitCode -eq 1)
-    $j = Convert-Json $r.StdOut
-    Check "stdlib Rat unsupported reports G0001" ((Get-Codes $j) -contains "G0001")
+    $ratOk = Join-Path $tmpStdDir "rat_ok.axm"
+    [System.IO.File]::WriteAllText($ratOk, "(use io [println])`n(println (toRat 1))`n(println (+ (/ 1 3) (/ 1 6)))`n")
+    $r = Invoke-Axc @("run", $ratOk)
+    Check "exact Rat arithmetic works" ($r.ExitCode -eq 0 -and $r.StdOut -like "*1*" -and $r.StdOut -like "*1/2*")
 } finally {
     if (Test-Path $tmpStdDir) { Remove-Item $tmpStdDir -Recurse -Force }
 }
@@ -2386,6 +2384,16 @@ try {
     [System.IO.File]::WriteAllText($rebindLoop, "(loop ((x 0) (rebind x 1)) x)`n", (New-Object System.Text.UTF8Encoding($false)))
     $r = Invoke-Axc @("--ir", $rebindLoop)
     Check "rebind inside loop reports T2006" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2006*")
+
+    $arrBytes = Join-Path $v1Tmp "arr_bytes.axm"
+    [System.IO.File]::WriteAllText($arrBytes, "(let ((a (arr 3 7))) (println (at a 1)) (set! (at a 2) 9) (println (at a 2)))`n(let ((b (str_to_bytes ""A""))) (println (bytes_get_u8 b 0)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $arrBytes)
+    Check "arr constructor and byte codecs work" ($r.ExitCode -eq 0 -and $r.StdOut -like "*7*" -and $r.StdOut -like "*9*" -and $r.StdOut -like "*65*")
+
+    $genRec = Join-Path $v1Tmp "generic_record.axm"
+    [System.IO.File]::WriteAllText($genRec, "(record Box (t) (value t))`n(defn unbox (b (Box Int)) -> Int (.value b))`n(println (unbox (Box 7)))`n(println (.value (Box ""hi"")))`n(println (match (Box 5) ((Box n) (+ n 1))))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $genRec)
+    Check "generic records instantiate, access and match" ($r.ExitCode -eq 0 -and $r.StdOut -like "*7*" -and $r.StdOut -like "*hi*" -and $r.StdOut -like "*6*")
 
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1

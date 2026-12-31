@@ -586,7 +586,23 @@ Namespace CodeGen
             Select Case op
                 Case "+", "-", "*", "/", "div", "mod"
                     Dim operand = fnType.FunctionParameters(0)
-                    If op = "div" OrElse op = "mod" Then
+                    If operand.IsRat Then
+                        Dim ra = EmitToRatHandle(ctx, args(0), operand)
+                        Dim rb = EmitToRatHandle(ctx, args(1), operand)
+                        Dim fn = If(op = "+", "axm_rat_add", If(op = "-", "axm_rat_sub", If(op = "*", "axm_rat_mul", "axm_rat_div")))
+                        result = CallRuntime(ctx, fn, IRType.I64, ra, rb)
+                    ElseIf IsBigIntType(operand) Then
+                        Dim fn As String
+                        Select Case op
+                            Case "+" : fn = "axm_int_add"
+                            Case "-" : fn = "axm_int_sub"
+                            Case "*" : fn = "axm_int_mul"
+                            Case "div" : fn = "axm_int_div"
+                            Case "mod" : fn = "axm_int_mod"
+                            Case Else : fn = "axm_int_div"
+                        End Select
+                        result = CallRuntime(ctx, fn, IRType.I64, args(0), args(1))
+                    ElseIf op = "div" OrElse op = "mod" Then
                         Dim wantDiv = (op = "div")
                         Dim aWord = EmitToWord(ctx, args(0), operand)
                         Dim bWord = EmitToWord(ctx, args(1), operand)
@@ -610,18 +626,30 @@ Namespace CodeGen
                     End If
                 Case "min", "max"
                     Dim operand = fnType.FunctionParameters(0)
-                    Dim cmpName = If(op = "min", "<", "<")
-                    Dim isLess = EmitOrderComparison(ctx, If(op = "min", "<=", ">="), args(0), args(1), operand)
-                    result = EmitSelect(ctx, isLess, args(0), args(1), operand.IRType)
+                    If operand.IsRat Then
+                        result = CallRuntime(ctx, If(op = "min", "axm_rat_min", "axm_rat_max"), IRType.I64,
+                                             EmitToRatHandle(ctx, args(0), operand), EmitToRatHandle(ctx, args(1), operand))
+                    ElseIf IsBigIntType(operand) Then
+                        result = CallRuntime(ctx, If(op = "min", "axm_int_min", "axm_int_max"), IRType.I64, args(0), args(1))
+                    Else
+                        Dim isLess = EmitOrderComparison(ctx, If(op = "min", "<=", ">="), args(0), args(1), operand)
+                        result = EmitSelect(ctx, isLess, args(0), args(1), operand.IRType)
+                    End If
                 Case "abs", "neg"
                     Dim operand = fnType.FunctionParameters(0)
-                    Dim zero As IRValue = If(operand.IsFloat, CType(FloatConstant(0.0, operand.IRType), IRValue), CType(EmitFromWord(ctx, IRConstant.Int(0, 64), operand), IRValue))
-                    If op = "neg" Then
-                        result = EmitBinary(ctx, If(operand.IsFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, args(0), operand.IRType)
+                    If operand.IsRat Then
+                        result = CallRuntime(ctx, If(op = "neg", "axm_rat_neg", "axm_rat_abs"), IRType.I64, args(0))
+                    ElseIf IsBigIntType(operand) Then
+                        result = CallRuntime(ctx, If(op = "neg", "axm_int_neg", "axm_int_abs"), IRType.I64, args(0))
                     Else
-                        Dim isNeg = EmitOrderComparison(ctx, "<", args(0), zero, operand)
-                        Dim negVal = EmitBinary(ctx, If(operand.IsFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, args(0), operand.IRType)
-                        result = EmitSelect(ctx, isNeg, negVal, args(0), operand.IRType)
+                        Dim zero As IRValue = If(operand.IsFloat, CType(FloatConstant(0.0, operand.IRType), IRValue), CType(EmitFromWord(ctx, IRConstant.Int(0, 64), operand), IRValue))
+                        If op = "neg" Then
+                            result = EmitBinary(ctx, If(operand.IsFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, args(0), operand.IRType)
+                        Else
+                            Dim isNeg = EmitOrderComparison(ctx, "<", args(0), zero, operand)
+                            Dim negVal = EmitBinary(ctx, If(operand.IsFloat, IRBinaryOp.FSub, IRBinaryOp.[Sub]), zero, args(0), operand.IRType)
+                            result = EmitSelect(ctx, isNeg, negVal, args(0), operand.IRType)
+                        End If
                     End If
                 Case "not"
                     result = EmitBinary(ctx, IRBinaryOp.Xor, args(0), IRConstant.Bool(True), IRType.I1)

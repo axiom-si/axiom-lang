@@ -314,8 +314,13 @@ Namespace CodeGen
                 Case "wrap+", "wrap-", "wrap*"
                     args = EvalArgs(ctx, callExpr)
                     Dim t = TypeOfExpr(callExpr.Arguments(0))
-                    Dim code = If(name = "wrap+", IRBinaryOp.[Add], If(name = "wrap-", IRBinaryOp.[Sub], IRBinaryOp.[Mul]))
-                    value = EmitBinary(ctx, code, args(0), args(1), t.IRType)
+                    If IsBigIntType(t) Then
+                        Dim fn = If(name = "wrap+", "axm_int_add", If(name = "wrap-", "axm_int_sub", "axm_int_mul"))
+                        value = CallRuntime(ctx, fn, IRType.I64, args(0), args(1))
+                    Else
+                        Dim code = If(name = "wrap+", IRBinaryOp.[Add], If(name = "wrap-", IRBinaryOp.[Sub], IRBinaryOp.[Mul]))
+                        value = EmitBinary(ctx, code, args(0), args(1), t.IRType)
+                    End If
                 Case "bit_and", "bit_or", "bit_xor", "bit_shl", "bit_shr", "bit_ushr"
                     args = EvalArgs(ctx, callExpr)
                     Dim ta = TypeOfExpr(callExpr.Arguments(0))
@@ -704,7 +709,7 @@ Namespace CodeGen
                     value = CallRuntime(ctx, "axm_str_to_bytes", IRType.Ptr, args(0))
                 Case "bytes_push_u8!", "bytes_push_u16!", "bytes_push_u32!", "bytes_push_i32!", "bytes_push_i64!"
                     args = EvalArgs(ctx, callExpr)
-                    Dim valW = EmitToWord(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    Dim valW = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
                     Dim pushFn = "axm_bytes_push_" & name.Substring("bytes_push_".Length).TrimEnd("!"c)
                     CallRuntimeVoid(ctx, pushFn, args(0), valW)
                     value = Nothing
@@ -725,7 +730,8 @@ Namespace CodeGen
                 Case "bytes_get_u8", "bytes_get_i8", "bytes_get_u16", "bytes_get_i16", "bytes_get_u32", "bytes_get_i32", "bytes_get_i64"
                     args = EvalArgs(ctx, callExpr)
                     Dim offW = EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
-                    value = CallRuntime(ctx, "axm_bytes_get_" & name.Substring("bytes_get_".Length), IRType.I64, args(0), offW)
+                    Dim rawGet = CallRuntime(ctx, "axm_bytes_get_" & name.Substring("bytes_get_".Length), IRType.I64, args(0), offW)
+                    value = EmitFromI64Value(ctx, rawGet, TypeOfExpr(callExpr))
                 Case "bytes_get_f32"
                     args = EvalArgs(ctx, callExpr)
                     Dim offW = EmitToIndexI64(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))

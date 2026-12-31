@@ -2189,7 +2189,7 @@ AXM_EXPORT void* axm_invmod_opt(int64_t a, int64_t m) {
     if (old_r != 1) return NULL;
     int64_t inv = old_s % m;
     if (inv < 0) inv += m;
-    return axm_opt_some(inv);
+    return axm_opt_some(axm_int_from_i64(inv));
 }
 
 AXM_EXPORT int64_t axm_is_prime(int64_t n) {
@@ -2210,10 +2210,10 @@ AXM_EXPORT void* axm_factorize(int64_t n, void* cmp) {
         if (x % p == 0) {
             int64_t cnt = 0;
             while (x % p == 0) { x /= p; ++cnt; }
-            axm_map_set(m, p, cnt);
+            axm_map_set(m, axm_int_from_i64(p), axm_int_from_i64(cnt));
         }
     }
-    if (x > 1) axm_map_set(m, x, 1);
+    if (x > 1) axm_map_set(m, axm_int_from_i64(x), axm_int_from_i64(1));
     return m;
 }
 
@@ -2223,7 +2223,7 @@ AXM_EXPORT void* axm_sieve(int64_t n) {
     char* composite = (char*)axm_alloc(n + 1);
     for (int64_t i = 2; i <= n; ++i) {
         if (!composite[i]) {
-            axm_vec_push(v, i);
+            axm_vec_push(v, axm_int_from_i64(i));
             if (i <= n / i) {
                 for (int64_t j = i * i; j <= n; j += i) composite[j] = 1;
             }
@@ -2682,17 +2682,17 @@ AXM_EXPORT void* axm_matmul_i64(void* pa, void* pb) {
     if (am != bn) axm_trap_code("E1007", "matmul: inner dimensions do not match");
     AxVec* a = (AxVec*)pa;
     AxVec* b = (AxVec*)pb;
-    AxVec* r = (AxVec*)axm_mat_new(an, bm, 0);
+    AxVec* r = (AxVec*)axm_mat_new(an, bm, axm_int_from_i64(0));
     for (int64_t i = 0; i < an; ++i) {
         AxVec* ai = (AxVec*)(uintptr_t)a->data[i];
         AxVec* ri = (AxVec*)(uintptr_t)r->data[i];
         for (int64_t j = 0; j < bm; ++j) {
-            uint64_t sum = 0;
+            int64_t sum = axm_int_from_i64(0);
             for (int64_t k = 0; k < am; ++k) {
                 AxVec* bk = (AxVec*)(uintptr_t)b->data[k];
-                sum += (uint64_t)ai->data[k] * (uint64_t)bk->data[j];
+                sum = axm_int_add(sum, axm_int_mul(ai->data[k], bk->data[j]));
             }
-            ri->data[j] = (int64_t)sum;
+            ri->data[j] = sum;
         }
     }
     return r;
@@ -2742,7 +2742,7 @@ static void* matpow_common(void* pa, int64_t e, int isF64, int64_t zeroWord, int
 }
 
 AXM_EXPORT void* axm_matpow_i64(void* pa, int64_t e) {
-    return matpow_common(pa, e, 0, 0, 1);
+    return matpow_common(pa, e, 0, axm_int_from_i64(0), axm_int_from_i64(1));
 }
 
 AXM_EXPORT void* axm_matpow_f64(void* pa, int64_t e) {
@@ -2967,20 +2967,21 @@ AXM_EXPORT void* axm_fenwick_new(int64_t n) {
     AxFenwick* f = (AxFenwick*)axm_alloc(sizeof(AxFenwick));
     f->n = n;
     f->tree = (int64_t*)axm_alloc((n + 1) * (int64_t)sizeof(int64_t));
+    for (int64_t i = 0; i <= n; ++i) f->tree[i] = axm_int_from_i64(0);
     return f;
 }
 
 AXM_EXPORT void axm_bit_add_i64(void* p, int64_t i, int64_t delta) {
     AxFenwick* f = (AxFenwick*)p;
     if (i < 0 || i >= f->n) axm_trap_code("E1005", "bit_add!: index out of range");
-    for (int64_t j = i + 1; j <= f->n; j += (j & -j)) f->tree[j] += delta;
+    for (int64_t j = i + 1; j <= f->n; j += (j & -j)) f->tree[j] = axm_int_add(f->tree[j], delta);
 }
 
 AXM_EXPORT int64_t axm_bit_sum_i64(void* p, int64_t i) {
     AxFenwick* f = (AxFenwick*)p;
     if (i < 0 || i > f->n) axm_trap_code("E1005", "bit_sum: index out of range");
-    int64_t s = 0;
-    for (int64_t j = i; j > 0; j -= (j & -j)) s += f->tree[j];
+    int64_t s = axm_int_from_i64(0);
+    for (int64_t j = i; j > 0; j -= (j & -j)) s = axm_int_add(s, f->tree[j]);
     return s;
 }
 
@@ -3052,6 +3053,7 @@ AXM_EXPORT void* axm_bfs(void* p, int64_t s) {
             }
         }
     }
+    for (int64_t i = 0; i < n; ++i) dist->data[i] = axm_int_from_i64(dist->data[i]);
     return dist;
 }
 
@@ -3067,7 +3069,7 @@ AXM_EXPORT void* axm_dfs(void* p, int64_t s) {
         int64_t u = stack->data[--stack->len];
         if (seen[u]) continue;
         seen[u] = 1;
-        axm_vec_push(res, u);
+        axm_vec_push(res, axm_int_from_i64(u));
         for (int64_t v = n - 1; v >= 0; --v) {
             if (graph_edge(g, u, v) != AXM_NO_EDGE && !seen[v]) axm_vec_push(stack, v);
         }
@@ -3106,7 +3108,7 @@ AXM_EXPORT void* axm_dijkstra(void* p, int64_t s) {
     AxVec* res = (AxVec*)axm_vec_new(n);
     for (int64_t i = 0; i < n; ++i) {
         if (dist[i] == INF) res->data[i] = 0;
-        else res->data[i] = (int64_t)(uintptr_t)axm_opt_some(dist[i]);
+        else res->data[i] = (int64_t)(uintptr_t)axm_opt_some(axm_int_from_i64(dist[i]));
     }
     res->len = n;
     return res;
@@ -3140,7 +3142,7 @@ AXM_EXPORT void* axm_bellman_ford(void* p, int64_t s) {
     }
     AxVec* res = (AxVec*)axm_vec_new(n);
     for (int64_t i = 0; i < n; ++i) {
-        res->data[i] = (dist[i] == INF) ? 0 : (int64_t)(uintptr_t)axm_opt_some(dist[i]);
+        res->data[i] = (dist[i] == INF) ? 0 : (int64_t)(uintptr_t)axm_opt_some(axm_int_from_i64(dist[i]));
     }
     res->len = n;
     return axm_opt_some((int64_t)(uintptr_t)res);
@@ -3175,7 +3177,7 @@ AXM_EXPORT void* axm_floyd(void* p) {
     for (int64_t i = 0; i < n; ++i) {
         AxVec* row = (AxVec*)axm_vec_new(n);
         for (int64_t j = 0; j < n; ++j) {
-            row->data[j] = (d[i * n + j] == INF) ? 0 : (int64_t)(uintptr_t)axm_opt_some(d[i * n + j]);
+            row->data[j] = (d[i * n + j] == INF) ? 0 : (int64_t)(uintptr_t)axm_opt_some(axm_int_from_i64(d[i * n + j]));
         }
         row->len = n;
         axm_vec_push(outer, (int64_t)(uintptr_t)row);
@@ -3199,7 +3201,7 @@ AXM_EXPORT void* axm_topo_sort(void* p) {
         }
         if (pick < 0) return NULL;
         done[pick] = 1;
-        axm_vec_push(res, pick);
+        axm_vec_push(res, axm_int_from_i64(pick));
         for (int64_t v = 0; v < n; ++v)
             if (graph_edge(g, pick, v) != AXM_NO_EDGE) indeg[v]--;
     }
@@ -3249,7 +3251,7 @@ AXM_EXPORT void* axm_scc(void* p) {
         su[top++] = start; comp[start] = cid;
         while (top > 0) {
             int64_t u = su[--top];
-            axm_vec_push(members, u);
+            axm_vec_push(members, axm_int_from_i64(u));
             for (int64_t v = n - 1; v >= 0; --v) {
                 if (graph_edge(g, v, u) != AXM_NO_EDGE && comp[v] == -1) {
                     comp[v] = cid;
@@ -3394,13 +3396,20 @@ AXM_EXPORT void axm_write_binary(const char* path, void* vec) {
     if (fclose(f) != 0) axm_trap("write_binary: close failed");
 }
 
+static void bytes_push_byte(void* vec, int b) {
+    axm_vec_push(vec, axm_int_from_i64((int64_t)(b & 0xFF)));
+}
+static int bytes_read_byte(AxVec* v, int64_t i) {
+    return (int)(axm_int_to_i64(v->data[i]) & 0xFF);
+}
+
 AXM_EXPORT const char* axm_bytes_to_str_range(void* vec, int64_t off, int64_t len) {
     AxVec* v = (AxVec*)vec;
     if (!v || off < 0 || len < 0 || off > v->len || len > v->len - off) {
         axm_trap_code("E1005", "bytes_slice_str: access out of bounds");
     }
     char* buf = (char*)axm_alloc(len + 1);
-    for (int64_t i = 0; i < len; ++i) buf[i] = (char)(v->data[off + i] & 0xFF);
+    for (int64_t i = 0; i < len; ++i) buf[i] = (char)(bytes_read_byte(v, off + i));
     buf[len] = 0;
     return buf;
 }
@@ -3409,30 +3418,30 @@ AXM_EXPORT void* axm_str_to_bytes(const char* s) {
     AxVec* v = (AxVec*)axm_vec_new(0);
     if (s) {
         size_t n = strlen(s);
-        for (size_t i = 0; i < n; ++i) axm_vec_push(v, (int64_t)(unsigned char)s[i]);
+        for (size_t i = 0; i < n; ++i) bytes_push_byte(v, (unsigned char)s[i]);
     }
     return v;
 }
 
 AXM_EXPORT void axm_bytes_push_u8(void* vec, int64_t v) {
     if (!vec) axm_trap("bytes_push: null buffer");
-    axm_vec_push(vec, (int64_t)(uint8_t)(v & 0xFF));
+    bytes_push_byte(vec, (int)(v & 0xFF));
 }
 
 AXM_EXPORT void axm_bytes_push_u16(void* vec, int64_t v) {
     if (!vec) axm_trap("bytes_push: null buffer");
     uint16_t u = (uint16_t)(v & 0xFFFF);
-    axm_vec_push(vec, (int64_t)((u >> 8) & 0xFF));
-    axm_vec_push(vec, (int64_t)(u & 0xFF));
+    bytes_push_byte(vec, (u >> 8) & 0xFF);
+    bytes_push_byte(vec, u & 0xFF);
 }
 
 AXM_EXPORT void axm_bytes_push_u32(void* vec, int64_t v) {
     if (!vec) axm_trap("bytes_push: null buffer");
     uint32_t u = (uint32_t)(v & 0xFFFFFFFFLL);
-    axm_vec_push(vec, (int64_t)((u >> 24) & 0xFF));
-    axm_vec_push(vec, (int64_t)((u >> 16) & 0xFF));
-    axm_vec_push(vec, (int64_t)((u >> 8) & 0xFF));
-    axm_vec_push(vec, (int64_t)(u & 0xFF));
+    bytes_push_byte(vec, (u >> 24) & 0xFF);
+    bytes_push_byte(vec, (u >> 16) & 0xFF);
+    bytes_push_byte(vec, (u >> 8) & 0xFF);
+    bytes_push_byte(vec, u & 0xFF);
 }
 
 AXM_EXPORT void axm_bytes_push_i32(void* vec, int64_t v) {
@@ -3443,7 +3452,7 @@ AXM_EXPORT void axm_bytes_push_i64(void* vec, int64_t v) {
     if (!vec) axm_trap("bytes_push: null buffer");
     uint64_t u = (uint64_t)v;
     for (int shift = 56; shift >= 0; shift -= 8) {
-        axm_vec_push(vec, (int64_t)((u >> shift) & 0xFF));
+        bytes_push_byte(vec, (int)((u >> shift) & 0xFF));
     }
 }
 
@@ -3459,7 +3468,7 @@ AXM_EXPORT void axm_bytes_push_f64(void* vec, double v) {
     memcpy(&u, &v, sizeof(u));
     if (!vec) axm_trap("bytes_push: null buffer");
     for (int shift = 56; shift >= 0; shift -= 8) {
-        axm_vec_push(vec, (int64_t)((u >> shift) & 0xFF));
+        bytes_push_byte(vec, (int)((u >> shift) & 0xFF));
     }
 }
 
@@ -3468,7 +3477,7 @@ AXM_EXPORT void axm_bytes_push_bytes(void* vec, void* src) {
     AxVec* s = (AxVec*)src;
     if (!s) return;
     for (int64_t i = 0; i < s->len; ++i) {
-        axm_vec_push(vec, (int64_t)(uint8_t)(s->data[i] & 0xFF));
+        bytes_push_byte(vec, bytes_read_byte(s, i));
     }
 }
 
@@ -3476,52 +3485,52 @@ AXM_EXPORT void axm_bytes_push_str(void* vec, const char* s) {
     if (!vec) axm_trap("bytes_push: null buffer");
     if (!s) return;
     size_t n = strlen(s);
-    for (size_t i = 0; i < n; ++i) axm_vec_push(vec, (int64_t)(unsigned char)s[i]);
+    for (size_t i = 0; i < n; ++i) bytes_push_byte(vec, (unsigned char)s[i]);
 }
 
 AXM_EXPORT int64_t axm_bytes_get_u8(void* vec, int64_t off) {
     AxVec* v = (AxVec*)vec;
     bytes_need(v, off, 1);
-    return v->data[off] & 0xFF;
+    return bytes_read_byte(v, off);
 }
 
 AXM_EXPORT int64_t axm_bytes_get_i8(void* vec, int64_t off) {
     AxVec* v = (AxVec*)vec;
     bytes_need(v, off, 1);
-    return (int64_t)(int8_t)(v->data[off] & 0xFF);
+    return (int64_t)(int8_t)(bytes_read_byte(v, off));
 }
 
 AXM_EXPORT int64_t axm_bytes_get_u16(void* vec, int64_t off) {
     AxVec* v = (AxVec*)vec;
     bytes_need(v, off, 2);
-    uint16_t u = (uint16_t)(((uint8_t)v->data[off] << 8) | (uint8_t)v->data[off + 1]);
+    uint16_t u = (uint16_t)(((uint8_t)bytes_read_byte(v, off) << 8) | (uint8_t)bytes_read_byte(v, off + 1));
     return (int64_t)u;
 }
 
 AXM_EXPORT int64_t axm_bytes_get_i16(void* vec, int64_t off) {
     AxVec* v = (AxVec*)vec;
     bytes_need(v, off, 2);
-    uint16_t u = (uint16_t)(((uint8_t)v->data[off] << 8) | (uint8_t)v->data[off + 1]);
+    uint16_t u = (uint16_t)(((uint8_t)bytes_read_byte(v, off) << 8) | (uint8_t)bytes_read_byte(v, off + 1));
     return (int64_t)(int16_t)u;
 }
 
 AXM_EXPORT int64_t axm_bytes_get_u32(void* vec, int64_t off) {
     AxVec* v = (AxVec*)vec;
     bytes_need(v, off, 4);
-    uint32_t u = ((uint32_t)(uint8_t)v->data[off] << 24)
-               | ((uint32_t)(uint8_t)v->data[off + 1] << 16)
-               | ((uint32_t)(uint8_t)v->data[off + 2] << 8)
-               | ((uint32_t)(uint8_t)v->data[off + 3]);
+    uint32_t u = ((uint32_t)(uint8_t)bytes_read_byte(v, off) << 24)
+               | ((uint32_t)(uint8_t)bytes_read_byte(v, off + 1) << 16)
+               | ((uint32_t)(uint8_t)bytes_read_byte(v, off + 2) << 8)
+               | ((uint32_t)(uint8_t)bytes_read_byte(v, off + 3));
     return (int64_t)u;
 }
 
 AXM_EXPORT int64_t axm_bytes_get_i32(void* vec, int64_t off) {
     AxVec* v = (AxVec*)vec;
     bytes_need(v, off, 4);
-    uint32_t u = ((uint32_t)(uint8_t)v->data[off] << 24)
-               | ((uint32_t)(uint8_t)v->data[off + 1] << 16)
-               | ((uint32_t)(uint8_t)v->data[off + 2] << 8)
-               | ((uint32_t)(uint8_t)v->data[off + 3]);
+    uint32_t u = ((uint32_t)(uint8_t)bytes_read_byte(v, off) << 24)
+               | ((uint32_t)(uint8_t)bytes_read_byte(v, off + 1) << 16)
+               | ((uint32_t)(uint8_t)bytes_read_byte(v, off + 2) << 8)
+               | ((uint32_t)(uint8_t)bytes_read_byte(v, off + 3));
     return (int64_t)(int32_t)u;
 }
 
@@ -3530,7 +3539,7 @@ AXM_EXPORT int64_t axm_bytes_get_i64(void* vec, int64_t off) {
     bytes_need(v, off, 8);
     uint64_t u = 0;
     for (int i = 0; i < 8; ++i) {
-        u = (u << 8) | (uint64_t)(uint8_t)v->data[off + i];
+        u = (u << 8) | (uint64_t)(uint8_t)bytes_read_byte(v, off + i);
     }
     return (int64_t)u;
 }

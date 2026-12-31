@@ -1,4 +1,4 @@
-Imports Axiom.CodeGen.Models
+﻿Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
@@ -162,40 +162,57 @@ Namespace CodeGen
             Select Case name
                 Case "isqrt"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_isqrt", IRType.I64, args(0))
+                    Dim raw = CallRuntime(ctx, "axm_isqrt", IRType.I64, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
+                    value = EmitFromI64Value(ctx, raw, TypeOfExpr(callExpr))
                 Case "powmod"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_powmod", IRType.I64, args(0), args(1), args(2))
+                    Dim raw = CallRuntime(ctx, "axm_powmod", IRType.I64,
+                                          EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))),
+                                          EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))),
+                                          EmitToI64Value(ctx, args(2), TypeOfExpr(callExpr.Arguments(2))))
+                    value = EmitFromI64Value(ctx, raw, TypeOfExpr(callExpr))
                 Case "invmod"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_invmod_opt", IRType.Ptr, args(0), args(1))
+                    value = CallRuntime(ctx, "axm_invmod_opt", IRType.Ptr,
+                                        EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))),
+                                        EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                 Case "is_prime"
                     args = EvalArgs(ctx, callExpr)
-                    Dim r = CallRuntime(ctx, "axm_is_prime", IRType.I64, args(0))
+                    Dim r = CallRuntime(ctx, "axm_is_prime", IRType.I64, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
                     value = EmitCompare(ctx, IRCompareOp.NE, r, IRConstant.Int(0, 64), IRType.I64)
                 Case "factorize"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_factorize", IRType.Ptr, args(0), EmitComparatorClosure(ctx, AxType.IntegerType(IRType.I64)))
+                    value = CallRuntime(ctx, "axm_factorize", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))), EmitComparatorClosure(ctx, AxType.IntegerType(IRType.I64, "Int")))
                 Case "sieve"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_sieve", IRType.Ptr, args(0))
+                    value = CallRuntime(ctx, "axm_sieve", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
                 Case "ncr"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_ncr", IRType.I64, args(0), args(1))
+                    Dim raw = CallRuntime(ctx, "axm_ncr", IRType.I64,
+                                          EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))),
+                                          EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
+                    value = EmitFromI64Value(ctx, raw, TypeOfExpr(callExpr))
                 Case "npr"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_npr", IRType.I64, args(0), args(1))
+                    Dim raw = CallRuntime(ctx, "axm_npr", IRType.I64,
+                                          EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))),
+                                          EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
+                    value = EmitFromI64Value(ctx, raw, TypeOfExpr(callExpr))
                 Case "catalan"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_catalan", IRType.I64, args(0))
+                    Dim raw = CallRuntime(ctx, "axm_catalan", IRType.I64, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
+                    value = EmitFromI64Value(ctx, raw, TypeOfExpr(callExpr))
                 Case "fib"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_fib", IRType.I64, args(0))
+                    Dim raw = CallRuntime(ctx, "axm_fib", IRType.I64, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
+                    value = EmitFromI64Value(ctx, raw, TypeOfExpr(callExpr))
                 Case "mat"
                     args = EvalArgs(ctx, callExpr)
                     Dim t = TypeOfExpr(callExpr.Arguments(2))
                     Dim w = EmitToWord(ctx, args(2), t)
-                    value = CallRuntime(ctx, "axm_mat_new", IRType.Ptr, args(0), args(1), w)
+                    value = CallRuntime(ctx, "axm_mat_new", IRType.Ptr,
+                                        EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))),
+                                        EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))), w)
                 Case "matmul", "matpow"
                     args = EvalArgs(ctx, callExpr)
                     Dim matT = TypeOfExpr(callExpr.Arguments(0))
@@ -204,7 +221,8 @@ Namespace CodeGen
                     If name = "matmul" Then
                         value = CallRuntime(ctx, If(isF64, "axm_matmul_f64", "axm_matmul_i64"), IRType.Ptr, args(0), args(1))
                     Else
-                        value = CallRuntime(ctx, If(isF64, "axm_matpow_f64", "axm_matpow_i64"), IRType.Ptr, args(0), args(1))
+                        Dim exp64 = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                        value = CallRuntime(ctx, If(isF64, "axm_matpow_f64", "axm_matpow_i64"), IRType.Ptr, args(0), exp64)
                     End If
                 Case "transpose"
                     args = EvalArgs(ctx, callExpr)
@@ -213,11 +231,18 @@ Namespace CodeGen
                     args = EvalArgs(ctx, callExpr)
                     Dim resT = TypeOfExpr(callExpr)
                     Dim elemT = resT.ElementType.ElementType
-                    Dim zeroTyped As IRValue = If(elemT.IsFloat, CType(FloatConstant(0.0, elemT.IRType), IRValue), CType(IRConstant.Int(0, elemT.IRType.BitWidth), IRValue))
-                    Dim oneTyped As IRValue = If(elemT.IsFloat, CType(FloatConstant(1.0, elemT.IRType), IRValue), CType(IRConstant.Int(1, elemT.IRType.BitWidth), IRValue))
+                    Dim zeroTyped As IRValue
+                    Dim oneTyped As IRValue
+                    If elemT.IsFloat Then
+                        zeroTyped = FloatConstant(0.0, elemT.IRType)
+                        oneTyped = FloatConstant(1.0, elemT.IRType)
+                    Else
+                        zeroTyped = EmitFromI64Value(ctx, IRConstant.Int(0, 64), elemT)
+                        oneTyped = EmitFromI64Value(ctx, IRConstant.Int(1, 64), elemT)
+                    End If
                     Dim zw = EmitToWord(ctx, zeroTyped, elemT)
                     Dim ow = EmitToWord(ctx, oneTyped, elemT)
-                    value = CallRuntime(ctx, "axm_mat_identity", IRType.Ptr, args(0), zw, ow)
+                    value = CallRuntime(ctx, "axm_mat_identity", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))), zw, ow)
                 Case Else
                     Return False
             End Select

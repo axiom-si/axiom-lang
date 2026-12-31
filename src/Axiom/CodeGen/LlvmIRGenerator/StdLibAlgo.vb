@@ -1,4 +1,4 @@
-Imports Axiom.CodeGen.Models
+﻿Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Syntax
 Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.IR
@@ -152,13 +152,14 @@ Namespace CodeGen
             Select Case name
                 Case "dsu"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_dsu_new", IRType.Ptr, args(0))
+                    value = CallRuntime(ctx, "axm_dsu_new", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
                 Case "dsu_find"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_dsu_find", IRType.I64, args(0), args(1))
+                    Dim rawDsu = CallRuntime(ctx, "axm_dsu_find", IRType.I64, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
+                    value = EmitFromI64Value(ctx, rawDsu, TypeOfExpr(callExpr))
                 Case "dsu_union"
                     args = EvalArgs(ctx, callExpr)
-                    Dim r = CallRuntime(ctx, "axm_dsu_union", IRType.I64, args(0), args(1), args(2))
+                    Dim r = CallRuntime(ctx, "axm_dsu_union", IRType.I64, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))), EmitToI64Value(ctx, args(2), TypeOfExpr(callExpr.Arguments(2))))
                     value = EmitCompare(ctx, IRCompareOp.NE, r, IRConstant.Int(0, 64), IRType.I64)
                 Case "heap"
                     Dim ht = TypeOfExpr(callExpr)
@@ -181,7 +182,7 @@ Namespace CodeGen
                     value = EmitFromWord(ctx, w, ht.ElementType)
                 Case "heap_len"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_heap_len", IRType.I64, args(0))
+                    value = EmitFromI64Value(ctx, CallRuntime(ctx, "axm_heap_len", IRType.I64, args(0)), TypeOfExpr(callExpr))
                 Case "deque"
                     value = CallRuntime(ctx, "axm_deque_new", IRType.Ptr)
                 Case "push_front!", "push_back!"
@@ -199,57 +200,61 @@ Namespace CodeGen
                     args = EvalArgs(ctx, callExpr)
                     Dim ht = TypeOfExpr(callExpr)
                     Dim idWord = EmitToWord(ctx, args(2), ht.ElementType)
-                    value = CallRuntime(ctx, "axm_segtree_new", IRType.Ptr, args(0), args(1), idWord)
+                    value = CallRuntime(ctx, "axm_segtree_new", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))), args(1), idWord)
                 Case "segtree_set!"
                     args = EvalArgs(ctx, callExpr)
                     Dim ht = TypeOfExpr(callExpr.Arguments(0))
                     Dim w = EmitToWord(ctx, args(2), ht.ElementType)
-                    CallRuntimeVoid(ctx, "axm_segtree_set", args(0), args(1), w)
+                    CallRuntimeVoid(ctx, "axm_segtree_set", args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))), w)
                     value = Nothing
                 Case "segtree_fold"
                     args = EvalArgs(ctx, callExpr)
                     Dim ht = TypeOfExpr(callExpr.Arguments(0))
-                    Dim w = CallRuntime(ctx, "axm_segtree_fold", IRType.I64, args(0), args(1), args(2))
+                    Dim w = CallRuntime(ctx, "axm_segtree_fold", IRType.I64, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))), EmitToI64Value(ctx, args(2), TypeOfExpr(callExpr.Arguments(2))))
                     value = EmitFromWord(ctx, w, ht.ElementType)
                 Case "fenwick"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_fenwick_new", IRType.Ptr, args(0))
+                    value = CallRuntime(ctx, "axm_fenwick_new", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
                 Case "bit_add!"
                     args = EvalArgs(ctx, callExpr)
                     Dim ft = TypeOfExpr(callExpr.Arguments(0))
                     Dim elemT = ft.ElementType
                     Dim w = EmitToWord(ctx, args(2), elemT)
+                    Dim bi = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
                     If elemT.IsFloat Then
-                        CallRuntimeVoid(ctx, "axm_bit_add_f64", args(0), args(1), w)
+                        CallRuntimeVoid(ctx, "axm_bit_add_f64", args(0), bi, w)
                     Else
-                        CallRuntimeVoid(ctx, "axm_bit_add_i64", args(0), args(1), w)
+                        CallRuntimeVoid(ctx, "axm_bit_add_i64", args(0), bi, w)
                     End If
                     value = Nothing
                 Case "bit_sum"
                     args = EvalArgs(ctx, callExpr)
                     Dim ft = TypeOfExpr(callExpr.Arguments(0))
                     Dim elemT = ft.ElementType
-                    Dim w = CallRuntime(ctx, If(elemT.IsFloat, "axm_bit_sum_f64", "axm_bit_sum_i64"), IRType.I64, args(0), args(1))
+                    Dim w = CallRuntime(ctx, If(elemT.IsFloat, "axm_bit_sum_f64", "axm_bit_sum_i64"), IRType.I64, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                     value = EmitFromWord(ctx, w, elemT)
                 Case "graph"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_graph_new", IRType.Ptr, args(0))
+                    value = CallRuntime(ctx, "axm_graph_new", IRType.Ptr, EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0))))
                 Case "add_edge!"
                     args = EvalArgs(ctx, callExpr)
-                    CallRuntimeVoid(ctx, "axm_graph_set_edge", args(0), args(1), args(2), args(3))
+                    CallRuntimeVoid(ctx, "axm_graph_set_edge", args(0),
+                                    EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))),
+                                    EmitToI64Value(ctx, args(2), TypeOfExpr(callExpr.Arguments(2))),
+                                    EmitToI64Value(ctx, args(3), TypeOfExpr(callExpr.Arguments(3))))
                     value = Nothing
                 Case "bfs"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_bfs", IRType.Ptr, args(0), args(1))
+                    value = CallRuntime(ctx, "axm_bfs", IRType.Ptr, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                 Case "dfs"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_dfs", IRType.Ptr, args(0), args(1))
+                    value = CallRuntime(ctx, "axm_dfs", IRType.Ptr, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                 Case "dijkstra"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_dijkstra", IRType.Ptr, args(0), args(1))
+                    value = CallRuntime(ctx, "axm_dijkstra", IRType.Ptr, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                 Case "bellman_ford"
                     args = EvalArgs(ctx, callExpr)
-                    value = CallRuntime(ctx, "axm_bellman_ford", IRType.Ptr, args(0), args(1))
+                    value = CallRuntime(ctx, "axm_bellman_ford", IRType.Ptr, args(0), EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1))))
                 Case "floyd"
                     args = EvalArgs(ctx, callExpr)
                     value = CallRuntime(ctx, "axm_floyd", IRType.Ptr, args(0))

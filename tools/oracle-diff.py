@@ -227,8 +227,8 @@ GROUPS = {
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--axc", default=DEFAULT_AXC, help="path to axc executable")
-    parser.add_argument("--groups", default="euclid,arithmetic,fixed",
-                        help="comma-separated groups (default: euclid,arithmetic,fixed; use 'all' for all)")
+    parser.add_argument("--groups", default="euclid,arithmetic,fixed,bignum,rat",
+                        help="comma-separated groups (default: euclid,arithmetic,fixed,bignum,rat; use 'all' for all)")
     args = parser.parse_args(argv)
 
     if not os.path.exists(args.axc):

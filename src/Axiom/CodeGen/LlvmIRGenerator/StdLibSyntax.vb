@@ -109,7 +109,6 @@ Namespace CodeGen
 
         Friend Function InferBuiltinConstructorCallExpected(ctorName As String, expr As CallExprNode, expected As AxType, scope As InferScope) As AxType
             If _recordDecls.ContainsKey(ctorName) Then
-                Dim recType = ResolveRecordType(ctorName, expr.Span, "record constructor")
                 If expected IsNot Nothing AndAlso expected.IsRecord AndAlso String.Equals(expected.RecordName, ctorName, StringComparison.Ordinal) Then
                     If expr.Arguments.Count <> expected.TupleElements.Count Then
                         Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
@@ -507,7 +506,8 @@ Namespace CodeGen
                 idx += 1
             End While
             Dim indexExpr = place.Arguments(place.Arguments.Count - 1)
-            Dim indexValue = EmitToIndexI64(ctx, EmitExpr(ctx, indexExpr), TypeOfExpr(indexExpr))
+            Dim indexValueRaw = EmitExpr(ctx, indexExpr)
+            Dim indexValue = If(containerType.IsArray OrElse containerType.IsVec, EmitToIndexI64(ctx, indexValueRaw, TypeOfExpr(indexExpr)), indexValueRaw)
             If containerType.IsArray Then
                 Dim ptr = EmitGep(ctx, containerType.ElementType.IRType, containerValue, indexValue)
                 Dim v = EmitExpr(ctx, expr.Value)

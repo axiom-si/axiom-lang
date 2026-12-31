@@ -99,7 +99,9 @@ Namespace CodeGen
         Private ReadOnly _inferLoopStack As New Stack(Of List(Of AxType))()
         Private ReadOnly _recordDecls As New Dictionary(Of String, RecordDeclaration)(StringComparer.Ordinal)
         Private ReadOnly _resolvedRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+        Private ReadOnly _resolvedGenericRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvingRecords As New HashSet(Of String)(StringComparer.Ordinal)
+        Private ReadOnly _typeParamBindings As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
 
         Private _stringGlobals As Dictionary(Of String, String)
         Private _stringCounter As Integer
@@ -261,9 +263,11 @@ Namespace CodeGen
                 End If
             Next
 
-            ' Force resolution of all records so definition/cycle errors are reported eagerly.
+            ' Force resolution of all non-generic records so definition/cycle errors are reported eagerly.
             For Each recordName In _recordDecls.Keys.ToList()
-                Dim recType = ResolveRecordType(recordName, _recordDecls(recordName).Span, "record definition")
+                Dim recDeclCheck = _recordDecls(recordName)
+                If recDeclCheck.TypeParameters IsNot Nothing AndAlso recDeclCheck.TypeParameters.Count > 0 Then Continue For
+                Dim recType = ResolveRecordType(recordName, recDeclCheck.Span, "record definition")
                 Dim fields = _recordDecls(recordName).Fields
                 For i As Integer = 0 To fields.Count - 1
                     If recType.TupleElements(i).IsVoid Then
@@ -478,6 +482,8 @@ Namespace CodeGen
 
             Dim named = TryCast(node, NamedTypeNode)
             If named IsNot Nothing Then
+                Dim boundParam As AxType = Nothing
+                If _typeParamBindings.TryGetValue(named.Name, boundParam) Then Return boundParam
                 If named.IsTypeVariable Then
                     Fail(span, DiagnosticCodes.IRUnsupported, "generic type variable '" & named.Name & "' is not supported by the LLVM backend", "use a concrete type such as Int, Bool, F64 or Str")
                 End If
@@ -526,6 +532,10 @@ Namespace CodeGen
                         Return AxType.IntegerType(IRType.I64, "U64")
                     Case Else
                         If _recordDecls.ContainsKey(named.Name) Then
+                            Dim recDecl As RecordDeclaration = _recordDecls(named.Name)
+                            If recDecl.TypeParameters IsNot Nothing AndAlso recDecl.TypeParameters.Count > 0 Then
+                                Fail(span, DiagnosticCodes.IRUnsupported, "generic record '" & named.Name & "' requires " & recDecl.TypeParameters.Count.ToString() & " type argument(s)", "write (" & named.Name & " " & String.Join(" ", recDecl.TypeParameters) & ") with concrete types, e.g. (" & named.Name & " " & String.Join(" ", Enumerable.Repeat("Int", recDecl.TypeParameters.Count)) & ")")
+                            End If
                             Return ResolveRecordType(named.Name, span, context)
                         End If
                         Fail(span, DiagnosticCodes.IRUnsupported, "type '" & named.Name & "' is not supported by the LLVM backend for " & context,
@@ -629,7 +639,20 @@ Namespace CodeGen
                         Return AxType.HandleOf(app.Name, elem)
                     Case Else
                         If _recordDecls.ContainsKey(app.Name) Then
-                            Fail(span, DiagnosticCodes.IRUnsupported, "generic record '" & app.Name & "' is not supported by the LLVM backend yet", "use concrete record types without type arguments")
+                            Dim gdecl As RecordDeclaration = _recordDecls(app.Name)
+                            If gdecl.TypeParameters Is Nothing OrElse gdecl.TypeParameters.Count = 0 Then
+                                Fail(span, DiagnosticCodes.IRTypeMismatch, "record '" & app.Name & "' is not generic and takes no type arguments", "write " & app.Name & " without parentheses")
+                            End If
+                            If app.Arguments.Count <> gdecl.TypeParameters.Count Then
+                                Fail(span, DiagnosticCodes.IRTypeMismatch, "record '" & app.Name & "' expects " & gdecl.TypeParameters.Count.ToString() & " type argument(s), found " & app.Arguments.Count.ToString(), Nothing)
+                            End If
+                            Dim gargs As New List(Of AxType)()
+                            For Each ga In app.Arguments
+                                Dim gt = ResolveType(ga, ga.Span, "type argument of record '" & app.Name & "' for " & context)
+                                If gt.IsVoid OrElse gt.IsVector OrElse gt.IsBottom Then Fail(ga.Span, DiagnosticCodes.IRTypeMismatch, "record '" & app.Name & "' type argument must be a value type", Nothing)
+                                gargs.Add(gt)
+                            Next
+                            Return InstantiateGenericRecord(app.Name, gargs, span, context)
                         End If
                 End Select
             End If
@@ -658,6 +681,8 @@ Namespace CodeGen
         Private Sub RegisterRecordDeclarations()
             _recordDecls.Clear()
             _resolvedRecords.Clear()
+            _resolvedGenericRecords.Clear()
+            _typeParamBindings.Clear()
             _resolvingRecords.Clear()
             For Each form In _forms
                 Dim recDecl = TryCast(form, RecordDeclaration)
@@ -716,6 +741,105 @@ Namespace CodeGen
             End Try
         End Function
 
+        Friend Function InstantiateGenericRecord(name As String, argTypes As List(Of AxType), span As SourceSpan, context As String) As AxType
+            Dim decl As RecordDeclaration = Nothing
+            If Not _recordDecls.TryGetValue(name, decl) Then
+                Fail(span, DiagnosticCodes.IRUnsupported, "record type '" & name & "' is not defined", Nothing)
+            End If
+            If decl.TypeParameters Is Nothing OrElse decl.TypeParameters.Count <> argTypes.Count Then
+                Fail(span, DiagnosticCodes.IRTypeMismatch, "record '" & name & "' expects " & If(decl.TypeParameters Is Nothing, 0, decl.TypeParameters.Count).ToString() & " type argument(s)", Nothing)
+            End If
+            Dim key = name & "<" & String.Join(",", argTypes.Select(Function(t) t.Describe())) & ">"
+            Dim existing As AxType = Nothing
+            If _resolvedGenericRecords.TryGetValue(key, existing) Then Return existing
+            If Not _resolvingRecords.Add(name) Then
+                Fail(span, DiagnosticCodes.IRUnsupported, "record field types must not form a cycle (involving '" & name & "')", "break the recursive field dependency with a Vec/Map index or an indirect handle")
+            End If
+            Dim saved As New Dictionary(Of String, AxType)(_typeParamBindings, StringComparer.Ordinal)
+            Try
+                For i As Integer = 0 To decl.TypeParameters.Count - 1
+                    _typeParamBindings(decl.TypeParameters(i)) = argTypes(i)
+                Next
+                Dim fieldNames As New List(Of String)()
+                Dim fieldTypes As New List(Of AxType)()
+                For Each f In decl.Fields
+                    If String.IsNullOrEmpty(f.Name) Then
+                        Fail(f.Span, DiagnosticCodes.IRUnsupported, "record fields must have names", "write (fieldName Type)")
+                    End If
+                    Dim ft = ResolveType(f.TypeAnnotation, f.TypeAnnotation.Span, "field '" & f.Name & "' of record '" & name & "'")
+                    If ft.IsVoid Then Fail(f.Span, DiagnosticCodes.IRUnsupported, "record field '" & f.Name & "' of '" & name & "' must have a value type", Nothing)
+                    If ft.IsVector Then Fail(f.Span, DiagnosticCodes.IRUnsupported, "SIMD vectors cannot be stored inside record fields", Nothing)
+                    fieldNames.Add(f.Name)
+                    fieldTypes.Add(ft)
+                Next
+                Dim recType = AxType.RecordOf(name, fieldNames, fieldTypes)
+                _resolvedGenericRecords(key) = recType
+                Return recType
+            Finally
+                _typeParamBindings.Clear()
+                For Each kv In saved
+                    _typeParamBindings(kv.Key) = kv.Value
+                Next
+                _resolvingRecords.Remove(name)
+            End Try
+        End Function
+
+        Private Function TryMatchTypeTemplate(node As TypeNode, actual As AxType, paramNames As List(Of String), bindings As Dictionary(Of String, AxType)) As Boolean
+            If node Is Nothing OrElse actual Is Nothing Then Return True
+            Dim named = TryCast(node, NamedTypeNode)
+            If named IsNot Nothing Then
+                If paramNames.Contains(named.Name) Then
+                    Dim bound As AxType = Nothing
+                    If bindings.TryGetValue(named.Name, bound) Then Return bound.SameAs(actual)
+                    bindings(named.Name) = actual
+                    Return True
+                End If
+                Return True
+            End If
+            Dim app = TryCast(node, TypeApplicationNode)
+            If app IsNot Nothing Then
+                Select Case app.Name
+                    Case "Vec"
+                        Return actual.IsVec AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case "Arr"
+                        Return actual.IsArray AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case "Opt"
+                        Return actual.IsOpt AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case "List"
+                        Return actual.IsList AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case "Set"
+                        Return actual.IsSet AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case "Ref"
+                        Return actual.IsRef AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case "Map"
+                        Return actual.IsMap AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings) AndAlso TryMatchTypeTemplate(app.Arguments(1), actual.ValueType, paramNames, bindings)
+                    Case "Res"
+                        Return actual.IsRes AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings) AndAlso TryMatchTypeTemplate(app.Arguments(1), actual.ValueType, paramNames, bindings)
+                    Case "Heap", "Deque", "SegTree", "Fenwick"
+                        Return actual.IsHandle AndAlso String.Equals(actual.HandleName, app.Name, StringComparison.Ordinal) AndAlso TryMatchTypeTemplate(app.Arguments(0), actual.ElementType, paramNames, bindings)
+                    Case Else
+                        Return True
+                End Select
+            End If
+            Dim tup = TryCast(node, TupleTypeNode)
+            If tup IsNot Nothing Then
+                If Not actual.IsTuple OrElse actual.TupleElements.Count <> tup.Elements.Count Then Return False
+                For i As Integer = 0 To tup.Elements.Count - 1
+                    If Not TryMatchTypeTemplate(tup.Elements(i), actual.TupleElements(i), paramNames, bindings) Then Return False
+                Next
+                Return True
+            End If
+            Dim fnNode = TryCast(node, FunctionTypeNode)
+            If fnNode IsNot Nothing Then
+                If Not actual.IsFunction OrElse actual.FunctionParameters.Count <> fnNode.ParameterTypes.Count Then Return False
+                For i As Integer = 0 To fnNode.ParameterTypes.Count - 1
+                    If Not TryMatchTypeTemplate(fnNode.ParameterTypes(i), actual.FunctionParameters(i), paramNames, bindings) Then Return False
+                Next
+                Return TryMatchTypeTemplate(fnNode.ReturnType, actual.FunctionReturn, paramNames, bindings)
+            End If
+            Return True
+        End Function
+
         Private Function InferRecordFieldType(recType As AxType, fieldName As String, fieldSpan As SourceSpan) As AxType
             Dim idx = recType.FieldIndex(fieldName)
             If idx < 0 Then
@@ -725,6 +849,44 @@ Namespace CodeGen
         End Function
 
         Friend Function InferRecordConstructor(ctorName As String, expr As CallExprNode, scope As InferScope) As AxType
+            Dim decl As RecordDeclaration = Nothing
+            If Not _recordDecls.TryGetValue(ctorName, decl) Then
+                Fail(expr.Span, DiagnosticCodes.IRUnsupported, "record type '" & ctorName & "' is not defined", Nothing)
+            End If
+            If decl.TypeParameters IsNot Nothing AndAlso decl.TypeParameters.Count > 0 Then
+                If expr.Arguments.Count <> decl.Fields.Count Then
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                         "record '" & ctorName & "' expects " & decl.Fields.Count & " field argument(s), found " & expr.Arguments.Count,
+                         "pass fields in declaration order: " & String.Join(", ", decl.Fields.Select(Function(f) f.Name)))
+                End If
+                Dim argTypes As New List(Of AxType)()
+                For Each argExpr In expr.Arguments
+                    Dim at = InferExpr(argExpr, scope)
+                    If at.IsVoid OrElse at.IsVector Then Fail(argExpr.Span, DiagnosticCodes.IRTypeMismatch, "record field value must be a value type", Nothing)
+                    argTypes.Add(at)
+                Next
+                Dim bindings As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+                For i As Integer = 0 To decl.Fields.Count - 1
+                    If Not TryMatchTypeTemplate(decl.Fields(i).TypeAnnotation, argTypes(i), decl.TypeParameters, bindings) Then
+                        Fail(expr.Arguments(i).Span, DiagnosticCodes.IRTypeMismatch, "field '" & decl.Fields(i).Name & "' of generic record '" & ctorName & "' has an incompatible argument type " & argTypes(i).Describe(), Nothing)
+                    End If
+                Next
+                Dim typeArgs As New List(Of AxType)()
+                For Each tp In decl.TypeParameters
+                    Dim bound As AxType = Nothing
+                    If Not bindings.TryGetValue(tp, bound) Then
+                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                             "cannot infer type parameter '" & tp & "' of generic record '" & ctorName & "' from the constructor arguments",
+                             "annotate the binding with the full record type, e.g. (" & ctorName & " " & String.Join(" ", decl.TypeParameters) & ")")
+                    End If
+                    typeArgs.Add(bound)
+                Next
+                Dim recTypeGen = InstantiateGenericRecord(ctorName, typeArgs, expr.Span, "record constructor")
+                For i As Integer = 0 To expr.Arguments.Count - 1
+                    EnsureAssignable(recTypeGen.TupleElements(i), argTypes(i), expr.Arguments(i).Span, "field '" & recTypeGen.RecordFieldNames(i) & "' of record '" & ctorName & "'")
+                Next
+                Return recTypeGen
+            End If
             Dim recType = ResolveRecordType(ctorName, expr.Span, "record constructor")
             If expr.Arguments.Count <> recType.TupleElements.Count Then
                 Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
