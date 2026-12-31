@@ -1447,21 +1447,37 @@ Namespace CodeGen
         Private Function InferLet(expr As LetExprNode, scope As InferScope) As AxType
             Dim child As New InferScope(scope)
             For Each binding In expr.Bindings
+                If binding.IsRebind Then
+                    Dim existingType As AxType = Nothing
+                    If Not child.Vars.TryGetValue(binding.Name, existingType) Then
+                        Fail(binding.Span, DiagnosticCodes.InvalidRebind,
+                             "rebind of '" & binding.Name & "' has no earlier binding in this let",
+                             "declare (name value) earlier in the same let binding list before using (rebind name value)")
+                    End If
+                    If binding.TypeAnnotation IsNot Nothing Then
+                        Dim annotated = ResolveType(binding.TypeAnnotation, binding.TypeAnnotation.Span, "rebind of '" & binding.Name & "'")
+                        EnsureAssignable(existingType, annotated, binding.TypeAnnotation.Span, "rebind of '" & binding.Name & "'")
+                    End If
+                    Dim vt = InferExprExpected(binding.Value, existingType, child, "rebind of '" & binding.Name & "'")
+                    EnsureAssignable(existingType, vt, binding.Value.Span, "rebind of '" & binding.Name & "'")
+                    child.Vars(binding.Name) = existingType
+                    Continue For
+                End If
                 If child.Vars.ContainsKey(binding.Name) Then
-                    Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate let binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
+                    Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate let binding '" & binding.Name & "'", "binding names must be unique (no shadowing); use (rebind " & binding.Name & " value) to update it")
                 Else
                     CheckLocalShadowing(binding.Name, binding.Span, scope, "let binding")
                 End If
-                Dim vt As AxType
+                Dim vt2 As AxType
                 Dim varType As AxType
                 If binding.TypeAnnotation IsNot Nothing Then
                     Dim expected = ResolveType(binding.TypeAnnotation, binding.TypeAnnotation.Span, "let binding '" & binding.Name & "'")
-                    vt = InferExprExpected(binding.Value, expected, child, "let binding '" & binding.Name & "'")
-                    EnsureAssignable(expected, vt, binding.Value.Span, "let binding '" & binding.Name & "'")
+                    vt2 = InferExprExpected(binding.Value, expected, child, "let binding '" & binding.Name & "'")
+                    EnsureAssignable(expected, vt2, binding.Value.Span, "let binding '" & binding.Name & "'")
                     varType = expected
                 Else
-                    vt = InferExpr(binding.Value, child)
-                    varType = vt
+                    vt2 = InferExpr(binding.Value, child)
+                    varType = vt2
                 End If
                 If varType.IsVoid Then
                     Fail(binding.Span, DiagnosticCodes.IRUnsupported, "let binding '" & binding.Name & "' must have a value type", "Unit/unreachable values cannot be bound to variables")
@@ -1475,6 +1491,9 @@ Namespace CodeGen
             Dim child As New InferScope(scope)
             Dim loopTypes As New List(Of AxType)()
             For Each binding In expr.Bindings
+                If binding.IsRebind Then
+                    Fail(binding.Span, DiagnosticCodes.InvalidRebind, "rebind binding is only valid inside let", "use (rebind name value) in a let binding list, not in loop")
+                End If
                 If child.Vars.ContainsKey(binding.Name) Then
                     Fail(binding.Span, DiagnosticCodes.DuplicateBinding, "duplicate loop binding '" & binding.Name & "'", "binding names must be unique (no shadowing)")
                 Else

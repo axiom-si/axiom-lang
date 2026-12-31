@@ -1,4 +1,4 @@
-Namespace Diagnostics
+﻿Namespace Diagnostics
 
     ''' <summary>Catalog used by 'axc explain CODE'.</summary>
     Public Module DiagnosticCatalog
@@ -160,6 +160,9 @@ Namespace Diagnostics
                 New DiagnosticHelpEntry("T2005", "invalid annotation expression",
                     "A machine-checked annotation (for example [@invariant], [@property], [@shape]) contains an expression that does not type-check against the annotated definition, is not pure, or references names outside its scope.",
                     "Write the annotation as a well-typed expression over the annotated parameters/result using only pure prelude and library functions; run axc verify to see the failing claim."),
+                New DiagnosticHelpEntry("T2006", "invalid rebind binding",
+                    "A (rebind name value) binding is outside a let, does not name a binding earlier in the same let, or changes the type of the rebound name.",
+                    "Use (rebind name value) only in a let binding list after a plain (name ...) binding of name; keep the same type, or choose a new distinct name."),
                 New DiagnosticHelpEntry("W2001", "literal index into a multi-field tuple",
                     "A tuple with three or more components is indexed with a constant integer. Positions are silent traps compared to named record fields.",
                     "Declare a record with named fields and use (.field value), or destructure the tuple with a tuple pattern in match; named construction (make Record ...) is preferred."),

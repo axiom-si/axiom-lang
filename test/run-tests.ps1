@@ -2372,6 +2372,21 @@ try {
     $r = Invoke-Axc @("--safe", $safeDiv)
     Check "safe rejects unguarded div with S0002" ($r.ExitCode -eq 1 -and $r.StdOut -like "*S0002*")
 
+    $rebindOk = Join-Path $v1Tmp "rebind_ok.axm"
+    [System.IO.File]::WriteAllText($rebindOk, "(let ((x 1) (rebind x (+ x 41)))`n  (println x))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $rebindOk)
+    Check "rebind updates binding value in order" ($r.ExitCode -eq 0 -and $r.StdOut -like "*42*")
+
+    $rebindBad = Join-Path $v1Tmp "rebind_unbound.axm"
+    [System.IO.File]::WriteAllText($rebindBad, "(let ((x 1) (rebind y 2)) (println x))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $rebindBad)
+    Check "rebind of unbound name reports T2006" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2006*")
+
+    $rebindLoop = Join-Path $v1Tmp "rebind_loop.axm"
+    [System.IO.File]::WriteAllText($rebindLoop, "(loop ((x 0) (rebind x 1)) x)`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("--ir", $rebindLoop)
+    Check "rebind inside loop reports T2006" ($r.ExitCode -ne 0 -and $r.StdOut -like "*T2006*")
+
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1
     Check "diagnostic catalog covers all emitted codes" ($LASTEXITCODE -eq 0)

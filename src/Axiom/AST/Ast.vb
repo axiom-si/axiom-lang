@@ -1,4 +1,4 @@
-Imports System.Numerics
+﻿Imports System.Numerics
 Imports Axiom.Diagnostics
 
 Namespace Syntax
@@ -79,12 +79,14 @@ Namespace Syntax
         Public ReadOnly Property Name As String
         Public ReadOnly Property TypeAnnotation As TypeNode
         Public Property Value As ExprNode
+        Public ReadOnly Property IsRebind As Boolean
 
-        Public Sub New(name As String, typeNode As TypeNode, value As ExprNode, span As SourceSpan)
+        Public Sub New(name As String, typeNode As TypeNode, value As ExprNode, span As SourceSpan, Optional isRebind As Boolean = False)
             MyBase.New(span)
             Me.Name = name
             Me.TypeAnnotation = typeNode
             Me.Value = value
+            Me.IsRebind = isRebind
         End Sub
     End Class
 

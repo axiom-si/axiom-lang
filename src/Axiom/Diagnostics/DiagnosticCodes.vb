@@ -67,6 +67,7 @@
         Public Const NonExhaustiveMatch As String = "T2003"
         Public Const NameCollision As String = "T2004"
         Public Const AnnotationExpressionInvalid As String = "T2005"
+        Public Const InvalidRebind As String = "T2006"
 
         ' Non-fatal structural diagnostics
         Public Const TupleLiteralIndexWarning As String = "W2001"

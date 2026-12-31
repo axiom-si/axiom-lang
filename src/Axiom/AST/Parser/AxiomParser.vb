@@ -1,4 +1,4 @@
-Imports Axiom.Diagnostics
+﻿Imports Axiom.Diagnostics
 
 Namespace Syntax
 
@@ -667,8 +667,36 @@ Namespace Syntax
                     Continue For
                 End If
                 Dim b = TryCast(item, SList)
+                Dim isRebind = False
+                Dim headTok = If(b IsNot Nothing AndAlso b.Items.Count >= 1, AtomToken(b.Items(0)), Nothing)
+                If b IsNot Nothing AndAlso b.Items.Count >= 2 AndAlso headTok IsNot Nothing AndAlso
+                   (headTok.Kind = TokenKind.Keyword OrElse headTok.Kind = TokenKind.ValueIdentifier) AndAlso
+                   String.Equals(headTok.Text, "rebind", StringComparison.Ordinal) Then
+                    isRebind = True
+                    If b.Items.Count <> 3 AndAlso b.Items.Count <> 4 Then
+                        Report(DiagnosticCodes.MalformedForm, item.Span, "rebind binding must be (rebind name value) or (rebind name Type value)", "example: (rebind x (+ x 1))")
+                        Continue For
+                    End If
+                    Dim rtok = TryValueIdentifier(b.Items(1))
+                    If rtok Is Nothing Then
+                        Report(DiagnosticCodes.MalformedForm, b.Items(1).Span, "rebind target must be a lowercase value identifier", "example: (rebind x (+ x 1))")
+                        Continue For
+                    End If
+                    Dim rb As BindingNode
+                    If b.Items.Count = 3 Then
+                        rb = New BindingNode(rtok.Text, Nothing, ParseExpr(b.Items(2)), b.Span, True)
+                    Else
+                        rb = New BindingNode(rtok.Text, ParseType(b.Items(2)), ParseExpr(b.Items(3)), b.Span, True)
+                    End If
+                    If pending.Count > 0 Then
+                        rb.AttachAnnotations(pending)
+                        pending.Clear()
+                    End If
+                    result.Add(rb)
+                    Continue For
+                End If
                 If b Is Nothing OrElse (b.Items.Count <> 2 AndAlso b.Items.Count <> 3) Then
-                    Report(DiagnosticCodes.MalformedForm, item.Span, "binding must be (name value) or (name Type value)", "example: (x 1) or (x Int 1)")
+                    Report(DiagnosticCodes.MalformedForm, item.Span, "binding must be (name value), (name Type value), or (rebind name value)", "example: (x 1), (x Int 1), or (rebind x (+ x 1))")
                     Continue For
                 End If
                 Dim nameTok = TryValueIdentifier(b.Items(0))
