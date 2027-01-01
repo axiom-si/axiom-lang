@@ -138,9 +138,9 @@ Namespace CodeGen.Verification
                                           bindings As List(Of String), checks As List(Of String),
                                           boundDims As HashSet(Of String))
             spec = If(spec, "").Trim()
-            Dim bracketIdx = spec.IndexOf "["c
+            Dim bracketIdx = spec.IndexOf("[")
             If bracketIdx <= 0 Then Return
-            Dim closeIdx = spec.LastIndexOf "]"c
+            Dim closeIdx = spec.LastIndexOf("]")
             If closeIdx <= bracketIdx Then Return
             Dim paramName = spec.Substring(0, bracketIdx).Trim()
             Dim dimText = spec.Substring(bracketIdx + 1, closeIdx - bracketIdx - 1)
