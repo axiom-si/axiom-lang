@@ -3,6 +3,20 @@
 Namespace CodeGen.Models
 
     ''' <summary>Semantic type used during LLVM IR type inference and emission.</summary>
+    Friend NotInheritable Class DataCtorInfo
+        Public ReadOnly Property Name As String
+        Public ReadOnly Property Tag As Integer
+        Public ReadOnly Property FieldNames As IReadOnlyList(Of String)
+        Public ReadOnly Property FieldTypes As IReadOnlyList(Of AxType)
+
+        Public Sub New(name As String, tag As Integer, fieldNames As IEnumerable(Of String), fieldTypes As IEnumerable(Of AxType))
+            Me.Name = name
+            Me.Tag = tag
+            Me.FieldNames = New List(Of String)(fieldNames).AsReadOnly()
+            Me.FieldTypes = New List(Of AxType)(fieldTypes).AsReadOnly()
+        End Sub
+    End Class
+
     Friend NotInheritable Class AxType
         Public Shared ReadOnly UnitType As New AxType(AxKind.Unit, IRType.Void)
         Public Shared ReadOnly BottomType As New AxType(AxKind.Bottom, IRType.Void)
@@ -26,6 +40,7 @@ Namespace CodeGen.Models
         Public ReadOnly Property FunctionReturn As AxType
         Public ReadOnly Property HandleName As String
         Public ReadOnly Property IntegerTag As String
+        Public ReadOnly Property DataConstructors As IReadOnlyList(Of DataCtorInfo)
 
         Private Sub New(kind As AxKind, irType As IRType,
                         Optional elementType As AxType = Nothing,
@@ -38,7 +53,8 @@ Namespace CodeGen.Models
                         Optional handleName As String = Nothing,
                         Optional recordName As String = Nothing,
                         Optional recordFieldNames As IReadOnlyList(Of String) = Nothing,
-                        Optional integerTag As String = Nothing)
+                        Optional integerTag As String = Nothing,
+                        Optional dataConstructors As IReadOnlyList(Of DataCtorInfo) = Nothing)
             Me.Kind = kind
             Me.IRType = irType
             Me.ElementType = elementType
@@ -52,6 +68,7 @@ Namespace CodeGen.Models
             Me.FunctionReturn = functionReturn
             Me.HandleName = handleName
             Me.IntegerTag = integerTag
+            Me.DataConstructors = dataConstructors
         End Sub
 
         Public Shared Function ArrayOf(elementType As AxType) As AxType
@@ -100,6 +117,23 @@ Namespace CodeGen.Models
             Dim list = New List(Of AxType)(fieldTypes).AsReadOnly()
             Dim names = New List(Of String)(fieldNames).AsReadOnly()
             Return New AxType(AxKind.RecordValue, IRType.Ptr, tupleElements:=list, recordName:=name, recordFieldNames:=names)
+        End Function
+
+        Public Shared Function DataOf(name As String, ctors As IEnumerable(Of DataCtorInfo)) As AxType
+            Dim list = New List(Of DataCtorInfo)(ctors).AsReadOnly()
+            Return New AxType(AxKind.DataValue, IRType.Ptr, recordName:=name, dataConstructors:=list)
+        End Function
+        Public ReadOnly Property IsData As Boolean
+            Get
+                Return Kind = AxKind.DataValue
+            End Get
+        End Property
+        Public Function FindDataCtor(name As String) As DataCtorInfo
+            If DataConstructors Is Nothing Then Return Nothing
+            For Each c In DataConstructors
+                If String.Equals(c.Name, name, StringComparison.Ordinal) Then Return c
+            Next
+            Return Nothing
         End Function
 
         Public Function FieldIndex(fieldName As String) As Integer
@@ -322,7 +356,7 @@ Namespace CodeGen.Models
             Get
                 Return Kind = AxKind.VecValue OrElse Kind = AxKind.OptValue OrElse Kind = AxKind.ResValue OrElse
                        Kind = AxKind.ListValue OrElse Kind = AxKind.SetValue OrElse Kind = AxKind.MapValue OrElse
-                       Kind = AxKind.RefValue OrElse Kind = AxKind.TupleValue OrElse Kind = AxKind.RecordValue OrElse Kind = AxKind.FunctionValue OrElse
+                       Kind = AxKind.RefValue OrElse Kind = AxKind.TupleValue OrElse Kind = AxKind.RecordValue OrElse Kind = AxKind.DataValue OrElse Kind = AxKind.FunctionValue OrElse
                        Kind = AxKind.HandleValue OrElse Kind = AxKind.BytesValue
             End Get
         End Property
@@ -348,6 +382,19 @@ Namespace CodeGen.Models
                     If TupleElements.Count <> other.TupleElements.Count Then Return False
                     For i As Integer = 0 To TupleElements.Count - 1
                         If Not TupleElements(i).SameAs(other.TupleElements(i)) Then Return False
+                    Next
+                    Return True
+                Case AxKind.DataValue
+                    If Not String.Equals(RecordName, other.RecordName, StringComparison.Ordinal) Then Return False
+                    If DataConstructors Is Nothing OrElse other.DataConstructors Is Nothing Then Return False
+                    If DataConstructors.Count <> other.DataConstructors.Count Then Return False
+                    For i As Integer = 0 To DataConstructors.Count - 1
+                        Dim ca = DataConstructors(i), cb = other.DataConstructors(i)
+                        If Not String.Equals(ca.Name, cb.Name, StringComparison.Ordinal) Then Return False
+                        If ca.FieldTypes.Count <> cb.FieldTypes.Count Then Return False
+                        For j As Integer = 0 To ca.FieldTypes.Count - 1
+                            If Not ca.FieldTypes(j).SameAs(cb.FieldTypes(j)) Then Return False
+                        Next
                     Next
                     Return True
                 Case AxKind.FunctionValue
@@ -403,7 +450,7 @@ Namespace CodeGen.Models
                 Case AxKind.TupleValue
                     Dim parts = TupleElements.Select(Function(t) t.Describe())
                     Return "(Tuple " & String.Join(" ", parts) & ")"
-                Case AxKind.RecordValue
+                Case AxKind.RecordValue, AxKind.DataValue
                     Return If(String.IsNullOrEmpty(RecordName), "Record", RecordName)
                 Case AxKind.FunctionValue
                     Dim ps = If(FunctionParameters Is Nothing, Enumerable.Empty(Of String)(), FunctionParameters.Select(Function(t) t.Describe()))

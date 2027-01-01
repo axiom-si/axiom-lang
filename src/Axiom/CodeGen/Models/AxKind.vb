@@ -34,6 +34,7 @@
         TupleValue
         ' Heap allocated named record (runtime AxTuple* layout, nominal identity). 
         RecordValue
+        DataValue
         ' First-class function / closure pointer (uniform word ABI). 
         FunctionValue
         ' Opaque standard-library handle (Dsu, Heap, Deque, SegTree, Fenwick, Graph, Rng). 
