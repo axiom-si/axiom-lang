@@ -1,0 +1,7 @@
+(use io [println])
+[@invariant "(>= n 0)"]
+(defn fact (n Int) -> Int
+  (if (<= n 1) 1 (* n (fact (- n 1)))))
+[@test "fact with invariant"]
+(defn test_fact -> Bool
+  (debug_audit_test (= (fact 5) 120)))

@@ -337,7 +337,7 @@ Namespace CodeGen.Verification
                 For Each cl In condN.Clauses
                     WalkExpr(cl.Condition, action) : WalkExpr(cl.Result, action)
                 Next
-                For Each b In condN.ElseBody : WalkExpr(b, action) : Next
+                WalkExpr(condN.ElseBody, action)
                 Return
             End If
             Dim logicalN = TryCast(e, LogicalExprNode)

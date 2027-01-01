@@ -1,0 +1,1 @@
+{"name":"ShapeTest","outputType":"executable","outputName":"ShapeTest","outputDirectory":"bin","targetTriple":"x86_64-pc-windows-msvc","sources":{"include":["shape_test.axm"]},"references":["../../../bcl/src/Tensor/Tensor.axproj"]}

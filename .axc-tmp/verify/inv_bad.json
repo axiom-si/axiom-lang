@@ -1,0 +1,1 @@
+{"ok":false,"project":".axc-tmp/verify/inv_bad.axm","sources_sha256":"5799f48e4f5f6081227c580051a003b3535f38cfc1cbdf1f86f359df3b552dd7","fmt_idempotent":true,"audit":{"tests":0,"failed":null},"invariants":{"checked":1},"shapes":{"checked":0},"gradcheck":{"functions":0},"properties":{"checked":0},"pure":{"checked":0,"violations":0}}

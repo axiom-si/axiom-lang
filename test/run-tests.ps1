@@ -2555,6 +2555,44 @@ try {
     $r = Invoke-Axc @("build", $extProj, "--diags=json")
     $j = Convert-Json $r.StdOut
     Check "external record field buffer write emits W2006" ($r.ExitCode -eq 0 -and (Get-Codes $j) -contains "W2006")
+
+    # 23b. axc verify: annotation validation, invariant instrumentation, purity and verify.json.
+    $invOk = Join-Path $v2Tmp "inv_ok.axm"
+    [System.IO.File]::WriteAllText($invOk, "(use io [println])`n[@invariant ""(>= n 0)""]`n(defn fact (n Int) -> Int`n  (if (<= n 1) 1 (* n (fact (- n 1)))))`n[@test ""fact with invariant""]`n(defn test_fact -> Bool`n  (debug_audit_test (= (fact 5) 120)))`n", $utf8)
+    $invReport = Join-Path $v2Tmp "inv_ok.json"
+    $r = Invoke-Axc @("verify", $invOk, "--report", $invReport, "--out", (Join-Path $v2Tmp "inv_ok.exe"))
+    Check "verify invariant ok exit 0" ($r.ExitCode -eq 0)
+    if (Test-Path $invReport) {
+        $vr = [System.IO.File]::ReadAllText($invReport) | ConvertFrom-Json
+        Check "verify invariant ok json" ($vr.ok -eq $true -and $vr.invariants.checked -ge 1 -and $vr.audit.tests -ge 1)
+    } else {
+        Check "verify invariant ok report exists" $false
+    }
+
+    $invFail = Join-Path $v2Tmp "inv_fail.axm"
+    [System.IO.File]::WriteAllText($invFail, "[@invariant ""(> n 100)""]`n(defn fact (n Int) -> Int`n  (if (<= n 1) 1 (* n (fact (- n 1)))))`n[@test ""impossible invariant""]`n(defn test_fact -> Bool`n  (debug_audit_test (= (fact 5) 120)))`n", $utf8)
+    $r = Invoke-Axc @("verify", $invFail)
+    Check "verify invariant violation exit 1" ($r.ExitCode -eq 1)
+
+    $invBad = Join-Path $v2Tmp "inv_bad.axm"
+    [System.IO.File]::WriteAllText($invBad, "[@invariant ""(>= n""]`n(defn f (n Int) -> Int n)`n", $utf8)
+    $r = Invoke-Axc @("verify", $invBad)
+    Check "verify malformed invariant exit 1" ($r.ExitCode -eq 1)
+
+    $impure = Join-Path $v2Tmp "impure_check.axm"
+    [System.IO.File]::WriteAllText($impure, "[@pure]`n(defn f (x Int) -> Int`n  (let ((v (Vec Int) (vec))) (push! v x) (at v 0)))`n", $utf8)
+    $r = Invoke-Axc @("verify", $impure)
+    Check "verify pure violation exit 1" ($r.ExitCode -eq 1)
+
+    # shape verify requires a project referencing Tensor
+    $shapeDir = Join-Path $v2Tmp "shape_verify"
+    New-Item -ItemType Directory -Force -Path $shapeDir | Out-Null
+    $shapeProj = Join-Path $shapeDir "ShapeVerify.axproj"
+    $shapeSrc = Join-Path $shapeDir "shape_verify.axm"
+    [System.IO.File]::WriteAllText($shapeProj, '{"name":"ShapeVerify","outputType":"executable","outputName":"ShapeVerify","outputDirectory":"bin","targetTriple":"x86_64-pc-windows-msvc","sources":{"include":["shape_verify.axm"]},"references":["../../../bcl/src/Tensor/Tensor.axproj"]}', $utf8)
+    [System.IO.File]::WriteAllText($shapeSrc, "[@shape ""a [2 3]""]`n(defn shape_probe (a F64Tensor) -> Int`n  (tensor_f64_size a))`n[@test ""shape ok""]`n(defn test_shape -> Bool`n  (debug_audit_test (= (shape_probe (tensor_f64_from_rows [[1.0 2.0 3.0] [4.0 5.0 6.0]])) 6)))`n", $utf8)
+    $r = Invoke-Axc @("verify", $shapeProj, "--out", (Join-Path $shapeDir "shape_verify.exe"))
+    Check "verify shape ok exit 0" ($r.ExitCode -eq 0)
 } finally {
     if (Test-Path $v2Tmp) { Remove-Item $v2Tmp -Recurse -Force }
 }

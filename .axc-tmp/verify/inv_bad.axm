@@ -1,0 +1,2 @@
+[@invariant "(>= n"]
+(defn f (n Int) -> Int n)

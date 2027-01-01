@@ -1,0 +1,3 @@
+[@pure]
+(defn f (x Int) -> Int
+  (let ((v (Vec Int) (vec))) (push! v x) (at v 0)))

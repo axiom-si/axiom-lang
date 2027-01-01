@@ -1,0 +1,8 @@
+[@shape "a [2 3]" "b [3 2]"]
+(defn matmul_check (a F64Tensor) (b F64Tensor) -> F64Tensor
+  (tensor_f64_matmul a b))
+[@test "shape violation traps"]
+(defn test_shape -> Bool
+  (let ((a (tensor_f64_from_rows [[1.0 2.0 3.0] [4.0 5.0 6.0]]))
+        (b (tensor_f64_from_rows [[1.0 2.0 3.0] [4.0 5.0 6.0]])))
+    (debug_audit_test (= (tensor_f64_size (matmul_check a b)) 4))))

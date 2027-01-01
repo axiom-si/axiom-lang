@@ -1,0 +1,6 @@
+[@invariant "(> n 100)"]
+(defn fact (n Int) -> Int
+  (if (<= n 1) 1 (* n (fact (- n 1)))))
+[@test "fact with impossible invariant"]
+(defn test_fact -> Bool
+  (debug_audit_test (= (fact 5) 120)))

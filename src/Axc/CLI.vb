@@ -392,7 +392,7 @@ Public Module CLI
         Dim hasTestAnnotations As Boolean = False
         For Each sourcePath In sourcePaths
             Dim preview = System.IO.File.ReadAllText(sourcePath, Encoding.UTF8)
-            If preview.Contains("[@test]") OrElse preview.Contains("[@test ") Then hasTestAnnotations = True
+            If preview.Contains("[@test") Then hasTestAnnotations = True
         Next
         If hasTestAnnotations Then
             For Each bclDir In {Path.Combine("bcl", "src", "Json"), Path.Combine("bcl", "src", "DebugAudit")}
@@ -528,7 +528,7 @@ Public Module CLI
         ' 9. Build verify.json.
         Dim json As New StringBuilder()
         json.Append("{""ok"":").Append(If(ok, "true", "false"))
-        json.Append(",""project"":").Append(AnnotationCollector.JsonQuote(file))
+        json.Append(",""project"":""" & file.Replace("\", "\\").Replace("""", "\""") & """")
         json.Append(",""sources_sha256"":""").Append(sourcesSha.ToString()).Append("""")
         json.Append(",""fmt_idempotent"":").Append(If(fmtIdempotent, "true", "false"))
         json.Append(",""audit"":{""tests"":").Append(testCount).Append(",""failed"":").Append(If(auditFailures < 0, "null", auditFailures.ToString())).Append("}")
