@@ -1,2 +1,14 @@
+DebugAudit: 0 capture(s), 0 failure(s), 8 record(s)
+--- Captures (Name | Value) ---
+  <no captures>
+--- Records (Time | Kind | Level | Message | Location | Elapsed(ms) | Status) ---
+  [Mark] [inf] test = cnn: forward shapes, softmax, loss decrease, accuracy and optional CUDA parity (main) @ __axc_audit_runner.axm:5 0.0ms status=true
+  [Scope] [debug] scope cnn: forward shapes, softmax, loss decrease, accuracy and optional CUDA parity finished (<unknown>) @ <unknown>:-1 108.0ms status=true
+  [Mark] [inf] test = gnn: adjacency normalization, masked loss, training and optional CUDA parity (main) @ __axc_audit_runner.axm:9 0.0ms status=true
+  [Scope] [debug] scope gnn: adjacency normalization, masked loss, training and optional CUDA parity finished (<unknown>) @ <unknown>:-1 174.0ms status=true
+  [Mark] [inf] test = snn: temporal spikes, rate readout, surrogate BPTT and optional CUDA parity (main) @ __axc_audit_runner.axm:13 0.0ms status=true
+  [Scope] [debug] scope snn: temporal spikes, rate readout, surrogate BPTT and optional CUDA parity finished (<unknown>) @ <unknown>:-1 296.0ms status=true
+  [Mark] [inf] test = lnn: liquid state dynamics, BPTT training and optional CUDA parity (main) @ __axc_audit_runner.axm:17 0.0ms status=true
+  [Scope] [debug] scope lnn: liquid state dynamics, BPTT training and optional CUDA parity finished (<unknown>) @ <unknown>:-1 309.0ms status=true
 
 

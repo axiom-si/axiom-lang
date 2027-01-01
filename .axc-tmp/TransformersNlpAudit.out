@@ -1,2 +1,14 @@
+DebugAudit: 0 capture(s), 0 failure(s), 8 record(s)
+--- Captures (Name | Value) ---
+  <no captures>
+--- Records (Time | Kind | Level | Message | Location | Elapsed(ms) | Status) ---
+  [Mark] [inf] test = transformer: layer norm, attention mask, GELU, positions and encoder layer (main) @ __axc_audit_runner.axm:5 0.0ms status=true
+  [Scope] [debug] scope transformer: layer norm, attention mask, GELU, positions and encoder layer finished (<unknown>) @ <unknown>:-1 1.0ms status=true
+  [Mark] [inf] test = bert: embeddings, two encoder layers, pooler, classification and MLM heads (main) @ __axc_audit_runner.axm:9 0.0ms status=true
+  [Scope] [debug] scope bert: embeddings, two encoder layers, pooler, classification and MLM heads finished (<unknown>) @ <unknown>:-1 4e+01ms status=true
+  [Mark] [inf] test = t5: relative buckets, encoder/decoder forward logits and greedy decoding (main) @ __axc_audit_runner.axm:13 0.0ms status=true
+  [Scope] [debug] scope t5: relative buckets, encoder/decoder forward logits and greedy decoding finished (<unknown>) @ <unknown>:-1 16.0ms status=true
+  [Mark] [inf] test = nlp: Hugging Face tokenizer loading, encode/decode roundtrip and sequence helpers (main) @ __axc_audit_runner.axm:17 0.0ms status=true
+  [Scope] [debug] scope nlp: Hugging Face tokenizer loading, encode/decode roundtrip and sequence helpers finished (<unknown>) @ <unknown>:-1 3471.0ms status=true
 
 
