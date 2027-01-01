@@ -860,6 +860,33 @@ Namespace CodeGen
             If fieldCallee IsNot Nothing AndAlso fieldCallee.Kind = IdentifierKind.FieldAccessor AndAlso fieldCallee.Text.Length > 1 Then
                 Dim fieldName = fieldCallee.Text.Substring(1)
                 Dim recvType = TypeOfExpr(callExpr.Arguments(0))
+                If recvType.IsData Then
+                    Dim dataIdx As Integer = -1
+                    Dim fieldT As AxType = Nothing
+                    Dim uniformOk = True
+                    For Each dc In recvType.DataConstructors
+                        Dim thisIdx = -1
+                        For fi As Integer = 0 To dc.FieldNames.Count - 1
+                            If String.Equals(dc.FieldNames(fi), fieldName, StringComparison.Ordinal) Then
+                                thisIdx = fi
+                                fieldT = dc.FieldTypes(fi)
+                            End If
+                        Next
+                        If thisIdx < 0 Then
+                            uniformOk = False
+                        ElseIf dataIdx < 0 Then
+                            dataIdx = thisIdx
+                        ElseIf dataIdx <> thisIdx Then
+                            uniformOk = False
+                        End If
+                    Next
+                    If Not uniformOk OrElse dataIdx < 0 Then
+                        Fail(callExpr.Span, DiagnosticCodes.IRUnsupported, "field access '." & fieldName & "' on data '" & recvType.Describe() & "' is not supported when the field is absent or at different positions in some constructors", "use match to destructure the data value")
+                    End If
+                    Dim recvD = EmitExpr(ctx, callExpr.Arguments(0))
+                    Dim wordD = CallRuntime(ctx, "axm_tuple_get", IRType.I64, recvD, IRConstant.Int(dataIdx + 1, 64))
+                    Return EmitFromWord(ctx, wordD, fieldT)
+                End If
                 Dim idx = recvType.FieldIndex(fieldName)
                 If idx < 0 Then
                     Fail(callExpr.Span, DiagnosticCodes.IRTypeMismatch, "record '" & recvType.RecordName & "' has no field '" & fieldName & "'", Nothing)

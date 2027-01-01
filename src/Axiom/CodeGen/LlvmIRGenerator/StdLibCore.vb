@@ -180,49 +180,146 @@ Namespace CodeGen
         ' Comparability / printability checks
         ' -----------------------------------------------------------------
 
+        Private Sub EmitDataEqualityFunctionBody(ctx As FunctionContext, t As AxType)
+            Dim wa = New IRRegister("a", IRType.I64)
+            Dim wb = New IRRegister("b", IRType.I64)
+            Dim pa = EmitToPtr(ctx, wa)
+            Dim pb = EmitToPtr(ctx, wb)
+            Dim tagA = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(0, 64))
+            Dim tagB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(0, 64))
+            Dim resSlot = EmitAlloca(ctx, IRType.I1, "deqres")
+            EmitStore(ctx, resSlot, IRType.I1, IRConstant.Bool(False))
+            Dim endBlock = NewBlock(ctx, "deq_end")
+            For Each dc In t.DataConstructors
+                Dim cA = EmitCompare(ctx, IRCompareOp.EQ, tagA, IRConstant.Int(dc.Tag, 64), IRType.I64)
+                Dim cB = EmitCompare(ctx, IRCompareOp.EQ, tagB, IRConstant.Int(dc.Tag, 64), IRType.I64)
+                Dim cond = EmitBinary(ctx, IRBinaryOp.And, cA, cB, IRType.I1)
+                Dim deqCaseBlk = NewBlock(ctx, "deq_case")
+                Dim deqNextBlk = NewBlock(ctx, "deq_next")
+                EmitCondBr(ctx, cond, deqCaseBlk.Label, deqNextBlk.Label)
+                SwitchBlock(ctx, deqCaseBlk)
+                Dim eq As IRValue = IRConstant.Bool(True)
+                For fi As Integer = 0 To dc.FieldTypes.Count - 1
+                    Dim ft = dc.FieldTypes(fi)
+                    Dim fa = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(fi + 1, 64))
+                    Dim fb = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(fi + 1, 64))
+                    Dim fe As IRValue
+                    If ft.IsData Then
+                        Dim nfn = GetEqualityFunction(ft)
+                        Dim nw = EmitCall(ctx, IRType.I64, New IRGlobalRef(nfn, IRType.Ptr), New IRValue() {IRConstant.NullPtr(), fa, fb})
+                        fe = EmitCompare(ctx, IRCompareOp.NE, nw, IRConstant.Int(0, 64), IRType.I64)
+                    Else
+                        fe = EmitEqWords(ctx, fa, fb, ft)
+                    End If
+                    eq = EmitBinary(ctx, IRBinaryOp.And, eq, fe, IRType.I1)
+                Next
+                EmitStore(ctx, resSlot, IRType.I1, eq)
+                EmitBr(ctx, endBlock.Label)
+                SwitchBlock(ctx, deqNextBlk)
+            Next
+            EmitBr(ctx, endBlock.Label)
+            SwitchBlock(ctx, endBlock)
+            Dim res = EmitLoad(ctx, resSlot, IRType.I1)
+            EmitRet(ctx, EmitCast(ctx, IRCastOp.ZExt, res, IRType.I1, IRType.I64))
+        End Sub
+
+        Private Sub EmitDataCompareFunctionBody(ctx As FunctionContext, t As AxType)
+            Dim wa = New IRRegister("a", IRType.I64)
+            Dim wb = New IRRegister("b", IRType.I64)
+            Dim pa = EmitToPtr(ctx, wa)
+            Dim pb = EmitToPtr(ctx, wb)
+            Dim tagA = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(0, 64))
+            Dim tagB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(0, 64))
+            Dim resSlot = EmitAlloca(ctx, IRType.I32, "dcmpres")
+            EmitStore(ctx, resSlot, IRType.I32, CallRuntime(ctx, "axm_cmp_i64", IRType.I32, tagA, tagB))
+            Dim endBlock = NewBlock(ctx, "dcmp_end")
+            For Each dc In t.DataConstructors
+                Dim cA = EmitCompare(ctx, IRCompareOp.EQ, tagA, IRConstant.Int(dc.Tag, 64), IRType.I64)
+                Dim cB = EmitCompare(ctx, IRCompareOp.EQ, tagB, IRConstant.Int(dc.Tag, 64), IRType.I64)
+                Dim cond = EmitBinary(ctx, IRBinaryOp.And, cA, cB, IRType.I1)
+                Dim dcmpCaseBlk = NewBlock(ctx, "dcmp_case")
+                Dim dcmpNextBlk = NewBlock(ctx, "dcmp_next")
+                EmitCondBr(ctx, cond, dcmpCaseBlk.Label, dcmpNextBlk.Label)
+                SwitchBlock(ctx, dcmpCaseBlk)
+                Dim gcmp As IRValue = IRConstant.Int(1, 32)
+                For fi As Integer = dc.FieldTypes.Count - 1 To 0 Step -1
+                    Dim ft = dc.FieldTypes(fi)
+                    Dim fa = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(fi + 1, 64))
+                    Dim fb = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(fi + 1, 64))
+                    Dim fc As IRValue
+                    If ft.IsData Then
+                        Dim nfn = GetCompareFunction(ft)
+                        Dim nw = EmitCall(ctx, IRType.I64, New IRGlobalRef(nfn, IRType.Ptr), New IRValue() {IRConstant.NullPtr(), fa, fb})
+                        fc = EmitCast(ctx, IRCastOp.Trunc, nw, IRType.I64, IRType.I32)
+                    Else
+                        fc = EmitCompareWords(ctx, fa, fb, ft)
+                    End If
+                    Dim fIsEq = EmitCompare(ctx, IRCompareOp.EQ, fc, IRConstant.Int(1, 32), IRType.I32)
+                    gcmp = EmitSelect(ctx, fIsEq, gcmp, fc, IRType.I32)
+                Next
+                EmitStore(ctx, resSlot, IRType.I32, gcmp)
+                EmitBr(ctx, endBlock.Label)
+                SwitchBlock(ctx, dcmpNextBlk)
+            Next
+            EmitBr(ctx, endBlock.Label)
+            SwitchBlock(ctx, endBlock)
+            Dim res = EmitLoad(ctx, resSlot, IRType.I32)
+            EmitRet(ctx, EmitCast(ctx, IRCastOp.ZExt, res, IRType.I32, IRType.I64))
+        End Sub
+
         Friend Sub EnsureStdComparable(t As AxType, span As SourceSpan, context As String)
+            EnsureStdComparableVisited(t, span, context, New HashSet(Of AxType)())
+        End Sub
+
+        Private Sub EnsureStdComparableVisited(t As AxType, span As SourceSpan, context As String, visited As HashSet(Of AxType))
             If t Is Nothing Then Return
+            If Not visited.Add(t) Then Return
             Select Case t.Kind
                 Case AxKind.FunctionValue, AxKind.HandleValue
                     Fail(span, DiagnosticCodes.IRTypeMismatch, "type " & t.Describe() & " is not comparable (" & context & ")", "functions and opaque handles cannot be compared, hashed or used as Map/Set keys")
                 Case AxKind.ArrayValue, AxKind.VectorValue, AxKind.BytesValue
                     Fail(span, DiagnosticCodes.IRUnsupported, "comparison of " & t.Describe() & " is not supported by the LLVM backend (" & context & ")", Nothing)
                 Case AxKind.OptValue, AxKind.ListValue, AxKind.VecValue, AxKind.SetValue, AxKind.RefValue
-                    EnsureStdComparable(t.ElementType, span, context)
+                    EnsureStdComparableVisited(t.ElementType, span, context, visited)
                 Case AxKind.ResValue, AxKind.MapValue
-                    EnsureStdComparable(t.ElementType, span, context)
-                    EnsureStdComparable(t.ValueType, span, context)
+                    EnsureStdComparableVisited(t.ElementType, span, context, visited)
+                    EnsureStdComparableVisited(t.ValueType, span, context, visited)
                 Case AxKind.TupleValue, AxKind.RecordValue
                     For Each et In t.TupleElements
-                        EnsureStdComparable(et, span, context)
+                        EnsureStdComparableVisited(et, span, context, visited)
                     Next
                 Case AxKind.DataValue
                     For Each c In t.DataConstructors
                         For Each et In c.FieldTypes
-                            EnsureStdComparable(et, span, context)
+                            EnsureStdComparableVisited(et, span, context, visited)
                         Next
                     Next
             End Select
         End Sub
 
         Friend Sub EnsureStdPrintable(t As AxType, span As SourceSpan, context As String)
+            EnsureStdPrintableVisited(t, span, context, New HashSet(Of AxType)())
+        End Sub
+
+        Private Sub EnsureStdPrintableVisited(t As AxType, span As SourceSpan, context As String, visited As HashSet(Of AxType))
             If t Is Nothing Then Return
+            If Not visited.Add(t) Then Return
             Select Case t.Kind
                 Case AxKind.FunctionValue, AxKind.ArrayValue, AxKind.VectorValue, AxKind.RefValue, AxKind.BytesValue
                     Fail(span, DiagnosticCodes.IRUnsupported, "type " & t.Describe() & " is not printable (" & context & ")", Nothing)
                 Case AxKind.OptValue, AxKind.ListValue, AxKind.VecValue, AxKind.SetValue
-                    EnsureStdPrintable(t.ElementType, span, context)
+                    EnsureStdPrintableVisited(t.ElementType, span, context, visited)
                 Case AxKind.ResValue, AxKind.MapValue
-                    EnsureStdPrintable(t.ElementType, span, context)
-                    EnsureStdPrintable(t.ValueType, span, context)
+                    EnsureStdPrintableVisited(t.ElementType, span, context, visited)
+                    EnsureStdPrintableVisited(t.ValueType, span, context, visited)
                 Case AxKind.TupleValue, AxKind.RecordValue
                     For Each et In t.TupleElements
-                        EnsureStdPrintable(et, span, context)
+                        EnsureStdPrintableVisited(et, span, context, visited)
                     Next
                 Case AxKind.DataValue
                     For Each c In t.DataConstructors
                         For Each et In c.FieldTypes
-                            EnsureStdPrintable(et, span, context)
+                            EnsureStdPrintableVisited(et, span, context, visited)
                         Next
                     Next
             End Select
@@ -255,6 +352,10 @@ Namespace CodeGen
                                         New IRParameter("clos", IRType.Ptr),
                                         New IRParameter("a", IRType.I64),
                                         New IRParameter("b", IRType.I64))
+            If t.IsData Then
+                EmitDataCompareFunctionBody(ctx, t)
+                Return name
+            End If
             Dim ord = EmitCompareWords(ctx, New IRRegister("a", IRType.I64), New IRRegister("b", IRType.I64), t)
             Dim widened = EmitCast(ctx, IRCastOp.ZExt, ord, IRType.I32, IRType.I64)
             EmitRet(ctx, widened)
@@ -272,6 +373,10 @@ Namespace CodeGen
                                         New IRParameter("clos", IRType.Ptr),
                                         New IRParameter("a", IRType.I64),
                                         New IRParameter("b", IRType.I64))
+            If t.IsData Then
+                EmitDataEqualityFunctionBody(ctx, t)
+                Return name
+            End If
             Dim eq = EmitEqWords(ctx, New IRRegister("a", IRType.I64), New IRRegister("b", IRType.I64), t)
             Dim widened = EmitCast(ctx, IRCastOp.ZExt, eq, IRType.I1, IRType.I64)
             EmitRet(ctx, widened)
@@ -346,24 +451,10 @@ Namespace CodeGen
                     Next
                     Return acc
                 Case AxKind.DataValue
-                    Dim pa = EmitToPtr(ctx, wa)
-                    Dim pb = EmitToPtr(ctx, wb)
-                    Dim tagA = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(0, 64))
-                    Dim tagB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(0, 64))
-                    Dim dacc = CallRuntime(ctx, "axm_cmp_i64", IRType.I32, tagA, tagB)
-                    For Each dc In t.DataConstructors
-                        Dim tagEq = EmitCompare(ctx, IRCompareOp.EQ, tagA, IRConstant.Int(dc.Tag, 64), IRType.I64)
-                        Dim gcmp As IRValue = IRConstant.Int(1, 32)
-                        For fi As Integer = dc.FieldTypes.Count - 1 To 0 Step -1
-                            Dim fa = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(fi + 1, 64))
-                            Dim fb = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(fi + 1, 64))
-                            Dim fc = EmitCompareWords(ctx, fa, fb, dc.FieldTypes(fi))
-                            Dim fIsEq = EmitCompare(ctx, IRCompareOp.EQ, fc, IRConstant.Int(1, 32), IRType.I32)
-                            gcmp = EmitSelect(ctx, fIsEq, gcmp, fc, IRType.I32)
-                        Next
-                        dacc = EmitSelect(ctx, tagEq, gcmp, dacc, IRType.I32)
-                    Next
-                    Return dacc
+                    Dim cfn = GetCompareFunction(t)
+                    Dim cw = EmitCall(ctx, IRType.I64, New IRGlobalRef(cfn, IRType.Ptr),
+                                      New IRValue() {IRConstant.NullPtr(), wa, wb})
+                    Return EmitCast(ctx, IRCastOp.Trunc, cw, IRType.I64, IRType.I32)
                 Case Else
                     Fail(DummySpan(), DiagnosticCodes.IRUnsupported, "cmp for type " & t.Describe() & " is not supported by the LLVM backend", Nothing)
                     Return IRConstant.Int(1, 32)
@@ -439,24 +530,10 @@ Namespace CodeGen
                     Next
                     Return acc
                 Case AxKind.DataValue
-                    Dim pa = EmitToPtr(ctx, wa)
-                    Dim pb = EmitToPtr(ctx, wb)
-                    Dim tagA = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(0, 64))
-                    Dim tagB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(0, 64))
-                    Dim resultEq As IRValue = IRConstant.Bool(False)
-                    For Each dc In t.DataConstructors
-                        Dim cEq As IRValue = EmitBinary(ctx, IRBinaryOp.And,
-                            EmitCompare(ctx, IRCompareOp.EQ, tagA, IRConstant.Int(dc.Tag, 64), IRType.I64),
-                            EmitCompare(ctx, IRCompareOp.EQ, tagB, IRConstant.Int(dc.Tag, 64), IRType.I64), IRType.I1)
-                        For fi As Integer = 0 To dc.FieldTypes.Count - 1
-                            Dim fa = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(fi + 1, 64))
-                            Dim fb = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(fi + 1, 64))
-                            Dim fe = EmitEqWords(ctx, fa, fb, dc.FieldTypes(fi))
-                            cEq = EmitBinary(ctx, IRBinaryOp.And, cEq, fe, IRType.I1)
-                        Next
-                        resultEq = EmitBinary(ctx, IRBinaryOp.[Or], resultEq, cEq, IRType.I1)
-                    Next
-                    Return resultEq
+                    Dim efn = GetEqualityFunction(t)
+                    Dim ew = EmitCall(ctx, IRType.I64, New IRGlobalRef(efn, IRType.Ptr),
+                                      New IRValue() {IRConstant.NullPtr(), wa, wb})
+                    Return EmitCompare(ctx, IRCompareOp.NE, ew, IRConstant.Int(0, 64), IRType.I64)
                 Case Else
                     Fail(DummySpan(), DiagnosticCodes.IRUnsupported, "equality for type " & t.Describe() & " is not supported by the LLVM backend", Nothing)
                     Return IRConstant.Bool(False)
@@ -569,7 +646,12 @@ Namespace CodeGen
                                                    For fi As Integer = 0 To dc.FieldTypes.Count - 1
                                                        CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(" "), IRType.Ptr))
                                                        Dim fw = CallRuntime(ctx, "axm_tuple_get", IRType.I64, dptr, IRConstant.Int(fi + 1, 64))
-                                                       EmitAppendFormattedWord(ctx, sb, fw, dc.FieldTypes(fi))
+                                                       If dc.FieldTypes(fi).IsData Then
+                                                           Dim ffn = GetFormatterFunction(dc.FieldTypes(fi))
+                                                           EmitCall(ctx, IRType.Void, New IRGlobalRef(ffn, IRType.Ptr), New IRValue() {sb, fw})
+                                                       Else
+                                                           EmitAppendFormattedWord(ctx, sb, fw, dc.FieldTypes(fi))
+                                                       End If
                                                    Next
                                                    CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(")"), IRType.Ptr))
                                                End Sub

@@ -102,6 +102,9 @@ Namespace CodeGen
         Private ReadOnly _resolvedGenericRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvingRecords As New HashSet(Of String)(StringComparer.Ordinal)
         Private ReadOnly _typeParamBindings As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+        Private ReadOnly _dataDecls As New Dictionary(Of String, DataDeclaration)(StringComparer.Ordinal)
+        Private ReadOnly _dataConstructors As New Dictionary(Of String, KeyValuePair(Of String, Integer))(StringComparer.Ordinal)
+        Private ReadOnly _resolvedGenericData As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
 
         Private _stringGlobals As Dictionary(Of String, String)
         Private _stringCounter As Integer
@@ -254,14 +257,6 @@ Namespace CodeGen
                 End If
             Next
 
-            For Each form In _forms
-                _currentFileName = FormFile(form)
-                If TypeOf form Is DataDeclaration Then
-                    Fail(form.Span, DiagnosticCodes.IRUnsupported,
-                         "multi-constructor data declarations (algebraic data types) are not supported by the LLVM backend yet",
-                         "use (record Name () (field Type) ...) for named product types; multi-constructor data matching is planned for a later backend stage")
-                End If
-            Next
 
             ' Force resolution of all non-generic records so definition/cycle errors are reported eagerly.
             For Each recordName In _recordDecls.Keys.ToList()
@@ -531,6 +526,13 @@ Namespace CodeGen
                     Case "U64"
                         Return AxType.IntegerType(IRType.I64, "U64")
                     Case Else
+                        If _dataDecls.ContainsKey(named.Name) Then
+                            Dim ddecl As DataDeclaration = _dataDecls(named.Name)
+                            If ddecl.TypeParameters IsNot Nothing AndAlso ddecl.TypeParameters.Count > 0 Then
+                                Fail(span, DiagnosticCodes.IRUnsupported, "generic data type '" & named.Name & "' requires " & ddecl.TypeParameters.Count.ToString() & " type argument(s)", "write (" & named.Name & " " & String.Join(" ", ddecl.TypeParameters) & ") with concrete types")
+                            End If
+                            Return InstantiateDataType(named.Name, New List(Of AxType)(), span, context)
+                        End If
                         If _recordDecls.ContainsKey(named.Name) Then
                             Dim recDecl As RecordDeclaration = _recordDecls(named.Name)
                             If recDecl.TypeParameters IsNot Nothing AndAlso recDecl.TypeParameters.Count > 0 Then
@@ -638,6 +640,19 @@ Namespace CodeGen
                         Dim elem = ResolveType(app.Arguments(0), app.Arguments(0).Span, "element type of " & app.Name & " for " & context)
                         Return AxType.HandleOf(app.Name, elem)
                     Case Else
+                        If _dataDecls.ContainsKey(app.Name) Then
+                            Dim ddecl As DataDeclaration = _dataDecls(app.Name)
+                            If ddecl.TypeParameters Is Nothing OrElse ddecl.TypeParameters.Count <> app.Arguments.Count Then
+                                Fail(span, DiagnosticCodes.IRTypeMismatch, "data type '" & app.Name & "' expects " & If(ddecl.TypeParameters Is Nothing, 0, ddecl.TypeParameters.Count).ToString() & " type argument(s), found " & app.Arguments.Count.ToString(), Nothing)
+                            End If
+                            Dim dargs As New List(Of AxType)()
+                            For Each da In app.Arguments
+                                Dim dt = ResolveType(da, da.Span, "type argument of data '" & app.Name & "' for " & context)
+                                If dt.IsVoid OrElse dt.IsVector OrElse dt.IsBottom Then Fail(da.Span, DiagnosticCodes.IRTypeMismatch, "data type argument must be a value type", Nothing)
+                                dargs.Add(dt)
+                            Next
+                            Return InstantiateDataType(app.Name, dargs, span, context)
+                        End If
                         If _recordDecls.ContainsKey(app.Name) Then
                             Dim gdecl As RecordDeclaration = _recordDecls(app.Name)
                             If gdecl.TypeParameters Is Nothing OrElse gdecl.TypeParameters.Count = 0 Then
@@ -695,6 +710,25 @@ Namespace CodeGen
                     Fail(recDecl.Span, DiagnosticCodes.NameCollision, "record name '" & recDecl.Name & "' conflicts with a function name", "type and value names share the top-level namespace")
                 End If
                 _recordDecls(recDecl.Name) = recDecl
+            Next
+            _dataDecls.Clear()
+            _dataConstructors.Clear()
+            _resolvedGenericData.Clear()
+            For Each form In _forms
+                Dim dataDecl = TryCast(form, DataDeclaration)
+                If dataDecl Is Nothing Then Continue For
+                _currentFileName = FormFile(form)
+                If _dataDecls.ContainsKey(dataDecl.Name) OrElse _recordDecls.ContainsKey(dataDecl.Name) OrElse _functions.ContainsKey(dataDecl.Name) Then
+                    Fail(dataDecl.Span, DiagnosticCodes.NameCollision, "duplicate type name '" & dataDecl.Name & "'", "type names must be unique")
+                End If
+                _dataDecls(dataDecl.Name) = dataDecl
+                For ci As Integer = 0 To dataDecl.Constructors.Count - 1
+                    Dim con = dataDecl.Constructors(ci)
+                    If _dataConstructors.ContainsKey(con.Name) Then
+                        Fail(con.Span, DiagnosticCodes.NameCollision, "duplicate constructor name '" & con.Name & "'", "constructor names must be unique")
+                    End If
+                    _dataConstructors(con.Name) = New KeyValuePair(Of String, Integer)(dataDecl.Name, ci)
+                Next
             Next
             Dim localNames As New HashSet(Of String)(_recordDecls.Keys, StringComparer.Ordinal)
             If _externalRecords IsNot Nothing Then
@@ -840,6 +874,111 @@ Namespace CodeGen
             Return True
         End Function
 
+        Friend Function InstantiateDataType(name As String, argTypes As List(Of AxType), span As SourceSpan, context As String) As AxType
+            Dim decl As DataDeclaration = Nothing
+            If Not _dataDecls.TryGetValue(name, decl) Then
+                Fail(span, DiagnosticCodes.IRUnsupported, "data type '" & name & "' is not defined", Nothing)
+            End If
+            Dim nparams = If(decl.TypeParameters Is Nothing, 0, decl.TypeParameters.Count)
+            If nparams <> argTypes.Count Then
+                Fail(span, DiagnosticCodes.IRTypeMismatch, "data type '" & name & "' expects " & nparams.ToString() & " type argument(s), found " & argTypes.Count.ToString(), Nothing)
+            End If
+            Dim key = name & "<" & String.Join(",", argTypes.Select(Function(t) t.Describe())) & ">"
+            Dim existing As AxType = Nothing
+            If _resolvedGenericData.TryGetValue(key, existing) Then Return existing
+            Dim ctors As New List(Of DataCtorInfo)()
+            For ci As Integer = 0 To decl.Constructors.Count - 1
+                Dim con = decl.Constructors(ci)
+                Dim names As New List(Of String)()
+                For Each fld In con.Fields
+                    names.Add(If(fld.Name, ""))
+                Next
+                ctors.Add(New DataCtorInfo(con.Name, ci, names, New List(Of AxType)()))
+            Next
+            Dim dtype = AxType.DataOf(name, ctors)
+            _resolvedGenericData(key) = dtype
+            Dim saved As New Dictionary(Of String, AxType)(_typeParamBindings, StringComparer.Ordinal)
+            Try
+                For i As Integer = 0 To nparams - 1
+                    _typeParamBindings(decl.TypeParameters(i)) = argTypes(i)
+                Next
+                For ci As Integer = 0 To decl.Constructors.Count - 1
+                    Dim con = decl.Constructors(ci)
+                    Dim info = ctors(ci)
+                    For Each fld In con.Fields
+                        Dim ft = ResolveType(fld.TypeAnnotation, fld.TypeAnnotation.Span, "field '" & fld.Name & "' of constructor '" & con.Name & "' of data '" & name & "'")
+                        If ft.IsVoid Then Fail(fld.Span, DiagnosticCodes.IRUnsupported, "data field '" & fld.Name & "' must have a value type", Nothing)
+                        If ft.IsVector Then Fail(fld.Span, DiagnosticCodes.IRUnsupported, "SIMD vectors cannot be stored in data fields", Nothing)
+                        info.FieldTypes.Add(ft)
+                    Next
+                Next
+                Return dtype
+            Finally
+                _typeParamBindings.Clear()
+                For Each kv In saved
+                    _typeParamBindings(kv.Key) = kv.Value
+                Next
+            End Try
+        End Function
+
+        Friend Function InferDataCtor(ctorName As String, expr As CallExprNode, scope As InferScope, expected As AxType) As AxType
+            Dim ownerPair As KeyValuePair(Of String, Integer) = _dataConstructors(ctorName)
+            Dim decl As DataDeclaration = _dataDecls(ownerPair.Key)
+            Dim con = decl.Constructors(ownerPair.Value)
+            If expected IsNot Nothing Then
+                If expected.IsData AndAlso expected.FindDataCtor(ctorName) IsNot Nothing Then
+                    Dim dc = expected.FindDataCtor(ctorName)
+                    If expr.Arguments.Count <> dc.FieldTypes.Count Then
+                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "constructor '" & ctorName & "' expects " & dc.FieldTypes.Count.ToString() & " argument(s), found " & expr.Arguments.Count.ToString(), Nothing)
+                    End If
+                    For i As Integer = 0 To expr.Arguments.Count - 1
+                        InferExprExpected(expr.Arguments(i), dc.FieldTypes(i), scope, "argument " & (i + 1).ToString() & " of constructor '" & ctorName & "'")
+                    Next
+                    _exprTypes(expr) = expected
+                    Return expected
+                End If
+            End If
+            If expr.Arguments.Count <> con.Fields.Count Then
+                Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "constructor '" & ctorName & "' expects " & con.Fields.Count.ToString() & " argument(s), found " & expr.Arguments.Count.ToString(), Nothing)
+            End If
+            Dim nparams = If(decl.TypeParameters Is Nothing, 0, decl.TypeParameters.Count)
+            Dim argTypes As New List(Of AxType)()
+            For Each ae In expr.Arguments
+                Dim at = InferExpr(ae, scope)
+                If at.IsVoid OrElse at.IsVector Then Fail(ae.Span, DiagnosticCodes.IRTypeMismatch, "constructor argument must be a value type", Nothing)
+                argTypes.Add(at)
+            Next
+            Dim typeArgs As New List(Of AxType)()
+            If nparams = 0 Then
+                Dim emptyArgs As New List(Of AxType)()
+                Dim dtype = InstantiateDataType(ownerPair.Key, emptyArgs, expr.Span, "constructor '" & ctorName & "'")
+                Dim dc = dtype.FindDataCtor(ctorName)
+                For i As Integer = 0 To argTypes.Count - 1
+                    EnsureAssignable(dc.FieldTypes(i), argTypes(i), expr.Arguments(i).Span, "argument " & (i + 1).ToString() & " of constructor '" & ctorName & "'")
+                Next
+                Return dtype
+            End If
+            Dim bindings As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+            For i As Integer = 0 To con.Fields.Count - 1
+                If Not TryMatchTypeTemplate(con.Fields(i).TypeAnnotation, argTypes(i), decl.TypeParameters, bindings) Then
+                    Fail(expr.Arguments(i).Span, DiagnosticCodes.IRTypeMismatch, "constructor argument " & (i + 1).ToString() & " has incompatible type " & argTypes(i).Describe() & " for '" & ctorName & "'", Nothing)
+                End If
+            Next
+            For Each tp In decl.TypeParameters
+                Dim bound As AxType = Nothing
+                If Not bindings.TryGetValue(tp, bound) Then
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "cannot infer type parameter '" & tp & "' of data '" & ownerPair.Key & "' from constructor '" & ctorName & "'", "annotate the binding with the full data type, e.g. (" & ownerPair.Key & " " & String.Join(" ", decl.TypeParameters) & ")")
+                End If
+                typeArgs.Add(bound)
+            Next
+            Dim dtypeGen = InstantiateDataType(ownerPair.Key, typeArgs, expr.Span, "constructor '" & ctorName & "'")
+            Dim dcGen = dtypeGen.FindDataCtor(ctorName)
+            For i As Integer = 0 To argTypes.Count - 1
+                EnsureAssignable(dcGen.FieldTypes(i), argTypes(i), expr.Arguments(i).Span, "argument " & (i + 1).ToString() & " of constructor '" & ctorName & "'")
+            Next
+            Return dtypeGen
+        End Function
+
         Private Function InferRecordFieldType(recType As AxType, fieldName As String, fieldSpan As SourceSpan) As AxType
             Dim idx = recType.FieldIndex(fieldName)
             If idx < 0 Then
@@ -904,6 +1043,24 @@ Namespace CodeGen
                 Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "field access '." & fieldName & "' requires exactly one record argument", Nothing)
             End If
             Dim recvType = InferExpr(expr.Arguments(0), scope)
+            If recvType.IsData Then
+                Dim foundType As AxType = Nothing
+                For Each dc In recvType.DataConstructors
+                    For fi As Integer = 0 To dc.FieldNames.Count - 1
+                        If String.Equals(dc.FieldNames(fi), fieldName, StringComparison.Ordinal) Then
+                            If foundType Is Nothing Then
+                                foundType = dc.FieldTypes(fi)
+                            ElseIf Not foundType.SameAs(dc.FieldTypes(fi)) Then
+                                Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "field access '." & fieldName & "' on data '" & recvType.Describe() & "' is ambiguous across constructors", Nothing)
+                            End If
+                        End If
+                    Next
+                Next
+                If foundType Is Nothing Then
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "data type '" & recvType.Describe() & "' has no field '" & fieldName & "'", Nothing)
+                End If
+                Return foundType
+            End If
             If Not recvType.IsRecord Then
                 Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch,
                      "field access '." & fieldName & "' requires a record value, found " & recvType.Describe(),
@@ -1130,6 +1287,17 @@ Namespace CodeGen
                 Return AxType.BottomType
             End If
             If expr.Kind = IdentifierKind.TypeOrConstructor Then
+                If _dataConstructors.ContainsKey(expr.Text) AndAlso Not IsBuiltinConstructorName(expr.Text) Then
+                    Dim cpair = _dataConstructors(expr.Text)
+                    Dim ddecl = _dataDecls(cpair.Key)
+                    If ddecl.TypeParameters Is Nothing OrElse ddecl.TypeParameters.Count = 0 Then
+                        Dim dtype0 = InstantiateDataType(cpair.Key, New List(Of AxType)(), expr.Span, "constructor '" & expr.Text & "'")
+                        Dim dc0 = dtype0.FindDataCtor(expr.Text)
+                        If dc0 IsNot Nothing AndAlso dc0.FieldTypes.Count = 0 Then Return dtype0
+                        Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "data constructor '" & expr.Text & "' requires " & dc0.FieldTypes.Count.ToString() & " argument(s)", "apply it as (" & expr.Text & " ...)")
+                    End If
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "cannot infer the type arguments of constructor '" & expr.Text & "' without context", "annotate the binding or pass it where a concrete data type is expected")
+                End If
                 Select Case expr.Text
                     Case "Lt", "Eq", "Gt"
                         Return AxType.OrderingType

@@ -39,6 +39,16 @@ Namespace CodeGen
                 _exprTypes(expr) = AxType.RatType
                 Return AxType.RatType
             End If
+            If expected.IsData Then
+                Dim ctorValName = TryCast(expr, NameExprNode)
+                If ctorValName IsNot Nothing AndAlso ctorValName.Kind = IdentifierKind.TypeOrConstructor Then
+                    Dim dcv = expected.FindDataCtor(ctorValName.Text)
+                    If dcv IsNot Nothing AndAlso dcv.FieldTypes.Count = 0 Then
+                        _exprTypes(expr) = expected
+                        Return expected
+                    End If
+                End If
+            End If
             Dim nameNode = TryCast(expr, NameExprNode)
             If nameNode IsNot Nothing AndAlso nameNode.Kind = IdentifierKind.TypeOrConstructor Then
                 If nameNode.Text = "None" AndAlso expected.IsOpt Then

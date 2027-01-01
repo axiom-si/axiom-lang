@@ -7,13 +7,13 @@ Namespace CodeGen.Models
         Public ReadOnly Property Name As String
         Public ReadOnly Property Tag As Integer
         Public ReadOnly Property FieldNames As IReadOnlyList(Of String)
-        Public ReadOnly Property FieldTypes As IReadOnlyList(Of AxType)
+        Public ReadOnly Property FieldTypes As List(Of AxType)
 
         Public Sub New(name As String, tag As Integer, fieldNames As IEnumerable(Of String), fieldTypes As IEnumerable(Of AxType))
             Me.Name = name
             Me.Tag = tag
             Me.FieldNames = New List(Of String)(fieldNames).AsReadOnly()
-            Me.FieldTypes = New List(Of AxType)(fieldTypes).AsReadOnly()
+            Me.FieldTypes = New List(Of AxType)(fieldTypes)
         End Sub
     End Class
 
@@ -363,6 +363,7 @@ Namespace CodeGen.Models
 
         Public Function SameAs(other As AxType) As Boolean
             If other Is Nothing Then Return False
+            If ReferenceEquals(Me, other) Then Return True
             If Kind <> other.Kind Then Return False
             Select Case Kind
                 Case AxKind.IntValue, AxKind.Float

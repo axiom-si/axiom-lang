@@ -83,6 +83,9 @@ Namespace CodeGen
 
         Friend Function InferBuiltinConstructorCall(ctorName As String, expr As CallExprNode, scope As InferScope) As AxType
             If _recordDecls.ContainsKey(ctorName) Then Return InferRecordConstructor(ctorName, expr, scope)
+            If _dataConstructors.ContainsKey(ctorName) AndAlso Not IsBuiltinConstructorName(ctorName) Then
+                Return InferDataCtor(ctorName, expr, scope, Nothing)
+            End If
             Select Case ctorName
                 Case "Some"
                     If expr.Arguments.Count <> 1 Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "Some requires exactly one argument", Nothing)
@@ -108,6 +111,9 @@ Namespace CodeGen
         End Function
 
         Friend Function InferBuiltinConstructorCallExpected(ctorName As String, expr As CallExprNode, expected As AxType, scope As InferScope) As AxType
+            If expected IsNot Nothing AndAlso expected.IsData AndAlso expected.FindDataCtor(ctorName) IsNot Nothing Then
+                Return InferDataCtor(ctorName, expr, scope, expected)
+            End If
             If _recordDecls.ContainsKey(ctorName) Then
                 If expected IsNot Nothing AndAlso expected.IsRecord AndAlso String.Equals(expected.RecordName, ctorName, StringComparison.Ordinal) Then
                     If expr.Arguments.Count <> expected.TupleElements.Count Then
@@ -193,6 +199,17 @@ Namespace CodeGen
                 Fail(expr.Span, DiagnosticCodes.IRUndefinedName, "undefined variable '" & expr.Text & "'", Nothing)
             End If
             If expr.Kind = IdentifierKind.TypeOrConstructor Then
+                If _dataConstructors.ContainsKey(expr.Text) Then
+                    Dim dtv = TypeOfExpr(expr)
+                    If dtv IsNot Nothing AndAlso dtv.IsData Then
+                        Dim dcv2 = dtv.FindDataCtor(expr.Text)
+                        If dcv2 IsNot Nothing AndAlso dcv2.FieldTypes.Count = 0 Then
+                            Dim tv2 = CallRuntime(ctx, "axm_tuple_new", IRType.Ptr, IRConstant.Int(1, 64))
+                            CallRuntimeVoid(ctx, "axm_tuple_set", tv2, IRConstant.Int(0, 64), IRConstant.Int(dcv2.Tag, 64))
+                            Return tv2
+                        End If
+                    End If
+                End If
                 Select Case expr.Text
                     Case "None"
                         Return IRConstant.NullPtr()
@@ -211,6 +228,19 @@ Namespace CodeGen
         End Function
 
         Friend Function EmitStdConstructorCall(ctx As FunctionContext, ctorName As String, callExpr As CallExprNode) As IRValue
+            Dim dtCall = TypeOfExpr(callExpr)
+            If dtCall IsNot Nothing AndAlso dtCall.IsData Then
+                Dim dcCall = dtCall.FindDataCtor(ctorName)
+                If dcCall Is Nothing Then Fail(callExpr.Span, DiagnosticCodes.IRTypeMismatch, "data type '" & dtCall.Describe() & "' has no constructor '" & ctorName & "'", Nothing)
+                Dim dargs = EvalArgs(ctx, callExpr)
+                Dim dtup = CallRuntime(ctx, "axm_tuple_new", IRType.Ptr, IRConstant.Int(dargs.Count + 1, 64))
+                CallRuntimeVoid(ctx, "axm_tuple_set", dtup, IRConstant.Int(0, 64), IRConstant.Int(dcCall.Tag, 64))
+                For i As Integer = 0 To dargs.Count - 1
+                    Dim dw = EmitToWord(ctx, dargs(i), dcCall.FieldTypes(i))
+                    CallRuntimeVoid(ctx, "axm_tuple_set", dtup, IRConstant.Int(i + 1, 64), dw)
+                Next
+                Return dtup
+            End If
             If _recordDecls.ContainsKey(ctorName) Then
                 Dim args = EvalArgs(ctx, callExpr)
                 Dim tup = CallRuntime(ctx, "axm_tuple_new", IRType.Ptr, IRConstant.Int(args.Count, 64))
@@ -584,6 +614,19 @@ Namespace CodeGen
             End If
             Dim ctorPat = TryCast(pattern, ConstructorPatternNode)
             If ctorPat IsNot Nothing Then
+                If scrutType.IsData Then
+                    Dim idc = scrutType.FindDataCtor(ctorPat.Name)
+                    If idc Is Nothing Then
+                        Fail(ctorPat.Span, DiagnosticCodes.IRTypeMismatch, "data type '" & scrutType.Describe() & "' has no constructor '" & ctorPat.Name & "'", "constructors: " & String.Join(", ", scrutType.DataConstructors.Select(Function(c) c.Name)))
+                    End If
+                    If ctorPat.Arguments.Count <> idc.FieldTypes.Count Then
+                        Fail(ctorPat.Span, DiagnosticCodes.IRTypeMismatch, "constructor pattern '" & ctorPat.Name & "' expects " & idc.FieldTypes.Count.ToString() & " argument(s), found " & ctorPat.Arguments.Count.ToString(), Nothing)
+                    End If
+                    For ai As Integer = 0 To ctorPat.Arguments.Count - 1
+                        InferPattern(ctorPat.Arguments(ai), idc.FieldTypes(ai), bindScope, outerScope)
+                    Next
+                    Return True
+                End If
                 If _recordDecls.ContainsKey(ctorPat.Name) Then
                     If Not scrutType.IsRecord OrElse Not String.Equals(scrutType.RecordName, ctorPat.Name, StringComparison.Ordinal) Then
                         Fail(ctorPat.Span, DiagnosticCodes.IRTypeMismatch, "record pattern '" & ctorPat.Name & "' does not match type " & scrutType.Describe(), Nothing)
@@ -732,6 +775,12 @@ Namespace CodeGen
                 list.Add(New CoverageConstructor With {.Name = t.RecordName, .ArgumentTypes = New List(Of AxType)(t.TupleElements), .Kind = 1})
                 Return list
             End If
+            If t.IsData Then
+                For Each dc In t.DataConstructors
+                    list.Add(New CoverageConstructor With {.Name = dc.Name, .ArgumentTypes = New List(Of AxType)(dc.FieldTypes), .Kind = 1})
+                Next
+                Return list
+            End If
             Return Nothing
         End Function
 
@@ -799,6 +848,15 @@ Namespace CodeGen
                     defaultRows.Add(rest)
                 End If
             Next
+
+            If defaultRows.Count = rows.Count Then
+                Dim allWildWitness As String = Nothing
+                If FindUncoveredRow(defaultRows, restTypes, allWildWitness) Then
+                    witness = "_" & allWildWitness
+                    Return True
+                End If
+                Return False
+            End If
 
             Dim ctors = EnumerateConstructors(headType)
             If ctors Is Nothing Then
@@ -905,6 +963,7 @@ Namespace CodeGen
                 ' Some/Ok/Err/Cons are refutable even if their fields are irrefutable
                 If ctor.Name = "Cons" OrElse ctor.Name = "Some" OrElse ctor.Name = "Ok" OrElse ctor.Name = "Err" Then Return False
                 If ctor.Name = "None" OrElse ctor.Name = "Nil" Then Return False
+                If _dataConstructors.ContainsKey(ctor.Name) Then Return False
                 For Each e In ctor.Arguments
                     If Not PatternIsIrrefutable(e) Then Return False
                 Next
@@ -940,6 +999,29 @@ Namespace CodeGen
                 Return acc
             End If
             Dim ctorPat = DirectCast(pattern, ConstructorPatternNode)
+            If t.IsData Then
+                Dim pdc = t.FindDataCtor(ctorPat.Name)
+                If pdc Is Nothing Then Return IRConstant.Bool(False)
+                Dim tagW = CallRuntime(ctx, "axm_tuple_get", IRType.I64, value, IRConstant.Int(0, 64))
+                Dim tagOk = EmitCompare(ctx, IRCompareOp.EQ, tagW, IRConstant.Int(pdc.Tag, 64), IRType.I64)
+                Dim condSlotD = EmitAlloca(ctx, IRType.I1, "pcond")
+                EmitStore(ctx, condSlotD, IRType.I1, IRConstant.Bool(False))
+                Dim thenD = NewBlock(ctx, "pcond_match")
+                Dim endD = NewBlock(ctx, "pcond_end")
+                EmitCondBr(ctx, tagOk, thenD.Label, endD.Label)
+                SwitchBlock(ctx, thenD)
+                Dim accD As IRValue = IRConstant.Bool(True)
+                For i As Integer = 0 To ctorPat.Arguments.Count - 1
+                    Dim fwD = CallRuntime(ctx, "axm_tuple_get", IRType.I64, value, IRConstant.Int(i + 1, 64))
+                    Dim fvD = EmitFromWord(ctx, fwD, pdc.FieldTypes(i))
+                    Dim cD = PatternCondition(ctx, ctorPat.Arguments(i), fvD, pdc.FieldTypes(i))
+                    accD = EmitBinary(ctx, IRBinaryOp.And, accD, cD, IRType.I1)
+                Next
+                EmitStore(ctx, condSlotD, IRType.I1, accD)
+                EmitBr(ctx, endD.Label)
+                SwitchBlock(ctx, endD)
+                Return EmitLoad(ctx, condSlotD, IRType.I1)
+            End If
             If t.IsRecord Then
                 If Not String.Equals(ctorPat.Name, t.RecordName, StringComparison.Ordinal) Then
                     Return IRConstant.Bool(False)
@@ -1075,6 +1157,17 @@ Namespace CodeGen
             End If
             Dim ctorPat = TryCast(pattern, ConstructorPatternNode)
             If ctorPat IsNot Nothing Then
+                If t.IsData Then
+                    Dim bdc = t.FindDataCtor(ctorPat.Name)
+                    If bdc IsNot Nothing Then
+                        For i As Integer = 0 To ctorPat.Arguments.Count - 1
+                            Dim fwB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, value, IRConstant.Int(i + 1, 64))
+                            Dim fvB = EmitFromWord(ctx, fwB, bdc.FieldTypes(i))
+                            BindEmitPatternFromValue(ctx, ctorPat.Arguments(i), bdc.FieldTypes(i), fvB)
+                        Next
+                    End If
+                    Return
+                End If
                 If t.IsRecord Then
                     If String.Equals(ctorPat.Name, t.RecordName, StringComparison.Ordinal) Then
                         For i As Integer = 0 To ctorPat.Arguments.Count - 1

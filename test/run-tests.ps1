@@ -2400,6 +2400,11 @@ try {
     $r = Invoke-Axc @("run", $ratLit)
     Check "Rat literal overloading and mixed compare" ($r.ExitCode -eq 0 -and $r.StdOut -like "*3/2*" -and $r.StdOut -like "*5/2*" -and $r.StdOut -like "*1/2*" -and $r.StdOut -like "*[1/4 1/2]*")
 
+    $dataAdt = Join-Path $v1Tmp "data_adt.axm"
+    [System.IO.File]::WriteAllText($dataAdt, "(data Expr () (Num (val Int)) (Add (lhs Expr) (rhs Expr)) (Neg (e Expr)))`n(defn ev (e Expr) -> Int (match e ((Num n) n) ((Add a b) (+ (ev a) (ev b))) ((Neg x) (neg (ev x)))))`n(println (ev (Add (Num 2) (Neg (Num 3)))))`n(println (= (Num 2) (Num 2)))`n(println (cmp (Num 1) (Num 2)))`n(data Color () Red Green Blue)`n(println (match Green (Red 1) (Green 2) (Blue 3)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $dataAdt)
+    Check "data ADT constructors, match, equality, cmp and print work" ($r.ExitCode -eq 0 -and $r.StdOut -like "*-1*" -and $r.StdOut -like "*true*" -and $r.StdOut -like "*Lt*" -and $r.StdOut -like "*2*")
+
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1
     Check "diagnostic catalog covers all emitted codes" ($LASTEXITCODE -eq 0)
