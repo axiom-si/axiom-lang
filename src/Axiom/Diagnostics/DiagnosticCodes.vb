@@ -60,6 +60,13 @@
         Public Const ConversionDomainTrap As String = "E1006"
         Public Const LibraryBoundaryTrap As String = "E1007"
         Public Const TrapCodeUnregistered As String = "E1008"
+        Public Const TrapShapeMismatch As String = "E2013"
+        Public Const TrapInvariantViolation As String = "E2014"
+        Public Const TrapPropertyViolation As String = "E2015"
+        Public Const TrapGradcheckFailure As String = "E2016"
+        Public Const TrapPreconditionViolation As String = "E2017"
+        Public Const TrapNotFound As String = "E2018"
+        Public Const TrapParseFailure As String = "E2019"
 
         ' Frontend static checks (name resolution, shadowing, type checks, exhaustiveness)
         Public Const DuplicateBinding As String = "T2001"

@@ -141,6 +141,14 @@ Namespace CodeGen
                 Return CheckSafeExpr(rfExpr.Value, facts, summaries, diags)
             End If
 
+            Dim trapExpr = TryCast(expr, TrapExprNode)
+            If trapExpr IsNot Nothing Then
+                Dim argsOk = CheckSafeList(trapExpr.MessageArgs, facts, summaries, diags)
+                AddSafeDiag(diags, trapExpr.Span, DiagnosticCodes.SafeUnprovenTrap,
+                            "trap is not allowed in --safe code", "return (Res T E) so the caller can handle the failure instead")
+                Return False
+            End If
+
             Dim letExpr = TryCast(expr, LetExprNode)
             If letExpr IsNot Nothing Then
                 Dim ok = True

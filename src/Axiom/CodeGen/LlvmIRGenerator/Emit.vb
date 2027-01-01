@@ -808,6 +808,9 @@ Namespace CodeGen
             Dim returnFromExpr = TryCast(expr, ReturnFromExprNode)
             If returnFromExpr IsNot Nothing Then Return EmitReturnFrom(ctx, returnFromExpr)
 
+            Dim trapExpr = TryCast(expr, TrapExprNode)
+            If trapExpr IsNot Nothing Then Return EmitTrap(ctx, trapExpr)
+
             Dim letExpr = TryCast(expr, LetExprNode)
             If letExpr IsNot Nothing Then Return EmitLet(ctx, letExpr)
 
@@ -1555,6 +1558,25 @@ Namespace CodeGen
                 EmitStore(ctx, target.ResultSlot, target.ResultType.IRType, value)
             End If
             EmitBr(ctx, target.ExitLabel)
+            Return Nothing
+        End Function
+
+        Private Function EmitTrap(ctx As FunctionContext, expr As TrapExprNode) As IRValue
+            Dim msg = EmitExpr(ctx, expr.MessageArgs(0))
+            If expr.MessageArgs.Count > 1 Then
+                Dim sb = CallRuntime(ctx, "axm_sb_new", IRType.Ptr)
+                CallRuntimeVoid(ctx, "axm_sb_add_str", sb, msg)
+                For i As Integer = 1 To expr.MessageArgs.Count - 1
+                    CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(" "), IRType.Ptr))
+                    Dim detail = EmitExpr(ctx, expr.MessageArgs(i))
+                    Dim detailStr = EmitValueToStr(ctx, detail, TypeOfExpr(expr.MessageArgs(i)))
+                    CallRuntimeVoid(ctx, "axm_sb_add_str", sb, detailStr)
+                Next
+                msg = CallRuntime(ctx, "axm_sb_finish", IRType.Ptr, sb)
+            End If
+            CallRuntimeVoid(ctx, "axm_trap_code",
+                            New IRGlobalRef(GetStringGlobal(expr.Code), IRType.Ptr), msg)
+            EmitRawUnreachable(ctx)
             Return Nothing
         End Function
 

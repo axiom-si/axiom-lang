@@ -322,6 +322,8 @@ Namespace CodeGen
             If blockN IsNot Nothing Then children.AddRange(blockN.Body)
             Dim rfN = TryCast(expr, ReturnFromExprNode)
             If rfN IsNot Nothing Then children.Add(rfN.Value)
+            Dim trapN = TryCast(expr, TrapExprNode)
+            If trapN IsNot Nothing Then children.AddRange(trapN.MessageArgs)
             Dim letN = TryCast(expr, LetExprNode)
             If letN IsNot Nothing Then
                 For Each b In letN.Bindings
@@ -622,6 +624,13 @@ Namespace CodeGen
             Dim returnFromNode = TryCast(node, ReturnFromExprNode)
             If returnFromNode IsNot Nothing Then
                 CollectFreeVars(returnFromNode.Value, bound, free, seen)
+                Return
+            End If
+            Dim trapNode = TryCast(node, TrapExprNode)
+            If trapNode IsNot Nothing Then
+                For Each a In trapNode.MessageArgs
+                    CollectFreeVars(a, bound, free, seen)
+                Next
                 Return
             End If
             Dim letNode = TryCast(node, LetExprNode)

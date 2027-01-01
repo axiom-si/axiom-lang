@@ -192,7 +192,7 @@ Namespace CodeGen
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim t = InferExpr(expr.Arguments(0), scope)
                     If Not t.IsInteger Then Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, name & " requires an integer argument", Nothing)
-                    result = AxType.IntegerType(IRType.Int(StdIntWidthOfConversion(name)))
+                    result = AxType.IntegerType(IRType.Int(StdIntWidthOfConversion(name)), name.Substring(2))
                 Case "assert="
                     RequireStdArgCount(name, expr, 2, 2)
                     Dim a = InferExpr(expr.Arguments(0), scope)
@@ -229,6 +229,7 @@ Namespace CodeGen
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim pt = InferExpr(expr.Arguments(0), scope)
                     EnsureAssignable(AxType.StrType, pt, expr.Arguments(0).Span, "panic message")
+                    WarnPanic(expr.Span)
                     result = AxType.BottomType
                 Case "read_int"
                     RequireStdArgCount(name, expr, 0, 0)
@@ -377,7 +378,7 @@ Namespace CodeGen
                     value = Nothing
                 Case "panic"
                     args = EvalArgs(ctx, callExpr)
-                    CallRuntimeVoid(ctx, "axm_trap", args(0))
+                    CallRuntimeVoid(ctx, "axm_trap_code", New IRGlobalRef(GetStringGlobal(DiagnosticCodes.LibraryBoundaryTrap), IRType.Ptr), args(0))
                     EmitRawUnreachable(ctx)
                     value = Nothing
                 Case "toRat"

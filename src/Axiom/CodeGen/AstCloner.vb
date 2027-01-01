@@ -36,6 +36,8 @@ Namespace CodeGen
             If blockE IsNot Nothing Then Return New BlockExprNode(blockE.Label, CloneExprList(blockE.Body), blockE.Span)
             Dim rfE = TryCast(e, ReturnFromExprNode)
             If rfE IsNot Nothing Then Return New ReturnFromExprNode(rfE.Label, CloneExpr(rfE.Value), rfE.Span)
+            Dim trapE = TryCast(e, TrapExprNode)
+            If trapE IsNot Nothing Then Return New TrapExprNode(trapE.Code, CloneExprList(trapE.MessageArgs), trapE.Span)
             Dim letE = TryCast(e, LetExprNode)
             If letE IsNot Nothing Then
                 Dim bs As New List(Of BindingNode)()

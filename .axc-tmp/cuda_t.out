@@ -1,0 +1,21 @@
+DebugAudit: 4 capture(s), 0 failure(s), 12 record(s)
+--- Captures (Name | Value) ---
+  cuda.skipped | "unavailable: disabled by AXIOM_CUDA_DISABLE"
+  tensor.cuda.f16.skipped | "unavailable: disabled by AXIOM_CUDA_DISABLE"
+  tensor.cuda.f32.skipped | "unavailable: disabled by AXIOM_CUDA_DISABLE"
+  tensor.cuda.skipped | "unavailable: disabled by AXIOM_CUDA_DISABLE"
+--- Records (Time | Kind | Level | Message | Location | Elapsed(ms) | Status) ---
+  [Mark] [inf] test = cuda: embedded resource compiles and executes; bad source reports an error (main) @ __axc_audit_runner.axm:5 0.0ms status=true
+  [Scope] [debug] scope cuda: embedded resource compiles and executes; bad source reports an error finished (<unknown>) @ <unknown>:-1 1.0ms status=true
+  [Mark] [inf] test = tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU (main) @ __axc_audit_runner.axm:9 0.0ms status=true
+  [Scope] [debug] scope tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU finished (<unknown>) @ <unknown>:-1 0.0ms status=true
+  [Mark] [inf] test = tensor: CUDA F32 operations match CPU and auto mode falls back safely (main) @ __axc_audit_runner.axm:13 0.0ms status=true
+  [Scope] [debug] scope tensor: CUDA F32 operations match CPU and auto mode falls back safely finished (<unknown>) @ <unknown>:-1 0.0ms status=true
+  [Mark] [inf] test = tensor: auto mode produces CPU results when CUDA is unavailable or unselected (main) @ __axc_audit_runner.axm:17 0.0ms status=true
+  [Scope] [debug] scope tensor: auto mode produces CPU results when CUDA is unavailable or unselected finished (<unknown>) @ <unknown>:-1 1.0ms status=true
+  [Mark] [inf] test = tensor: FP16 IEEE encoding, rounding, creations and CPU operators (main) @ __axc_audit_runner.axm:21 0.0ms status=true
+  [Scope] [debug] scope tensor: FP16 IEEE encoding, rounding, creations and CPU operators finished (<unknown>) @ <unknown>:-1 0.0ms status=true
+  [Mark] [inf] test = tensor: FP16 CUDA kernels match CPU FP16 operators (main) @ __axc_audit_runner.axm:25 0.0ms status=true
+  [Scope] [debug] scope tensor: FP16 CUDA kernels match CPU FP16 operators finished (<unknown>) @ <unknown>:-1 0.0ms status=true
+
+

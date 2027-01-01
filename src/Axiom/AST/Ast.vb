@@ -623,6 +623,20 @@ Namespace Syntax
         End Sub
     End Class
 
+    ''' <summary>Coded deterministic termination: (trap E2013 "message" detail...).</summary>
+    Public NotInheritable Class TrapExprNode
+        Inherits ExprNode
+
+        Public ReadOnly Property Code As String
+        Public ReadOnly Property MessageArgs As List(Of ExprNode)
+
+        Public Sub New(code As String, messageArgs As List(Of ExprNode), span As SourceSpan)
+            MyBase.New(span)
+            Me.Code = code
+            Me.MessageArgs = messageArgs
+        End Sub
+    End Class
+
     Public NotInheritable Class LetExprNode
         Inherits ExprNode
 

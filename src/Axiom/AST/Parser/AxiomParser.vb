@@ -555,6 +555,8 @@ Namespace Syntax
                         Return ParseBlock(list)
                     Case "return_from"
                         Return ParseReturnFrom(list)
+                    Case "trap"
+                        Return ParseTrap(list)
                     Case "defn", "def", "data", "record", "use", "module"
                         Report(DiagnosticCodes.InvalidExpression, list.Span,
                                String.Format("definition form '{0}' is only allowed at top level", headTok.Text),
@@ -886,6 +888,26 @@ Namespace Syntax
                 Return New ErrorExprNode("invalid return-from label", list.Span)
             End If
             Return New ReturnFromExprNode(labelTok.Text, ParseExpr(list.Items(2)), list.Span)
+        End Function
+
+        Private Function ParseTrap(list As SList) As ExprNode
+            If list.Items.Count < 3 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "trap requires a diagnostic code and a message expression",
+                       "example: (trap E2013 ""shape mismatch"" (tensor_f64_shape x))")
+                Return New ErrorExprNode("malformed trap", list.Span)
+            End If
+            Dim codeTok = AtomToken(list.Items(1))
+            Dim code As String = If(codeTok IsNot Nothing, codeTok.Text, String.Empty)
+            If Not System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z][0-9]{3,4}$") Then
+                Report(DiagnosticCodes.MalformedForm, list.Items(1).Span, "trap code must be a diagnostic code such as E2013",
+                       "use a registered diagnostic code (see axc explain E2013)")
+                Return New ErrorExprNode("invalid trap code", list.Span)
+            End If
+            Dim msgArgs As New List(Of ExprNode)()
+            For i As Integer = 2 To list.Items.Count - 1
+                msgArgs.Add(ParseExpr(list.Items(i)))
+            Next
+            Return New TrapExprNode(code, msgArgs, list.Span)
         End Function
 
         Private Function ParseDo(list As SList) As ExprNode

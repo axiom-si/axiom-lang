@@ -117,6 +117,7 @@ Namespace CodeGen
         Private ReadOnly _warnedDeepLetSpans As New HashSet(Of SourceSpan)()
         Private ReadOnly _warnedDeepDefns As New HashSet(Of DefnDeclaration)()
         Private ReadOnly _warnedTupleIndexSpans As New HashSet(Of SourceSpan)()
+        Private ReadOnly _warnedPanicSpans As New HashSet(Of SourceSpan)()
         Private ReadOnly _recordDecls As New Dictionary(Of String, RecordDeclaration)(StringComparer.Ordinal)
         Private ReadOnly _resolvedRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvedGenericRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
@@ -1243,6 +1244,8 @@ Namespace CodeGen
                 result = InferBlock(DirectCast(expr, BlockExprNode), scope)
             ElseIf TypeOf expr Is ReturnFromExprNode Then
                 result = InferReturnFrom(DirectCast(expr, ReturnFromExprNode), scope)
+            ElseIf TypeOf expr Is TrapExprNode Then
+                result = InferTrap(DirectCast(expr, TrapExprNode), scope)
             ElseIf TypeOf expr Is LetExprNode Then
                 result = InferLet(DirectCast(expr, LetExprNode), scope)
             ElseIf TypeOf expr Is FnExprNode Then
@@ -1527,6 +1530,7 @@ Namespace CodeGen
                     If expr.Arguments.Count <> 1 Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "panic takes exactly one Str argument", Nothing)
                     Dim argT = InferExpr(expr.Arguments(0), scope)
                     EnsureAssignable(AxType.StrType, argT, expr.Arguments(0).Span, "panic argument")
+                    WarnPanic(expr.Span)
                     Return AxType.BottomType
                 Case "assert!"
                     If expr.Arguments.Count <> 1 Then Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "assert! takes exactly one Bool argument", Nothing)
@@ -2123,6 +2127,36 @@ Namespace CodeGen
             End If
             Return AxType.BottomType
         End Function
+
+        Private Function InferTrap(expr As TrapExprNode, scope As InferScope) As AxType
+            If Diagnostics.DiagnosticCatalog.Find(expr.Code) Is Nothing Then
+                Fail(expr.Span, DiagnosticCodes.TrapCodeUnregistered,
+                     "trap code '" & expr.Code & "' is not registered",
+                     "use a registered diagnostic code (see axc explain E2013) or add it to the diagnostic catalog")
+            End If
+            If expr.MessageArgs.Count = 0 Then
+                Fail(expr.Span, DiagnosticCodes.MalformedForm, "trap requires a message expression",
+                     "example: (trap E2013 ""shape mismatch"" (tensor_f64_shape x))")
+            End If
+            Dim msgType = InferExpr(expr.MessageArgs(0), scope)
+            EnsureAssignable(AxType.StrType, msgType, expr.MessageArgs(0).Span, "trap message")
+            For i As Integer = 1 To expr.MessageArgs.Count - 1
+                Dim dt = InferExpr(expr.MessageArgs(i), scope)
+                If dt.IsVoid Then
+                    Fail(expr.MessageArgs(i).Span, DiagnosticCodes.IRTypeMismatch,
+                         "trap detail argument must have a printable value type", Nothing)
+                End If
+            Next
+            Return AxType.BottomType
+        End Function
+
+        Private Sub WarnPanic(span As SourceSpan)
+            If _warnedPanicSpans.Add(span) Then
+                _bag.AddWarning(DiagnosticCodes.PanicDeprecatedWarning, span,
+                                "panic is deprecated; use a coded (trap E#### ...) form or return (Res T E)",
+                                "use (trap E2017 ""message"" details) for violated preconditions, or return (Res T E) for expected failures")
+            End If
+        End Sub
 
         Private Function InferLet(expr As LetExprNode, scope As InferScope) As AxType
             CheckLetChainDepth(expr.Span)
