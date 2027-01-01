@@ -118,6 +118,8 @@ Namespace CodeGen
         Private ReadOnly _warnedDeepDefns As New HashSet(Of DefnDeclaration)()
         Private ReadOnly _warnedTupleIndexSpans As New HashSet(Of SourceSpan)()
         Private ReadOnly _warnedPanicSpans As New HashSet(Of SourceSpan)()
+        Private ReadOnly _externalRecordNames As New HashSet(Of String)(StringComparer.Ordinal)
+        Private ReadOnly _warnedExternalMutationSpans As New HashSet(Of SourceSpan)()
         Private ReadOnly _recordDecls As New Dictionary(Of String, RecordDeclaration)(StringComparer.Ordinal)
         Private ReadOnly _resolvedRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvedGenericRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
@@ -719,6 +721,7 @@ Namespace CodeGen
 
         Private Sub RegisterRecordDeclarations()
             _recordDecls.Clear()
+            _externalRecordNames.Clear()
             _resolvedRecords.Clear()
             _resolvedGenericRecords.Clear()
             _typeParamBindings.Clear()
@@ -763,6 +766,7 @@ Namespace CodeGen
                     End If
                     _recordDecls(ext.Name) = ext.Declaration
                     _formFiles(ext.Declaration) = ext.SourceFile
+                    _externalRecordNames.Add(ext.Name)
                 Next
             End If
         End Sub
@@ -1884,12 +1888,42 @@ Namespace CodeGen
             Return AxType.BottomType
         End Function
 
+        Private Function ContainsExternalRecordBufferWrite(e As ExprNode) As Boolean
+            If e Is Nothing Then Return False
+            Dim callNode = TryCast(e, CallExprNode)
+            If callNode IsNot Nothing Then
+                Dim fn = TryCast(callNode.Callee, NameExprNode)
+                If fn IsNot Nothing AndAlso fn.Kind = IdentifierKind.FieldAccessor AndAlso callNode.Arguments.Count = 1 Then
+                    Dim rt As AxType = Nothing
+                    If _exprTypes.TryGetValue(callNode.Arguments(0), rt) AndAlso rt.IsRecord AndAlso _externalRecordNames.Contains(rt.RecordName) Then
+                        Dim fi = rt.FieldIndex(fn.Text.Substring(1))
+                        If fi >= 0 Then
+                            Dim ft = rt.TupleElements(fi)
+                            If ft.IsVec OrElse ft.IsArray OrElse ft.IsMap OrElse ft.IsSet OrElse ft.IsRef Then Return True
+                        End If
+                    End If
+                End If
+            End If
+            Dim found As Boolean = False
+            AstTraversal.ForEachChildExpr(e, Sub(child)
+                                                   If Not found AndAlso ContainsExternalRecordBufferWrite(child) Then found = True
+                                               End Sub)
+            Return found
+        End Function
+
         Private Function InferSet(expr As SetExprNode, scope As InferScope) As AxType
             Dim place = TryCast(expr.Target, AtPlaceNode)
             If place Is Nothing OrElse place.Arguments.Count < 1 Then
                 Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "set! requires a place of the form (at ...)", "example: (set! (at v i) value)")
             End If
             Dim containerType = InferExpr(place.Arguments(0), scope)
+            If _externalRecordNames.Count > 0 AndAlso ContainsExternalRecordBufferWrite(place.Arguments(0)) Then
+                If _warnedExternalMutationSpans.Add(expr.Span) Then
+                    _bag.AddWarning(DiagnosticCodes.ExternalRecordMutationWarning, expr.Span,
+                                    "set! writes into a buffer exposed by a field of a referenced library record",
+                                    "use the library's *! mutation API (for example tensor_f64_set! / tensor_f64_acc!), or copy into a locally owned container")
+                End If
+            End If
             If containerType.IsRef Then
                 If place.Arguments.Count <> 1 Then
                     Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "Ref place must be (at r) with no index", Nothing)

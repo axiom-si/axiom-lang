@@ -2463,6 +2463,98 @@ foreach ($suite in @("MlSuiteAudit", "OdeAudit", "ShapAudit", "SvgGraphicsAudit"
 
 if (-not $plotTmpExisted -and (Test-Path $plotTmp)) { Remove-Item -Path $plotTmp -Recurse -Force }
 
+# 23. v2 language forms: do, block/return_from, named record construction, trap, structural warnings.
+$v2Tmp = Join-Path $here "_tmp_v2forms"
+New-Item -ItemType Directory -Force -Path $v2Tmp | Out-Null
+try {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+
+    $doOk = Join-Path $v2Tmp "do_ok.axm"
+    [System.IO.File]::WriteAllText($doOk, "(use io [println])`n(println (do (print ""a"") (print ""b"") (+ 1 2)))`n", $utf8)
+    $r = Invoke-Axc @("run", $doOk)
+    Check "do evaluates in order and returns last value" ($r.ExitCode -eq 0 -and $r.StdOut -like "*ab3*")
+
+    $doBad = Join-Path $v2Tmp "do_bad.axm"
+    [System.IO.File]::WriteAllText($doBad, "(use io [println])`n(do (+ 1 2) 3)`n", $utf8)
+    $r = Invoke-Axc @("build", $doBad, "--out", (Join-Path $v2Tmp "do_bad.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "do rejects non-Unit intermediate expression" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0003")
+
+    $blockOk = Join-Path $v2Tmp "block_ok.axm"
+    [System.IO.File]::WriteAllText($blockOk, "(use io [println])`n(defn find_first (xs (Vec Int)) (p Int) -> Int`n  (block search`n    (for (i (range 0 (len xs)))`n      (when (= (at xs i) p) (return_from search i)))`n    -1))`n(println (find_first [5 3 9] 9))`n(println (find_first [5 3 9] 7))`n", $utf8)
+    $r = Invoke-Axc @("run", $blockOk)
+    Check "block/return_from early exit works" ($r.ExitCode -eq 0 -and $r.StdOut -match '(?m)^2\r?$' -and $r.StdOut -match '(?m)^-1\r?$')
+
+    $blockLoop = Join-Path $v2Tmp "block_loop.axm"
+    [System.IO.File]::WriteAllText($blockLoop, "(defn f (n Int) -> Int`n  (block out`n    (loop ((i 0))`n      (if (< i n) (return_from out i) 0))))`n", $utf8)
+    $r = Invoke-Axc @("build", $blockLoop, "--out", (Join-Path $v2Tmp "block_loop.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "return_from cannot cross a loop boundary" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0001")
+
+    $namedOk = Join-Path $v2Tmp "named_ok.axm"
+    [System.IO.File]::WriteAllText($namedOk, "(use io [println])`n(record Point () (x Int) (y Int) (z Int))`n(defn main -> Int`n  (let ((p (Point :z 3 :x 1 :y 2)))`n    (println (+ (+ (.x p) (.y p)) (.z p))))`n  0)`n", $utf8)
+    $r = Invoke-Axc @("run", $namedOk)
+    Check "named record construction is order-free" ($r.ExitCode -eq 0 -and $r.StdOut -like "*6*")
+
+    $namedBad = Join-Path $v2Tmp "named_bad.axm"
+    [System.IO.File]::WriteAllText($namedBad, "(record Point () (x Int) (y Int))`n(defn main -> Int`n  (let ((p (Point :x 1))) (.y p))`n  0)`n", $utf8)
+    $r = Invoke-Axc @("build", $namedBad, "--out", (Join-Path $v2Tmp "named_bad.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "named record construction reports missing field" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "G0003")
+
+    $trapOk = Join-Path $v2Tmp "trap_ok.axm"
+    [System.IO.File]::WriteAllText($trapOk, "(defn main -> Int`n  (trap E2013 ""shape mismatch"" [2 3] 5))`n", $utf8)
+    $r = Invoke-Axc @("run", $trapOk)
+    Check "trap exits non-zero with coded stderr" ($r.ExitCode -ne 0 -and $r.StdErr -match 'trap E2013: shape mismatch.*\[2 3\].*5')
+
+    $trapBad = Join-Path $v2Tmp "trap_bad.axm"
+    [System.IO.File]::WriteAllText($trapBad, "(defn main -> Int (trap E9999 ""bad code""))`n", $utf8)
+    $r = Invoke-Axc @("build", $trapBad, "--out", (Join-Path $v2Tmp "trap_bad.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "trap rejects unregistered codes" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "E1008")
+
+    $panicWarn = Join-Path $v2Tmp "panic_warn.axm"
+    [System.IO.File]::WriteAllText($panicWarn, "(defn main -> Int (panic ""legacy""))`n", $utf8)
+    $r = Invoke-Axc @("build", $panicWarn, "--out", (Join-Path $v2Tmp "panic_warn.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "panic emits W2005 deprecation warning" ($r.ExitCode -eq 0 -and (Get-Codes $j) -contains "W2005")
+
+    $deepLet = Join-Path $v2Tmp "deep_let.axm"
+    [System.IO.File]::WriteAllText($deepLet, "(use io [println])`n(println (let ((a 1)) (let ((b (+ a 1))) (let ((c (+ b 1))) (let ((d (+ c 1))) (let ((e (+ d 1))) e))))))`n", $utf8)
+    $r = Invoke-Axc @("build", $deepLet, "--out", (Join-Path $v2Tmp "deep_let.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "deep let chain emits W2004" ($r.ExitCode -eq 0 -and (Get-Codes $j) -contains "W2004")
+
+    $tupleIdx = Join-Path $v2Tmp "tuple_idx.axm"
+    [System.IO.File]::WriteAllText($tupleIdx, "(use io [println])`n(println (at (tuple 1 2 3) 2))`n", $utf8)
+    $r = Invoke-Axc @("build", $tupleIdx, "--out", (Join-Path $v2Tmp "tuple_idx.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "literal index into 3+-tuple emits W2001" ($r.ExitCode -eq 0 -and (Get-Codes $j) -contains "W2001")
+
+    $nascent = Join-Path $v2Tmp "named_pos.axm"
+    [System.IO.File]::WriteAllText($nascent, "(record Point () (x Int) (y Int))`n(defn main -> Int (.x (Point 1 :y 2)))", $utf8)
+    $r = Invoke-Axc @("build", $nascent, "--out", (Join-Path $v2Tmp "named_pos.exe"), "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "named arguments cannot mix with positional" ($r.ExitCode -eq 1 -and (Get-Codes $j) -contains "P0104")
+
+    $tensorProj = Join-Path $v2Tmp "TensorMutate.axproj"
+    $tensorSrc = Join-Path $v2Tmp "tensor_mutate.axm"
+    [System.IO.File]::WriteAllText($tensorProj, '{"name":"TensorMutate","outputType":"executable","outputName":"TensorMutate","outputDirectory":"bin","targetTriple":"x86_64-pc-windows-msvc","sources":{"include":["tensor_mutate.axm"]},"references":["../../bcl/src/Tensor/Tensor.axproj"]}', $utf8)
+    [System.IO.File]::WriteAllText($tensorSrc, "(use io [println])`n(defn main -> Int`n  (let ((t (tensor_f64_from_rows [[1.0 2.0] [3.0 4.0]])))`n    (tensor_f64_set! t [1 0] 9.0)`n    (tensor_f64_acc! t [0 1] 0.5)`n    (println (tensor_f64_at t [1 0]))`n    (println (tensor_f64_at t [0 1]))))`n  0)`n", $utf8)
+    $r = Invoke-Axc @("run", $tensorProj)
+    Check "tensor_f64_set!/acc! mutate in place" ($r.ExitCode -eq 0 -and $r.StdOut -match '(?m)^9\.0\r?$' -and $r.StdOut -match '(?m)^2\.5\r?$')
+
+    $extWrite = Join-Path $v2Tmp "tensor_extwrite.axm"
+    [System.IO.File]::WriteAllText($extWrite, "(use io [println])`n(defn main -> Int`n  (let ((t (tensor_f64_from_rows [[1.0 2.0]])))`n    (set! (at (.values t) 0) 5.0)`n  0)`n", $utf8)
+    $extProj = Join-Path $v2Tmp "TensorExtWrite.axproj"
+    [System.IO.File]::WriteAllText($extProj, '{"name":"TensorExtWrite","outputType":"executable","outputName":"TensorExtWrite","outputDirectory":"bin","targetTriple":"x86_64-pc-windows-msvc","sources":{"include":["tensor_extwrite.axm"]},"references":["../../bcl/src/Tensor/Tensor.axproj"]}', $utf8)
+    $r = Invoke-Axc @("build", $extProj, "--diags=json")
+    $j = Convert-Json $r.StdOut
+    Check "external record field buffer write emits W2006" ($r.ExitCode -eq 0 -and (Get-Codes $j) -contains "W2006")
+} finally {
+    if (Test-Path $v2Tmp) { Remove-Item $v2Tmp -Recurse -Force }
+}
+
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
 if ($script:failures -gt 0) {
     exit 1

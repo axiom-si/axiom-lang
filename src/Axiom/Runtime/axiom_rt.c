@@ -49,11 +49,7 @@ AXM_EXPORT void* axm_map_new(void* cmp);
 AXM_EXPORT void* axm_vec_new(int64_t cap);
 
 AXM_EXPORT void axm_trap(const char* msg) {
-    if (msg) {
-        fprintf(stderr, "trap: %s\n", msg);
-    } else {
-        fprintf(stderr, "trap\n");
-    }
+    fprintf(stderr, "trap E1007: %s\n", msg ? msg : "unclassified trap");
     fflush(NULL);
     exit(1);
 }

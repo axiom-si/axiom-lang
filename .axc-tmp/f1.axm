@@ -1,0 +1,11 @@
+(use io [println])
+(record Point () (x Int) (y Int))
+(defn main -> Int
+  (let ((p (Point :y 2 :x 1)))
+    (println (+ (.x p) (.y p))))
+  (println (block find
+    (for (i (range 0 5))
+      (when (= i 3) (return_from find (* i 10))))
+    -1))
+  (println (do (print "a") (print "b") 7))
+  0)

@@ -1,0 +1,2 @@
+(use io [println])
+(println (at (tuple 1 2 3) 2))

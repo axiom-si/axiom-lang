@@ -1123,7 +1123,8 @@ Namespace CodeGen
             Next
             ' No clause matched: deterministic trap
             Dim trapStr = New IRGlobalRef(GetStringGlobal("match: no clause matched"), IRType.Ptr)
-            CallRuntimeVoid(ctx, "axm_trap", trapStr)
+            Dim trapCode = New IRGlobalRef(GetStringGlobal("E1007"), IRType.Ptr)
+            CallRuntimeVoid(ctx, "axm_trap_code", trapCode, trapStr)
             EmitRawUnreachable(ctx)
             SwitchBlock(ctx, endBlock)
             If resultType.IsVoid Then Return Nothing

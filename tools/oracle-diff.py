@@ -3,9 +3,10 @@
 """Differential oracle for AXIOM numeric semantics.
 
 Compares compiled `axc run` results against a Python reference model
-(Python int / fractions.Fraction).  Default groups cover semantics that the
-current backend implements; the `bignum` and `rat` groups are opt-in until
-arbitrary-precision Int and exact Rat are wired into the compiler.
+(Python int / fractions.Fraction).  Default groups cover euclid, arithmetic,
+fixed-width, bignum and rat semantics; the `bignum` and `rat` groups are
+enabled by default now that arbitrary-precision Int and exact Rat are wired
+into the compiler.
 
 Usage:
     python tools/oracle-diff.py [--axc path/to/axc.exe] [--groups euclid,arithmetic,fixed]

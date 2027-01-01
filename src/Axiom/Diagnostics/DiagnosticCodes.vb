@@ -81,5 +81,6 @@
         Public Const DeepNestingWarning As String = "W2003"
         Public Const DeepLetChainWarning As String = "W2004"
         Public Const PanicDeprecatedWarning As String = "W2005"
+        Public Const ExternalRecordMutationWarning As String = "W2006"
     End Module
 End Namespace

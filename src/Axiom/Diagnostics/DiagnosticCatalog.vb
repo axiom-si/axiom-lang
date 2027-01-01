@@ -195,7 +195,10 @@
                     "Flatten the nested lets into one binding list where possible, or extract intermediate steps into named helpers."),
                 New DiagnosticHelpEntry("W2005", "panic is deprecated",
                     "The free-text (panic ...) form is being replaced by coded (trap E#### ...) diagnostics and (Res T E) returns; it is a warning in v1 mode and an error in v2 mode.",
-                    "Use (trap E#### args...) for violated preconditions and return (Res T E) for expected failures that callers should handle with match.")
+                    "Use (trap E#### args...) for violated preconditions and return (Res T E) for expected failures that callers should handle with match."),
+                New DiagnosticHelpEntry("W2006", "mutation through a foreign record field buffer",
+                    "A set! place writes into a Vec/Map/Arr/Ref reached through a record field that belongs to a referenced library project (for example (.values t) of a tensor).",
+                    "Call the library mutation API instead (for example tensor_f64_set!/tensor_f64_acc!), or copy the buffer into a locally owned container.")
             }
             Dim map As New Dictionary(Of String, DiagnosticHelpEntry)(StringComparer.OrdinalIgnoreCase)
             For Each entry In list

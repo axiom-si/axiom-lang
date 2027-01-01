@@ -1,0 +1,2 @@
+(defn main -> Int
+  (trap E2013 "shape mismatch:" [2 3] 5))
