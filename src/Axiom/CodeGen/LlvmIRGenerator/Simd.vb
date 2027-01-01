@@ -327,7 +327,8 @@ Namespace CodeGen
             Dim vecType = TypeOfExpr(callExpr)
             Dim lane = vecType.LaneType
             Dim args = EvalArgs(ctx, callExpr)
-            Dim ptr = EmitGep(ctx, lane.IRType, args(0), args(1))
+            Dim idx = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+            Dim ptr = EmitGep(ctx, lane.IRType, args(0), idx)
             Dim reg = NewRegister(ctx, vecType.IRType, "vload")
             ctx.CurrentBlock.Add(New IRLoadInstruction(vecType.IRType, ptr, SimdLaneAlignment(lane.IRType)) With {.Result = reg})
             Return reg
@@ -337,7 +338,8 @@ Namespace CodeGen
             Dim vecType = TypeOfExpr(callExpr.Arguments(2))
             Dim lane = vecType.LaneType
             Dim args = EvalArgs(ctx, callExpr)
-            Dim ptr = EmitGep(ctx, lane.IRType, args(0), args(1))
+            Dim idx = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+            Dim ptr = EmitGep(ctx, lane.IRType, args(0), idx)
             ctx.CurrentBlock.Add(New IRStoreInstruction(vecType.IRType, args(2), ptr, SimdLaneAlignment(lane.IRType)))
         End Sub
 
@@ -412,6 +414,10 @@ Namespace CodeGen
                 End If
                 Return args(0)
             End If
+            If IsBigIntType(src) Then
+                Dim d = CallRuntime(ctx, "axm_int_to_f64", IRType.Double, args(0))
+                Return EmitCast(ctx, IRCastOp.FPTrunc, d, IRType.Double, IRType.Float)
+            End If
             Return EmitCast(ctx, IRCastOp.SIToFP, args(0), src.IRType, IRType.Float)
         End Function
 
@@ -428,6 +434,9 @@ Namespace CodeGen
                 Return EmitCast(ctx, IRCastOp.SIToFP, value, src.IRType, dstType)
             End If
             If src.IsInteger Then
+                If IsBigIntType(src) Then
+                    Return CallRuntime(ctx, "axm_int_to_f64", IRType.Double, value)
+                End If
                 Return EmitCast(ctx, IRCastOp.SIToFP, value, src.IRType, IRType.Double)
             End If
             If src.IsFloat AndAlso src.IRType.Kind = IRTypeKind.Float32 Then

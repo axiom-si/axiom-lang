@@ -116,6 +116,7 @@ Namespace CodeGen
         Private _letDepth As Integer
         Private ReadOnly _warnedDeepLetSpans As New HashSet(Of SourceSpan)()
         Private ReadOnly _warnedDeepDefns As New HashSet(Of DefnDeclaration)()
+        Private ReadOnly _warnedTupleIndexSpans As New HashSet(Of SourceSpan)()
         Private ReadOnly _recordDecls As New Dictionary(Of String, RecordDeclaration)(StringComparer.Ordinal)
         Private ReadOnly _resolvedRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvedGenericRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
@@ -1001,6 +1002,35 @@ Namespace CodeGen
             Return dtypeGen
         End Function
 
+        Private Sub NormalizeNamedArguments(ctorName As String, expr As CallExprNode, decl As RecordDeclaration)
+            If expr.NamedArguments.Count = 0 Then Return
+            Dim byName As New Dictionary(Of String, ExprNode)(StringComparer.Ordinal)
+            For Each na In expr.NamedArguments
+                If byName.ContainsKey(na.Name) Then
+                    Fail(na.Value.Span, DiagnosticCodes.IRTypeMismatch,
+                         "duplicate field '" & na.Name & "' in record constructor '" & ctorName & "'",
+                         "give each field exactly once")
+                End If
+                If Not decl.Fields.Any(Function(f) String.Equals(f.Name, na.Name, StringComparison.Ordinal)) Then
+                    Fail(na.Value.Span, DiagnosticCodes.IRTypeMismatch,
+                         "record '" & ctorName & "' has no field '" & na.Name & "'",
+                         "available fields: " & String.Join(", ", decl.Fields.Select(Function(f) f.Name)))
+                End If
+                byName(na.Name) = na.Value
+            Next
+            If byName.Count <> decl.Fields.Count Then
+                Dim missing = decl.Fields.Where(Function(f) Not byName.ContainsKey(f.Name)).Select(Function(f) f.Name)
+                Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                     "record constructor '" & ctorName & "' is missing field(s): " & String.Join(", ", missing),
+                     "give every field by name")
+            End If
+            expr.Arguments.Clear()
+            For Each f In decl.Fields
+                expr.Arguments.Add(byName(f.Name))
+            Next
+            expr.NamedArguments.Clear()
+        End Sub
+
         Private Function InferRecordFieldType(recType As AxType, fieldName As String, fieldSpan As SourceSpan) As AxType
             Dim idx = recType.FieldIndex(fieldName)
             If idx < 0 Then
@@ -1014,6 +1044,7 @@ Namespace CodeGen
             If Not _recordDecls.TryGetValue(ctorName, decl) Then
                 Fail(expr.Span, DiagnosticCodes.IRUnsupported, "record type '" & ctorName & "' is not defined", Nothing)
             End If
+            NormalizeNamedArguments(ctorName, expr, decl)
             If decl.TypeParameters IsNot Nothing AndAlso decl.TypeParameters.Count > 0 Then
                 If expr.Arguments.Count <> decl.Fields.Count Then
                     Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
@@ -1390,6 +1421,14 @@ Namespace CodeGen
         End Function
 
         Private Function InferCall(expr As CallExprNode, scope As InferScope) As AxType
+            If expr.NamedArguments.Count > 0 Then
+                Dim namedCtor = ConstructorCallName(expr.Callee)
+                If namedCtor Is Nothing OrElse Not _recordDecls.ContainsKey(namedCtor) Then
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch,
+                         "named arguments are only allowed in record constructors",
+                         "records construct as (Record :field value ...); other calls take positional arguments")
+                End If
+            End If
             Dim name = DirectCastName(expr.Callee)
             If name IsNot Nothing AndAlso FindPolyIdentity(name, scope) IsNot Nothing Then
                 Dim polyFn = FindPolyIdentity(name, scope)
@@ -1823,6 +1862,11 @@ Namespace CodeGen
                 InferExpr(indexExpr, scope)
                 If lit.Value < 0 OrElse lit.Value >= baseType.TupleElements.Count Then
                     Fail(indexExpr.Span, DiagnosticCodes.IRTypeMismatch, "tuple index " & lit.RawText & " is out of range", Nothing)
+                End If
+                If baseType.TupleElements.Count >= 3 AndAlso _warnedTupleIndexSpans.Add(indexExpr.Span) Then
+                    _bag.AddWarning(DiagnosticCodes.TupleLiteralIndexWarning, indexExpr.Span,
+                                    "literal index " & lit.RawText & " into a " & baseType.TupleElements.Count.ToString(CultureInfo.InvariantCulture) & "-tuple; use a record",
+                                    "define a record with named fields and access (.field r); positional indices are silent traps")
                 End If
                 Return baseType.TupleElements(CInt(lit.Value))
             End If

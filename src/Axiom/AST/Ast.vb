@@ -519,11 +519,23 @@ Namespace Syntax
         End Sub
     End Class
 
+    Public NotInheritable Class NamedArgumentNode
+        Public ReadOnly Property Name As String
+        Public ReadOnly Property Value As ExprNode
+
+        Public Sub New(name As String, value As ExprNode)
+            Me.Name = name
+            Me.Value = value
+        End Sub
+    End Class
+
     Public NotInheritable Class CallExprNode
         Inherits ExprNode
 
         Public Property Callee As ExprNode
         Public ReadOnly Property Arguments As List(Of ExprNode)
+        ''' <summary>Named arguments for record construction: (Rec :field value ...). Normalized to declaration order by inference.</summary>
+        Public ReadOnly Property NamedArguments As New List(Of NamedArgumentNode)()
 
         Public Sub New(callee As ExprNode, arguments As List(Of ExprNode), span As SourceSpan)
             MyBase.New(span)

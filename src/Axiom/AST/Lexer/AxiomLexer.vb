@@ -106,6 +106,8 @@ Namespace Syntax
                             ScanIdentifierOrQualified(tokens, startPos)
                         ElseIf c = "."c AndAlso (IsAsciiLetter(Peek(1)) OrElse Peek(1) = "_"c) Then
                             ScanFieldAccessor(tokens, startPos)
+                        ElseIf c = ":"c AndAlso (IsAsciiLetter(Peek(1)) OrElse Peek(1) = "_"c) Then
+                            ScanKeywordArgument(tokens, startPos)
                         ElseIf IsSymbolicChar(c) Then
                             ScanSymbolic(tokens, startPos)
                         ElseIf c = ":"c AndAlso Peek(1) = ":"c Then
@@ -697,6 +699,16 @@ Namespace Syntax
                 sb.Append(AdvanceChar())
             End While
             tokens.Add(MakeToken(TokenKind.FieldAccessor, startPos, sb.ToString()))
+        End Sub
+
+        Private Sub ScanKeywordArgument(tokens As List(Of Token), startPos As SourcePosition)
+            AdvanceChar() ' ':'
+            Dim sb As New StringBuilder()
+            sb.Append(AdvanceChar()) ' first letter or underscore
+            While _pos < _source.Length AndAlso IsIdentifierPart(Peek(0))
+                sb.Append(AdvanceChar())
+            End While
+            tokens.Add(MakeToken(TokenKind.KeywordArgument, startPos, sb.ToString()))
         End Sub
 
         Private Sub ScanSymbolic(tokens As List(Of Token), startPos As SourcePosition)

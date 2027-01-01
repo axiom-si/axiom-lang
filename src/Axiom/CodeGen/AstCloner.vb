@@ -16,7 +16,14 @@ Namespace CodeGen
             Dim bl = TryCast(e, BoolLiteralExprNode) : If bl IsNot Nothing Then Return New BoolLiteralExprNode(bl.Value, bl.RawText, bl.Span)
             Dim errE = TryCast(e, ErrorExprNode) : If errE IsNot Nothing Then Return New ErrorExprNode(errE.Reason, errE.Span)
             Dim callE = TryCast(e, CallExprNode)
-            If callE IsNot Nothing Then Return New CallExprNode(CloneExpr(callE.Callee), CloneExprList(callE.Arguments), callE.Span)
+            If callE IsNot Nothing Then
+                Dim clonedArgs = CloneExprList(callE.Arguments)
+                Dim clonedCall As New CallExprNode(CloneExpr(callE.Callee), clonedArgs, callE.Span)
+                For i As Integer = 0 To callE.NamedArguments.Count - 1
+                    clonedCall.NamedArguments.Add(New NamedArgumentNode(callE.NamedArguments(i).Name, clonedArgs(i)))
+                Next
+                Return clonedCall
+            End If
             Dim atE = TryCast(e, AtExprNode)
             If atE IsNot Nothing Then Return New AtExprNode(CloneExprList(atE.Arguments), atE.Span)
             Dim ifE = TryCast(e, IfExprNode)

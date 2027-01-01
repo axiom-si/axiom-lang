@@ -1,1 +1,6 @@
-(use io [println]) (println (sqrt 4.0))
+(use io [println])
+(use test [assert!])
+(println (toF32 4))
+(println (/ 10.0f32 (toF32 4)))
+(println (/ 10.0f32 4.0f32))
+(println (toF64 4))

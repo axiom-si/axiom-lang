@@ -2437,6 +2437,9 @@ try {
 }
 
 # 22. Remaining BCL DebugAudit suites (MlSuite, Ode, Shap, SvgGraphics)
+$plotTmp = Join-Path $here ".tmp"
+$plotTmpExisted = Test-Path $plotTmp
+if (-not $plotTmpExisted) { New-Item -ItemType Directory -Force -Path $plotTmp | Out-Null }
 foreach ($suite in @("MlSuiteAudit", "OdeAudit", "ShapAudit", "SvgGraphicsAudit")) {
     $suiteTmp = Join-Path $here ("_tmp_" + $suite.ToLower())
     New-Item -ItemType Directory -Force -Path $suiteTmp | Out-Null
@@ -2457,6 +2460,8 @@ foreach ($suite in @("MlSuiteAudit", "OdeAudit", "ShapAudit", "SvgGraphicsAudit"
         if (Test-Path $suiteTmp) { Remove-Item -Path $suiteTmp -Recurse -Force }
     }
 }
+
+if (-not $plotTmpExisted -and (Test-Path $plotTmp)) { Remove-Item -Path $plotTmp -Recurse -Force }
 
 Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
 if ($script:failures -gt 0) {

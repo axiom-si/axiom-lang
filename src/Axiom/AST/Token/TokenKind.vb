@@ -21,6 +21,7 @@
         QualifiedName
         Keyword
         Annotation
+        KeywordArgument
     End Enum
 
 End Namespace

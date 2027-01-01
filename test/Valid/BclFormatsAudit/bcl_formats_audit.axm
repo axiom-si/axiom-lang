@@ -80,12 +80,12 @@
 [@test "html: void elements and unquoted attributes"]
 (defn html_void_attrs -> Bool
   (let ((doc (html_parse "<div class=box><img src=logo.png><br><p>text</p></div>"))
-        (div (match (html_find doc 0 "div") ((Some i) i) (None -1)))
+        (div_node (match (html_find doc 0 "div") ((Some i) i) (None -1)))
         (img (match (html_find doc 0 "img") ((Some i) i) (None -1))))
-    (debug_audit_are_equal (match (html_attr doc div "class") ((Some s) s) (None "?")) "box")
+    (debug_audit_are_equal (match (html_attr doc div_node "class") ((Some s) s) (None "?")) "box")
     (debug_audit_are_equal (match (html_attr doc img "src") ((Some s) s) (None "?")) "logo.png")
-    (debug_audit_test (= (html_child_count doc div) 3))
-    (debug_audit_are_equal (html_inner_text doc div) "text")
+    (debug_audit_test (= (html_child_count doc div_node) 3))
+    (debug_audit_are_equal (html_inner_text doc div_node) "text")
     (debug_audit_are_equal (html_serialize doc) "<div class=\"box\"><img src=\"logo.png\"><br><p>text</p></div>")
     true))
 

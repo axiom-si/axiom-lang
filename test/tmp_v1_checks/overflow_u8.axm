@@ -1,1 +1,0 @@
-(println (toInt (+ 200u8 60u8)))

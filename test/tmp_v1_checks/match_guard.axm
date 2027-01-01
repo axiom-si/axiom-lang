@@ -1,2 +1,0 @@
-(defn f (x (Opt Int)) -> Int
-  (match x ((guard (Some n) (> n 0)) n) (None 0)))

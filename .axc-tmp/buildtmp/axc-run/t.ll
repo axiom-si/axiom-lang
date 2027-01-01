@@ -5,7 +5,8 @@ target triple = "x86_64-pc-windows-msvc"
 
 @axm_str_1 = internal unnamed_addr constant [5 x i8] c"true\00"
 @axm_str_2 = internal unnamed_addr constant [6 x i8] c"false\00"
-@axm_str_3 = internal unnamed_addr constant [2 x i8] c"\0A\00"
+@axm_str_3 = internal unnamed_addr constant [2 x i8] c"4\00"
+@axm_str_4 = internal unnamed_addr constant [2 x i8] c"\0A\00"
 
 declare i32 @putchar(i32)
 
@@ -142,22 +143,70 @@ declare i64 @axm_int_from_i64(i64)
 
 define dso_local i32 @main() {
 entry:
-  %call1 = call double @llvm.sqrt.f64(double 4.0)
-  %call2 = call ptr @axm_sb_new()
-  %cast3 = bitcast double %call1 to i64
-  call void @axm_tf_1(ptr %call2, i64 %cast3)
-  %call4 = call ptr @axm_sb_finish(ptr %call2)
-  call void @axm_print_str(ptr %call4)
-  call void @axm_print_str(ptr @axm_str_3)
+  %call1 = call i64 @axm_int_from_str(ptr @axm_str_3)
+  %cast2 = sitofp i64 %call1 to float
+  %call3 = call ptr @axm_sb_new()
+  %cast4 = bitcast float %cast2 to i32
+  %cast5 = zext i32 %cast4 to i64
+  call void @axm_tf_1(ptr %call3, i64 %cast5)
+  %call6 = call ptr @axm_sb_finish(ptr %call3)
+  call void @axm_print_str(ptr %call6)
+  call void @axm_print_str(ptr @axm_str_4)
+  %call7 = call i64 @axm_int_from_str(ptr @axm_str_3)
+  %cast8 = sitofp i64 %call7 to float
+  %bin9 = fdiv float 10.0, %cast8
+  %call10 = call ptr @axm_sb_new()
+  %cast11 = bitcast float %bin9 to i32
+  %cast12 = zext i32 %cast11 to i64
+  call void @axm_tf_1(ptr %call10, i64 %cast12)
+  %call13 = call ptr @axm_sb_finish(ptr %call10)
+  call void @axm_print_str(ptr %call13)
+  call void @axm_print_str(ptr @axm_str_4)
+  %bin14 = fdiv float 10.0, 4.0
+  %call15 = call ptr @axm_sb_new()
+  %cast16 = bitcast float %bin14 to i32
+  %cast17 = zext i32 %cast16 to i64
+  call void @axm_tf_1(ptr %call15, i64 %cast17)
+  %call18 = call ptr @axm_sb_finish(ptr %call15)
+  call void @axm_print_str(ptr %call18)
+  call void @axm_print_str(ptr @axm_str_4)
+  %call19 = call i64 @axm_int_from_str(ptr @axm_str_3)
+  %call20 = call double @axm_int_to_f64(i64 %call19)
+  %call21 = call ptr @axm_sb_new()
+  %cast22 = bitcast double %call20 to i64
+  call void @axm_tf_2(ptr %call21, i64 %cast22)
+  %call23 = call ptr @axm_sb_finish(ptr %call21)
+  call void @axm_print_str(ptr %call23)
+  call void @axm_print_str(ptr @axm_str_4)
   ret i32 0
 }
 
 
-declare double @llvm.sqrt.f64(double)
+declare i64 @axm_int_from_str(ptr)
 
 declare ptr @axm_sb_new()
 
 define internal void @axm_tf_1(ptr %sb, i64 %w) {
+entry:
+  %cast1 = trunc i64 %w to i32
+  %cast2 = bitcast i32 %cast1 to float
+  %call3 = call ptr @axm_str_f32(float %cast2)
+  call void @axm_sb_add_str(ptr %sb, ptr %call3)
+  ret void
+}
+
+
+declare ptr @axm_str_f32(float)
+
+declare void @axm_sb_add_str(ptr, ptr)
+
+declare ptr @axm_sb_finish(ptr)
+
+declare void @axm_print_str(ptr)
+
+declare double @axm_int_to_f64(i64)
+
+define internal void @axm_tf_2(ptr %sb, i64 %w) {
 entry:
   %cast1 = bitcast i64 %w to double
   %call2 = call ptr @axm_str_f64(double %cast1)
@@ -167,9 +216,3 @@ entry:
 
 
 declare ptr @axm_str_f64(double)
-
-declare void @axm_sb_add_str(ptr, ptr)
-
-declare ptr @axm_sb_finish(ptr)
-
-declare void @axm_print_str(ptr)

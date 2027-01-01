@@ -570,10 +570,42 @@ Namespace Syntax
 
             Dim callee = ParseExpr(list.Items(0))
             Dim args As New List(Of ExprNode)()
-            For i As Integer = 1 To list.Items.Count - 1
-                args.Add(ParseExpr(list.Items(i)))
+            Dim named As New List(Of NamedArgumentNode)()
+            Dim i As Integer = 1
+            While i < list.Items.Count
+                Dim item = list.Items(i)
+                Dim argTok = AtomToken(item)
+                If argTok IsNot Nothing AndAlso argTok.Kind = TokenKind.KeywordArgument Then
+                    If i + 1 >= list.Items.Count Then
+                        Report(DiagnosticCodes.MalformedForm, item.Span,
+                               "named argument ':" & argTok.Text & "' requires a value expression",
+                               "example: (Model :vocab 32000 :d_model 512)")
+                        Exit While
+                    End If
+                    If args.Count > named.Count Then
+                        Report(DiagnosticCodes.MalformedForm, item.Span,
+                               "named arguments cannot be mixed with positional arguments",
+                               "pass every field by name: (Model :vocab 32000 :d_model 512)")
+                    End If
+                    Dim valueExpr = ParseExpr(list.Items(i + 1))
+                    named.Add(New NamedArgumentNode(argTok.Text, valueExpr))
+                    args.Add(valueExpr)
+                    i += 2
+                Else
+                    If named.Count > 0 Then
+                        Report(DiagnosticCodes.MalformedForm, item.Span,
+                               "named arguments cannot be mixed with positional arguments",
+                               "pass every field by name: (Model :vocab 32000 :d_model 512)")
+                    End If
+                    args.Add(ParseExpr(item))
+                    i += 1
+                End If
+            End While
+            Dim callNode = New CallExprNode(callee, args, list.Span)
+            For Each na In named
+                callNode.NamedArguments.Add(na)
             Next
-            Return New CallExprNode(callee, args, list.Span)
+            Return callNode
         End Function
 
         Private Function ParseAtomExpr(atom As SAtom) As ExprNode

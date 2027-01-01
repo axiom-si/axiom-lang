@@ -1,0 +1,9 @@
+{
+  "name": "Probe",
+  "outputType": "executable",
+  "outputName": "Probe",
+  "outputDirectory": "bin",
+  "targetTriple": "x86_64-pc-windows-msvc",
+  "sources": { "include": [ "probe.axm", "tensor_demo.axm" ] },
+  "references": [ "../../bcl/src/Tensor/Tensor.axproj" ]
+}

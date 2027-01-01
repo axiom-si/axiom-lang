@@ -188,9 +188,9 @@
       (debug_audit_test (< (abs (- (+ (at (.values sm) 0) (at (.values sm) 1)) 1.0)) 0.01))
       (debug_audit_test (< (abs (- (+ (at (.values sm) 2) (at (.values sm) 3)) 1.0)) 0.01)))
     (let ((back (tensor_f16_to_f32 (tensor_f64_to_f16 (tensor_f64_vector (audit_vec3 -1.5 0.25 4.0)))))
-          (round (tensor_f32_to_f16 (tensor_f64_to_f32 (tensor_f64_vector (audit_vec3 0.5 1.5 -2.0))))))
+          (rnd (tensor_f32_to_f16 (tensor_f64_to_f32 (tensor_f64_vector (audit_vec3 0.5 1.5 -2.0))))))
       (debug_audit_test (and (= (at (.values back) 0) -1.5f32) (= (at (.values back) 1) 0.25f32)))
-      (debug_audit_test (and (= (f16_decode (at (.bits round) 0)) 0.5) (= (f16_decode (at (.bits round) 2)) -2.0))))
+      (debug_audit_test (and (= (f16_decode (at (.bits rnd) 0)) 0.5) (= (f16_decode (at (.bits rnd) 2)) -2.0))))
     true))
 
 [@test "tensor: FP16 CUDA kernels match CPU FP16 operators"]
