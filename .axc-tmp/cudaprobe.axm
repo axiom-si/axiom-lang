@@ -1,0 +1,6 @@
+(use io [eprintln])
+(defn main -> Int
+  (let ((s (cuda_status)))
+    (eprintln s)
+    (eprintln (starts_with? s "ok:"))
+    0))

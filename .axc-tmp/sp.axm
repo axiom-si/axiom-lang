@@ -1,0 +1,4 @@
+(use io [println])
+(defn main -> Int
+  (println (starts_with? "skip: no cuda" "ok:"))
+  0)

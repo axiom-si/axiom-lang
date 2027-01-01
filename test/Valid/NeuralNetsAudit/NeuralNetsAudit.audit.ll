@@ -10024,8 +10024,8 @@ else19:
   store float 0.0, ptr %a31
   br label %loop_header32
 ifend20:
-  %ld66 = load ptr, ptr %a17
-  ret ptr %ld66
+  %ld67 = load ptr, ptr %a17
+  ret ptr %ld67
 loop_header32:
   %ld33 = load i64, ptr %a30
   %ld34 = load i64, ptr %a9
@@ -10061,12 +10061,13 @@ loop_exit56:
   store float %ld57, ptr %a58
   %ld59 = load float, ptr %a58
   %ld60 = load i64, ptr %a9
-  %cast61 = sitofp i64 %ld60 to float
-  %bin62 = fdiv float %ld59, %cast61
-  %cast63 = fpext float %bin62 to double
-  %call64 = call i16 @axm_fn_f16_encode(double %cast63)
-  %call65 = call ptr @axm_fn_tensor_f16_scalar(i16 %call64)
-  store ptr %call65, ptr %a17
+  %call61 = call double @axm_int_to_f64(i64 %ld60)
+  %cast62 = fptrunc double %call61 to float
+  %bin63 = fdiv float %ld59, %cast62
+  %cast64 = fpext float %bin63 to double
+  %call65 = call i16 @axm_fn_f16_encode(double %cast64)
+  %call66 = call ptr @axm_fn_tensor_f16_scalar(i16 %call65)
+  store ptr %call66, ptr %a17
   br label %ifend20
 }
 
@@ -10589,8 +10590,8 @@ else180:
   store i64 0, ptr %a210
   br label %iter_hdr211
 ifend181:
-  %ld291 = load ptr, ptr %a178
-  ret ptr %ld291
+  %ld292 = load ptr, ptr %a178
+  ret ptr %ld292
 then185:
   %call188 = call i64 @axm_int_from_str(ptr @axm_str_7)
   store i64 %call188, ptr %a184
@@ -10640,14 +10641,14 @@ iter_body212:
   store float 0.0, ptr %a235
   br label %loop_header236
 iter_exit213:
-  %ld286 = load ptr, ptr %a62
-  %ld287 = load ptr, ptr %a200
-  %call288 = call ptr @axm_tuple_new(i64 2)
-  %cast289 = ptrtoint ptr %ld286 to i64
-  call void @axm_tuple_set(ptr %call288, i64 0, i64 %cast289)
+  %ld287 = load ptr, ptr %a62
+  %ld288 = load ptr, ptr %a200
+  %call289 = call ptr @axm_tuple_new(i64 2)
   %cast290 = ptrtoint ptr %ld287 to i64
-  call void @axm_tuple_set(ptr %call288, i64 1, i64 %cast290)
-  store ptr %call288, ptr %a178
+  call void @axm_tuple_set(ptr %call289, i64 0, i64 %cast290)
+  %cast291 = ptrtoint ptr %ld288 to i64
+  call void @axm_tuple_set(ptr %call289, i64 1, i64 %cast291)
+  store ptr %call289, ptr %a178
   br label %ifend181
 loop_header236:
   %ld237 = load i64, ptr %a234
@@ -10694,23 +10695,24 @@ loop_exit266:
 then272:
   %ld275 = load float, ptr %a268
   %ld276 = load i64, ptr %a155
-  %cast277 = sitofp i64 %ld276 to float
-  %bin278 = fdiv float %ld275, %cast277
-  store float %bin278, ptr %a271
+  %call277 = call double @axm_int_to_f64(i64 %ld276)
+  %cast278 = fptrunc double %call277 to float
+  %bin279 = fdiv float %ld275, %cast278
+  store float %bin279, ptr %a271
   br label %ifend274
 else273:
-  %ld279 = load float, ptr %a268
-  store float %ld279, ptr %a271
+  %ld280 = load float, ptr %a268
+  store float %ld280, ptr %a271
   br label %ifend274
 ifend274:
-  %ld280 = load float, ptr %a271
-  %cast281 = fpext float %ld280 to double
-  %call282 = call i16 @axm_fn_f16_encode(double %cast281)
-  %cast283 = sext i16 %call282 to i64
-  call void @axm_vec_push(ptr %ld269, i64 %cast283)
-  %ld284 = load i64, ptr %a210
-  %bin285 = add i64 %ld284, 1
-  store i64 %bin285, ptr %a210
+  %ld281 = load float, ptr %a271
+  %cast282 = fpext float %ld281 to double
+  %call283 = call i16 @axm_fn_f16_encode(double %cast282)
+  %cast284 = sext i16 %call283 to i64
+  call void @axm_vec_push(ptr %ld269, i64 %cast284)
+  %ld285 = load i64, ptr %a210
+  %bin286 = add i64 %ld285, 1
+  store i64 %bin286, ptr %a210
   br label %iter_hdr211
 }
 
@@ -15290,8 +15292,8 @@ else19:
   store float 0.0, ptr %a32
   br label %loop_header33
 ifend20:
-  %ld64 = load ptr, ptr %a17
-  ret ptr %ld64
+  %ld65 = load ptr, ptr %a17
+  ret ptr %ld65
 loop_header33:
   %ld34 = load i64, ptr %a31
   %ld35 = load i64, ptr %a9
@@ -15326,10 +15328,11 @@ loop_exit56:
   store float %ld57, ptr %a58
   %ld59 = load float, ptr %a58
   %ld60 = load i64, ptr %a9
-  %cast61 = sitofp i64 %ld60 to float
-  %bin62 = fdiv float %ld59, %cast61
-  %call63 = call ptr @axm_fn_tensor_f32_scalar(float %bin62)
-  store ptr %call63, ptr %a17
+  %call61 = call double @axm_int_to_f64(i64 %ld60)
+  %cast62 = fptrunc double %call61 to float
+  %bin63 = fdiv float %ld59, %cast62
+  %call64 = call ptr @axm_fn_tensor_f32_scalar(float %bin63)
+  store ptr %call64, ptr %a17
   br label %ifend20
 }
 
@@ -15840,8 +15843,8 @@ else180:
   store i64 0, ptr %a210
   br label %iter_hdr211
 ifend181:
-  %ld289 = load ptr, ptr %a178
-  ret ptr %ld289
+  %ld290 = load ptr, ptr %a178
+  ret ptr %ld290
 then185:
   %call188 = call i64 @axm_int_from_str(ptr @axm_str_7)
   store i64 %call188, ptr %a184
@@ -15891,14 +15894,14 @@ iter_body212:
   store float 0.0, ptr %a235
   br label %loop_header236
 iter_exit213:
-  %ld284 = load ptr, ptr %a62
-  %ld285 = load ptr, ptr %a200
-  %call286 = call ptr @axm_tuple_new(i64 2)
-  %cast287 = ptrtoint ptr %ld284 to i64
-  call void @axm_tuple_set(ptr %call286, i64 0, i64 %cast287)
+  %ld285 = load ptr, ptr %a62
+  %ld286 = load ptr, ptr %a200
+  %call287 = call ptr @axm_tuple_new(i64 2)
   %cast288 = ptrtoint ptr %ld285 to i64
-  call void @axm_tuple_set(ptr %call286, i64 1, i64 %cast288)
-  store ptr %call286, ptr %a178
+  call void @axm_tuple_set(ptr %call287, i64 0, i64 %cast288)
+  %cast289 = ptrtoint ptr %ld286 to i64
+  call void @axm_tuple_set(ptr %call287, i64 1, i64 %cast289)
+  store ptr %call287, ptr %a178
   br label %ifend181
 loop_header236:
   %ld237 = load i64, ptr %a234
@@ -15944,22 +15947,23 @@ loop_exit265:
 then271:
   %ld274 = load float, ptr %a267
   %ld275 = load i64, ptr %a155
-  %cast276 = sitofp i64 %ld275 to float
-  %bin277 = fdiv float %ld274, %cast276
-  store float %bin277, ptr %a270
+  %call276 = call double @axm_int_to_f64(i64 %ld275)
+  %cast277 = fptrunc double %call276 to float
+  %bin278 = fdiv float %ld274, %cast277
+  store float %bin278, ptr %a270
   br label %ifend273
 else272:
-  %ld278 = load float, ptr %a267
-  store float %ld278, ptr %a270
+  %ld279 = load float, ptr %a267
+  store float %ld279, ptr %a270
   br label %ifend273
 ifend273:
-  %ld279 = load float, ptr %a270
-  %cast280 = bitcast float %ld279 to i32
-  %cast281 = zext i32 %cast280 to i64
-  call void @axm_vec_push(ptr %ld268, i64 %cast281)
-  %ld282 = load i64, ptr %a210
-  %bin283 = add i64 %ld282, 1
-  store i64 %bin283, ptr %a210
+  %ld280 = load float, ptr %a270
+  %cast281 = bitcast float %ld280 to i32
+  %cast282 = zext i32 %cast281 to i64
+  call void @axm_vec_push(ptr %ld268, i64 %cast282)
+  %ld283 = load i64, ptr %a210
+  %bin284 = add i64 %ld283, 1
+  store i64 %bin284, ptr %a210
   br label %iter_hdr211
 }
 
