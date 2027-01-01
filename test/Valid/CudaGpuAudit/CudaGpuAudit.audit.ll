@@ -1,4 +1,4 @@
-; AXIOM annotations: {"ok":true,"count":37,"annotations":[{"name":"test","targetKind":"function","targetName":"test_cuda_runtime_and_kernel","parentName":"","arguments":["cuda: embedded resource compiles and executes; bad source reports an error"],"sourceFile":"cuda_gpu_audit.axm","line":15,"column":1,"expression":"[@test \"cuda: embedded resource compiles and executes; bad source reports an error\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f64_backend","parentName":"","arguments":["tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU"],"sourceFile":"cuda_gpu_audit.axm","line":45,"column":1,"expression":"[@test \"tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f32_backend","parentName":"","arguments":["tensor: CUDA F32 operations match CPU and auto mode falls back safely"],"sourceFile":"cuda_gpu_audit.axm","line":98,"column":1,"expression":"[@test \"tensor: CUDA F32 operations match CPU and auto mode falls back safely\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_auto_mode","parentName":"","arguments":["tensor: auto mode produces CPU results when CUDA is unavailable or unselected"],"sourceFile":"cuda_gpu_audit.axm","line":125,"column":1,"expression":"[@test \"tensor: auto mode produces CPU results when CUDA is unavailable or unselected\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f16_cpu","parentName":"","arguments":["tensor: FP16 IEEE encoding, rounding, creations and CPU operators"],"sourceFile":"cuda_gpu_audit.axm","line":149,"column":1,"expression":"[@test \"tensor: FP16 IEEE encoding, rounding, creations and CPU operators\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f16_cuda","parentName":"","arguments":["tensor: FP16 CUDA kernels match CPU FP16 operators"],"sourceFile":"cuda_gpu_audit.axm","line":201,"column":1,"expression":"[@test \"tensor: FP16 CUDA kernels match CPU FP16 operators\"]","paramCount":0,"returnType":"Bool"},{"name":"caller_arg","targetKind":"parameter","targetName":"name","parentName":"debug_audit_capture","arguments":["value"],"sourceFile":"audit_capture.axm","line":10,"column":40,"expression":"[@caller_arg \"value\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_capture","arguments":[],"sourceFile":"audit_capture.axm","line":10,"column":73,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_capture","arguments":[],"sourceFile":"audit_capture.axm","line":11,"column":29,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_capture","arguments":[],"sourceFile":"audit_capture.axm","line":11,"column":55,"expression":"[@caller_member]"},{"name":"conditional","targetKind":"function","targetName":"debug_audit_check","parentName":"","arguments":["DEBUG"],"sourceFile":"audit_capture.axm","line":37,"column":1,"expression":"[@conditional \"DEBUG\"]","paramCount":5,"returnType":"Unit"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_check","arguments":["flag"],"sourceFile":"audit_capture.axm","line":38,"column":38,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_check","arguments":[],"sourceFile":"audit_capture.axm","line":38,"column":70,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_check","arguments":[],"sourceFile":"audit_capture.axm","line":39,"column":27,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_check","arguments":[],"sourceFile":"audit_capture.axm","line":39,"column":53,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_check_always","arguments":["flag"],"sourceFile":"audit_capture.axm","line":45,"column":55,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_check_always","arguments":[],"sourceFile":"audit_capture.axm","line":46,"column":34,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_check_always","arguments":[],"sourceFile":"audit_capture.axm","line":46,"column":66,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_check_always","arguments":[],"sourceFile":"audit_capture.axm","line":47,"column":34,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_test","arguments":["flag"],"sourceFile":"audit_capture.axm","line":53,"column":37,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_test","arguments":[],"sourceFile":"audit_capture.axm","line":53,"column":69,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_test","arguments":[],"sourceFile":"audit_capture.axm","line":54,"column":26,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_test","arguments":[],"sourceFile":"audit_capture.axm","line":54,"column":52,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_require","arguments":["flag"],"sourceFile":"audit_capture.axm","line":59,"column":40,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_require","arguments":[],"sourceFile":"audit_capture.axm","line":59,"column":72,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_require","arguments":[],"sourceFile":"audit_capture.axm","line":60,"column":29,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_require","arguments":[],"sourceFile":"audit_capture.axm","line":60,"column":55,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_are_equal","arguments":["actual"],"sourceFile":"audit_capture.axm","line":65,"column":58,"expression":"[@caller_arg \"actual\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_are_equal","arguments":[],"sourceFile":"audit_capture.axm","line":66,"column":31,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_are_equal","arguments":[],"sourceFile":"audit_capture.axm","line":66,"column":63,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_are_equal","arguments":[],"sourceFile":"audit_capture.axm","line":67,"column":31,"expression":"[@caller_member]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_watch_begin","arguments":[],"sourceFile":"audit_capture.axm","line":75,"column":43,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_watch_begin","arguments":[],"sourceFile":"audit_capture.axm","line":76,"column":33,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_watch_begin","arguments":[],"sourceFile":"audit_capture.axm","line":76,"column":59,"expression":"[@caller_member]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_mark","arguments":[],"sourceFile":"audit_capture.axm","line":102,"column":48,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_mark","arguments":[],"sourceFile":"audit_capture.axm","line":103,"column":26,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_mark","arguments":[],"sourceFile":"audit_capture.axm","line":103,"column":52,"expression":"[@caller_member]"}]}
+; AXIOM annotations: {"ok":true,"count":37,"annotations":[{"name":"test","targetKind":"function","targetName":"test_cuda_runtime_and_kernel","parentName":"","arguments":["cuda: embedded resource compiles and executes; bad source reports an error"],"sourceFile":"cuda_gpu_audit.axm","line":15,"column":1,"expression":"[@test \"cuda: embedded resource compiles and executes; bad source reports an error\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f64_backend","parentName":"","arguments":["tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU"],"sourceFile":"cuda_gpu_audit.axm","line":44,"column":1,"expression":"[@test \"tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f32_backend","parentName":"","arguments":["tensor: CUDA F32 operations match CPU and auto mode falls back safely"],"sourceFile":"cuda_gpu_audit.axm","line":96,"column":1,"expression":"[@test \"tensor: CUDA F32 operations match CPU and auto mode falls back safely\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_auto_mode","parentName":"","arguments":["tensor: auto mode produces CPU results when CUDA is unavailable or unselected"],"sourceFile":"cuda_gpu_audit.axm","line":122,"column":1,"expression":"[@test \"tensor: auto mode produces CPU results when CUDA is unavailable or unselected\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f16_cpu","parentName":"","arguments":["tensor: FP16 IEEE encoding, rounding, creations and CPU operators"],"sourceFile":"cuda_gpu_audit.axm","line":145,"column":1,"expression":"[@test \"tensor: FP16 IEEE encoding, rounding, creations and CPU operators\"]","paramCount":0,"returnType":"Bool"},{"name":"test","targetKind":"function","targetName":"test_tensor_f16_cuda","parentName":"","arguments":["tensor: FP16 CUDA kernels match CPU FP16 operators"],"sourceFile":"cuda_gpu_audit.axm","line":212,"column":1,"expression":"[@test \"tensor: FP16 CUDA kernels match CPU FP16 operators\"]","paramCount":0,"returnType":"Bool"},{"name":"caller_arg","targetKind":"parameter","targetName":"name","parentName":"debug_audit_capture","arguments":["value"],"sourceFile":"audit_capture.axm","line":10,"column":40,"expression":"[@caller_arg \"value\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_capture","arguments":[],"sourceFile":"audit_capture.axm","line":10,"column":73,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_capture","arguments":[],"sourceFile":"audit_capture.axm","line":11,"column":29,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_capture","arguments":[],"sourceFile":"audit_capture.axm","line":11,"column":55,"expression":"[@caller_member]"},{"name":"conditional","targetKind":"function","targetName":"debug_audit_check","parentName":"","arguments":["DEBUG"],"sourceFile":"audit_capture.axm","line":37,"column":1,"expression":"[@conditional \"DEBUG\"]","paramCount":5,"returnType":"Unit"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_check","arguments":["flag"],"sourceFile":"audit_capture.axm","line":38,"column":38,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_check","arguments":[],"sourceFile":"audit_capture.axm","line":38,"column":70,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_check","arguments":[],"sourceFile":"audit_capture.axm","line":39,"column":27,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_check","arguments":[],"sourceFile":"audit_capture.axm","line":39,"column":53,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_check_always","arguments":["flag"],"sourceFile":"audit_capture.axm","line":45,"column":55,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_check_always","arguments":[],"sourceFile":"audit_capture.axm","line":46,"column":34,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_check_always","arguments":[],"sourceFile":"audit_capture.axm","line":46,"column":66,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_check_always","arguments":[],"sourceFile":"audit_capture.axm","line":47,"column":34,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_test","arguments":["flag"],"sourceFile":"audit_capture.axm","line":53,"column":37,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_test","arguments":[],"sourceFile":"audit_capture.axm","line":53,"column":69,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_test","arguments":[],"sourceFile":"audit_capture.axm","line":54,"column":26,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_test","arguments":[],"sourceFile":"audit_capture.axm","line":54,"column":52,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_require","arguments":["flag"],"sourceFile":"audit_capture.axm","line":59,"column":40,"expression":"[@caller_arg \"flag\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_require","arguments":[],"sourceFile":"audit_capture.axm","line":59,"column":72,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_require","arguments":[],"sourceFile":"audit_capture.axm","line":60,"column":29,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_require","arguments":[],"sourceFile":"audit_capture.axm","line":60,"column":55,"expression":"[@caller_member]"},{"name":"caller_arg","targetKind":"parameter","targetName":"expr","parentName":"debug_audit_are_equal","arguments":["actual"],"sourceFile":"audit_capture.axm","line":65,"column":58,"expression":"[@caller_arg \"actual\"]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_are_equal","arguments":[],"sourceFile":"audit_capture.axm","line":66,"column":31,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_are_equal","arguments":[],"sourceFile":"audit_capture.axm","line":66,"column":63,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_are_equal","arguments":[],"sourceFile":"audit_capture.axm","line":67,"column":31,"expression":"[@caller_member]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_watch_begin","arguments":[],"sourceFile":"audit_capture.axm","line":75,"column":43,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_watch_begin","arguments":[],"sourceFile":"audit_capture.axm","line":76,"column":33,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_watch_begin","arguments":[],"sourceFile":"audit_capture.axm","line":76,"column":59,"expression":"[@caller_member]"},{"name":"caller_file","targetKind":"parameter","targetName":"sourceFile","parentName":"debug_audit_mark","arguments":[],"sourceFile":"audit_capture.axm","line":102,"column":48,"expression":"[@caller_file]"},{"name":"caller_line","targetKind":"parameter","targetName":"line","parentName":"debug_audit_mark","arguments":[],"sourceFile":"audit_capture.axm","line":103,"column":26,"expression":"[@caller_line]"},{"name":"caller_member","targetKind":"parameter","targetName":"member","parentName":"debug_audit_mark","arguments":[],"sourceFile":"audit_capture.axm","line":103,"column":52,"expression":"[@caller_member]"}]}
 ; ModuleID = 'CudaGpuAudit'
 source_filename = "cuda_gpu_audit.axm"
 target triple = "x86_64-pc-windows-msvc"
@@ -28,501 +28,509 @@ target triple = "x86_64-pc-windows-msvc"
 @axm_str_7 = internal unnamed_addr constant [2 x i8] c"3\00"
 @axm_str_8 = internal unnamed_addr constant [2 x i8] c"4\00"
 @axm_str_9 = internal unnamed_addr constant [2 x i8] c"5\00"
-@axm_str_10 = internal unnamed_addr constant [34 x i8] c"MARK test_cuda_runtime_and_kernel\00"
-@axm_str_11 = internal unnamed_addr constant [2 x i8] c"\0A\00"
-@axm_str_12 = internal unnamed_addr constant [4 x i8] c"ok:\00"
-@axm_str_13 = internal unnamed_addr constant [13 x i8] c"cuda.skipped\00"
-@axm_str_14 = internal unnamed_addr constant [10 x i8] c"broken.cu\00"
-@axm_str_15 = internal unnamed_addr constant [26 x i8] c"__global__ void broken( {\00"
-@axm_str_16 = internal unnamed_addr constant [12 x i8] c"cuda.status\00"
-@axm_str_17 = internal unnamed_addr constant [10 x i8] c"(= bad 0)\00"
-@axm_str_18 = internal unnamed_addr constant [19 x i8] c"cuda_gpu_audit.axm\00"
-@axm_str_19 = internal unnamed_addr constant [3 x i8] c"26\00"
-@axm_str_20 = internal unnamed_addr constant [29 x i8] c"test_cuda_runtime_and_kernel\00"
-@axm_str_21 = internal unnamed_addr constant [20 x i8] c"(> bad_error_len 0)\00"
+@axm_str_10 = internal unnamed_addr constant [4 x i8] c"ok:\00"
+@axm_str_11 = internal unnamed_addr constant [13 x i8] c"cuda.skipped\00"
+@axm_str_12 = internal unnamed_addr constant [10 x i8] c"broken.cu\00"
+@axm_str_13 = internal unnamed_addr constant [26 x i8] c"__global__ void broken( {\00"
+@axm_str_14 = internal unnamed_addr constant [12 x i8] c"cuda.status\00"
+@axm_str_15 = internal unnamed_addr constant [10 x i8] c"(= bad 0)\00"
+@axm_str_16 = internal unnamed_addr constant [19 x i8] c"cuda_gpu_audit.axm\00"
+@axm_str_17 = internal unnamed_addr constant [3 x i8] c"25\00"
+@axm_str_18 = internal unnamed_addr constant [29 x i8] c"test_cuda_runtime_and_kernel\00"
+@axm_str_19 = internal unnamed_addr constant [20 x i8] c"(> bad_error_len 0)\00"
+@axm_str_20 = internal unnamed_addr constant [3 x i8] c"26\00"
+@axm_str_21 = internal unnamed_addr constant [67 x i8] c"(audit_all_close first (audit_vec3 -1.0 -2.0 3.0) 1.0e-12 1.0e-12)\00"
 @axm_str_22 = internal unnamed_addr constant [3 x i8] c"27\00"
-@axm_str_23 = internal unnamed_addr constant [67 x i8] c"(audit_all_close first (audit_vec3 -1.0 -2.0 3.0) 1.0e-12 1.0e-12)\00"
-@axm_str_24 = internal unnamed_addr constant [3 x i8] c"28\00"
-@axm_str_25 = internal unnamed_addr constant [68 x i8] c"(audit_all_close second (audit_vec3 -1.0 -2.0 3.0) 1.0e-12 1.0e-12)\00"
+@axm_str_23 = internal unnamed_addr constant [68 x i8] c"(audit_all_close second (audit_vec3 -1.0 -2.0 3.0) 1.0e-12 1.0e-12)\00"
+@axm_str_24 = internal unnamed_addr constant [3 x i8] c"29\00"
+@axm_str_25 = internal unnamed_addr constant [30 x i8] c"(= (len (cuda_last_error)) 0)\00"
 @axm_str_26 = internal unnamed_addr constant [3 x i8] c"30\00"
-@axm_str_27 = internal unnamed_addr constant [30 x i8] c"(= (len (cuda_last_error)) 0)\00"
-@axm_str_28 = internal unnamed_addr constant [3 x i8] c"31\00"
-@axm_str_29 = internal unnamed_addr constant [29 x i8] c"MARK test_tensor_f64_backend\00"
-@axm_str_30 = internal unnamed_addr constant [20 x i8] c"tensor.cuda.skipped\00"
-@axm_str_31 = internal unnamed_addr constant [4 x i8] c"cpu\00"
-@axm_str_32 = internal unnamed_addr constant [6 x i8] c"\22cpu\22\00"
-@axm_str_33 = internal unnamed_addr constant [3 x i8] c"57\00"
-@axm_str_34 = internal unnamed_addr constant [24 x i8] c"test_tensor_f64_backend\00"
-@axm_str_35 = internal unnamed_addr constant [5 x i8] c"cuda\00"
-@axm_str_36 = internal unnamed_addr constant [7 x i8] c"\22cuda\22\00"
-@axm_str_37 = internal unnamed_addr constant [3 x i8] c"76\00"
-@axm_str_38 = internal unnamed_addr constant [66 x i8] c"(tensor_f64_all_close c_add (tensor_f64_add x y) 1.0e-12 1.0e-12)\00"
-@axm_str_39 = internal unnamed_addr constant [3 x i8] c"77\00"
-@axm_str_40 = internal unnamed_addr constant [66 x i8] c"(tensor_f64_all_close c_mul (tensor_f64_mul x y) 1.0e-12 1.0e-12)\00"
-@axm_str_41 = internal unnamed_addr constant [3 x i8] c"78\00"
-@axm_str_42 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_pow (tensor_f64_pow x y) 1.0e-9 1.0e-9)\00"
-@axm_str_43 = internal unnamed_addr constant [3 x i8] c"79\00"
-@axm_str_44 = internal unnamed_addr constant [65 x i8] c"(tensor_f64_all_close c_exp (tensor_f64_exp m1) 1.0e-11 1.0e-11)\00"
-@axm_str_45 = internal unnamed_addr constant [3 x i8] c"80\00"
-@axm_str_46 = internal unnamed_addr constant [67 x i8] c"(tensor_f64_all_close c_tanh (tensor_f64_tanh m1) 1.0e-11 1.0e-11)\00"
-@axm_str_47 = internal unnamed_addr constant [3 x i8] c"81\00"
-@axm_str_48 = internal unnamed_addr constant [70 x i8] c"(tensor_f64_all_close c_mm (tensor_f64_matmul m1 m2) 1.0e-11 1.0e-11)\00"
-@axm_str_49 = internal unnamed_addr constant [3 x i8] c"82\00"
-@axm_str_50 = internal unnamed_addr constant [68 x i8] c"(tensor_f64_all_close c_dot (tensor_f64_dot v1 v2) 1.0e-11 1.0e-11)\00"
-@axm_str_51 = internal unnamed_addr constant [3 x i8] c"83\00"
-@axm_str_52 = internal unnamed_addr constant [72 x i8] c"(tensor_f64_all_close c_sum (tensor_f64_reduce_sum m1) 1.0e-11 1.0e-11)\00"
-@axm_str_53 = internal unnamed_addr constant [3 x i8] c"84\00"
-@axm_str_54 = internal unnamed_addr constant [72 x i8] c"(tensor_f64_all_close c_prod (tensor_f64_reduce_prod m1) 1.0e-9 1.0e-9)\00"
-@axm_str_55 = internal unnamed_addr constant [3 x i8] c"85\00"
-@axm_str_56 = internal unnamed_addr constant [74 x i8] c"(tensor_f64_all_close c_mean (tensor_f64_reduce_mean m1) 1.0e-11 1.0e-11)\00"
-@axm_str_57 = internal unnamed_addr constant [3 x i8] c"86\00"
-@axm_str_58 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_max (tensor_f64_reduce_max m1) 0.0 0.0)\00"
-@axm_str_59 = internal unnamed_addr constant [3 x i8] c"87\00"
-@axm_str_60 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_min (tensor_f64_reduce_min m1) 0.0 0.0)\00"
-@axm_str_61 = internal unnamed_addr constant [3 x i8] c"88\00"
-@axm_str_62 = internal unnamed_addr constant [72 x i8] c"(tensor_f64_all_close c_axs (tensor_f64_sum_axis m1 1) 1.0e-11 1.0e-11)\00"
-@axm_str_63 = internal unnamed_addr constant [3 x i8] c"89\00"
-@axm_str_64 = internal unnamed_addr constant [73 x i8] c"(tensor_f64_all_close c_axm (tensor_f64_mean_axis m1 0) 1.0e-11 1.0e-11)\00"
-@axm_str_65 = internal unnamed_addr constant [3 x i8] c"90\00"
-@axm_str_66 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_axx (tensor_f64_max_axis m1 0) 0.0 0.0)\00"
-@axm_str_67 = internal unnamed_addr constant [3 x i8] c"91\00"
-@axm_str_68 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_axn (tensor_f64_min_axis m1 1) 0.0 0.0)\00"
-@axm_str_69 = internal unnamed_addr constant [3 x i8] c"92\00"
-@axm_str_70 = internal unnamed_addr constant [68 x i8] c"(tensor_f64_all_close c_sm (tensor_f64_softmax m1) 1.0e-12 1.0e-12)\00"
-@axm_str_71 = internal unnamed_addr constant [3 x i8] c"93\00"
-@axm_str_72 = internal unnamed_addr constant [62 x i8] c"(tensor_f64_all_close c_mm (tensor_f64_matmul m1 m2) 0.0 0.0)\00"
-@axm_str_73 = internal unnamed_addr constant [3 x i8] c"95\00"
-@axm_str_74 = internal unnamed_addr constant [29 x i8] c"MARK test_tensor_f32_backend\00"
-@axm_str_75 = internal unnamed_addr constant [24 x i8] c"tensor.cuda.f32.skipped\00"
-@axm_str_76 = internal unnamed_addr constant [5 x i8] c"auto\00"
-@axm_str_77 = internal unnamed_addr constant [70 x i8] c"(tensor_f32_all_close c_mul (tensor_f32_mul a b) 1.0e-6f32 1.0e-6f32)\00"
-@axm_str_78 = internal unnamed_addr constant [4 x i8] c"115\00"
-@axm_str_79 = internal unnamed_addr constant [24 x i8] c"test_tensor_f32_backend\00"
-@axm_str_80 = internal unnamed_addr constant [71 x i8] c"(tensor_f32_all_close c_sm (tensor_f32_softmax a) 1.0e-6f32 1.0e-6f32)\00"
-@axm_str_81 = internal unnamed_addr constant [4 x i8] c"116\00"
-@axm_str_82 = internal unnamed_addr constant [75 x i8] c"(tensor_f32_all_close c_sum (tensor_f32_reduce_sum a) 1.0e-6f32 1.0e-6f32)\00"
-@axm_str_83 = internal unnamed_addr constant [4 x i8] c"117\00"
-@axm_str_84 = internal unnamed_addr constant [74 x i8] c"(tensor_f32_all_close c_ax (tensor_f32_sum_axis a 0) 1.0e-6f32 1.0e-6f32)\00"
-@axm_str_85 = internal unnamed_addr constant [4 x i8] c"118\00"
-@axm_str_86 = internal unnamed_addr constant [76 x i8] c"(tensor_f32_all_close c_mm (tensor_f32_matmul fm1 fm2) 1.0e-5f32 1.0e-5f32)\00"
-@axm_str_87 = internal unnamed_addr constant [4 x i8] c"119\00"
-@axm_str_88 = internal unnamed_addr constant [70 x i8] c"(tensor_f32_all_close c_dot (tensor_f32_dot a b) 1.0e-6f32 1.0e-6f32)\00"
-@axm_str_89 = internal unnamed_addr constant [4 x i8] c"120\00"
-@axm_str_90 = internal unnamed_addr constant [52 x i8] c"(tensor_f32_all_close auto_mul c_mul 0.0f32 0.0f32)\00"
-@axm_str_91 = internal unnamed_addr constant [4 x i8] c"121\00"
-@axm_str_92 = internal unnamed_addr constant [27 x i8] c"MARK test_tensor_auto_mode\00"
-@axm_str_93 = internal unnamed_addr constant [56 x i8] c"(tensor_f64_all_close auto_sum cpu_sum 1.0e-12 1.0e-12)\00"
-@axm_str_94 = internal unnamed_addr constant [4 x i8] c"134\00"
-@axm_str_95 = internal unnamed_addr constant [22 x i8] c"test_tensor_auto_mode\00"
-@axm_str_96 = internal unnamed_addr constant [60 x i8] c"(tensor_f64_all_close cpu_sum (tensor_f64_add a b) 0.0 0.0)\00"
-@axm_str_97 = internal unnamed_addr constant [4 x i8] c"135\00"
-@axm_str_98 = internal unnamed_addr constant [33 x i8] c"(= (tensor_f64_ndim auto_sum) 1)\00"
-@axm_str_99 = internal unnamed_addr constant [4 x i8] c"136\00"
-@axm_str_100 = internal unnamed_addr constant [25 x i8] c"MARK test_tensor_f16_cpu\00"
-@axm_str_101 = internal unnamed_addr constant [38 x i8] c"(= (f16_decode (f16_encode 1.0)) 1.0)\00"
-@axm_str_102 = internal unnamed_addr constant [4 x i8] c"156\00"
-@axm_str_103 = internal unnamed_addr constant [20 x i8] c"test_tensor_f16_cpu\00"
-@axm_str_104 = internal unnamed_addr constant [40 x i8] c"(= (f16_decode (f16_encode -2.0)) -2.0)\00"
-@axm_str_105 = internal unnamed_addr constant [4 x i8] c"157\00"
-@axm_str_106 = internal unnamed_addr constant [6 x i8] c"49152\00"
-@axm_str_107 = internal unnamed_addr constant [36 x i8] c"(= (f16_decode (toU16 49152)) -2.0)\00"
-@axm_str_108 = internal unnamed_addr constant [4 x i8] c"158\00"
-@axm_str_109 = internal unnamed_addr constant [47 x i8] c"(< (/ 1.0 (f16_decode (f16_encode -0.0))) 0.0)\00"
-@axm_str_110 = internal unnamed_addr constant [4 x i8] c"159\00"
+@axm_str_27 = internal unnamed_addr constant [20 x i8] c"tensor.cuda.skipped\00"
+@axm_str_28 = internal unnamed_addr constant [4 x i8] c"cpu\00"
+@axm_str_29 = internal unnamed_addr constant [6 x i8] c"\22cpu\22\00"
+@axm_str_30 = internal unnamed_addr constant [3 x i8] c"55\00"
+@axm_str_31 = internal unnamed_addr constant [24 x i8] c"test_tensor_f64_backend\00"
+@axm_str_32 = internal unnamed_addr constant [5 x i8] c"cuda\00"
+@axm_str_33 = internal unnamed_addr constant [7 x i8] c"\22cuda\22\00"
+@axm_str_34 = internal unnamed_addr constant [3 x i8] c"74\00"
+@axm_str_35 = internal unnamed_addr constant [66 x i8] c"(tensor_f64_all_close c_add (tensor_f64_add x y) 1.0e-12 1.0e-12)\00"
+@axm_str_36 = internal unnamed_addr constant [3 x i8] c"75\00"
+@axm_str_37 = internal unnamed_addr constant [66 x i8] c"(tensor_f64_all_close c_mul (tensor_f64_mul x y) 1.0e-12 1.0e-12)\00"
+@axm_str_38 = internal unnamed_addr constant [3 x i8] c"76\00"
+@axm_str_39 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_pow (tensor_f64_pow x y) 1.0e-9 1.0e-9)\00"
+@axm_str_40 = internal unnamed_addr constant [3 x i8] c"77\00"
+@axm_str_41 = internal unnamed_addr constant [65 x i8] c"(tensor_f64_all_close c_exp (tensor_f64_exp m1) 1.0e-11 1.0e-11)\00"
+@axm_str_42 = internal unnamed_addr constant [3 x i8] c"78\00"
+@axm_str_43 = internal unnamed_addr constant [67 x i8] c"(tensor_f64_all_close c_tanh (tensor_f64_tanh m1) 1.0e-11 1.0e-11)\00"
+@axm_str_44 = internal unnamed_addr constant [3 x i8] c"79\00"
+@axm_str_45 = internal unnamed_addr constant [70 x i8] c"(tensor_f64_all_close c_mm (tensor_f64_matmul m1 m2) 1.0e-11 1.0e-11)\00"
+@axm_str_46 = internal unnamed_addr constant [3 x i8] c"80\00"
+@axm_str_47 = internal unnamed_addr constant [68 x i8] c"(tensor_f64_all_close c_dot (tensor_f64_dot v1 v2) 1.0e-11 1.0e-11)\00"
+@axm_str_48 = internal unnamed_addr constant [3 x i8] c"81\00"
+@axm_str_49 = internal unnamed_addr constant [72 x i8] c"(tensor_f64_all_close c_sum (tensor_f64_reduce_sum m1) 1.0e-11 1.0e-11)\00"
+@axm_str_50 = internal unnamed_addr constant [3 x i8] c"82\00"
+@axm_str_51 = internal unnamed_addr constant [72 x i8] c"(tensor_f64_all_close c_prod (tensor_f64_reduce_prod m1) 1.0e-9 1.0e-9)\00"
+@axm_str_52 = internal unnamed_addr constant [3 x i8] c"83\00"
+@axm_str_53 = internal unnamed_addr constant [74 x i8] c"(tensor_f64_all_close c_mean (tensor_f64_reduce_mean m1) 1.0e-11 1.0e-11)\00"
+@axm_str_54 = internal unnamed_addr constant [3 x i8] c"84\00"
+@axm_str_55 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_max (tensor_f64_reduce_max m1) 0.0 0.0)\00"
+@axm_str_56 = internal unnamed_addr constant [3 x i8] c"85\00"
+@axm_str_57 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_min (tensor_f64_reduce_min m1) 0.0 0.0)\00"
+@axm_str_58 = internal unnamed_addr constant [3 x i8] c"86\00"
+@axm_str_59 = internal unnamed_addr constant [72 x i8] c"(tensor_f64_all_close c_axs (tensor_f64_sum_axis m1 1) 1.0e-11 1.0e-11)\00"
+@axm_str_60 = internal unnamed_addr constant [3 x i8] c"87\00"
+@axm_str_61 = internal unnamed_addr constant [73 x i8] c"(tensor_f64_all_close c_axm (tensor_f64_mean_axis m1 0) 1.0e-11 1.0e-11)\00"
+@axm_str_62 = internal unnamed_addr constant [3 x i8] c"88\00"
+@axm_str_63 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_axx (tensor_f64_max_axis m1 0) 0.0 0.0)\00"
+@axm_str_64 = internal unnamed_addr constant [3 x i8] c"89\00"
+@axm_str_65 = internal unnamed_addr constant [64 x i8] c"(tensor_f64_all_close c_axn (tensor_f64_min_axis m1 1) 0.0 0.0)\00"
+@axm_str_66 = internal unnamed_addr constant [3 x i8] c"90\00"
+@axm_str_67 = internal unnamed_addr constant [68 x i8] c"(tensor_f64_all_close c_sm (tensor_f64_softmax m1) 1.0e-12 1.0e-12)\00"
+@axm_str_68 = internal unnamed_addr constant [3 x i8] c"91\00"
+@axm_str_69 = internal unnamed_addr constant [62 x i8] c"(tensor_f64_all_close c_mm (tensor_f64_matmul m1 m2) 0.0 0.0)\00"
+@axm_str_70 = internal unnamed_addr constant [3 x i8] c"93\00"
+@axm_str_71 = internal unnamed_addr constant [24 x i8] c"tensor.cuda.f32.skipped\00"
+@axm_str_72 = internal unnamed_addr constant [5 x i8] c"auto\00"
+@axm_str_73 = internal unnamed_addr constant [70 x i8] c"(tensor_f32_all_close c_mul (tensor_f32_mul a b) 1.0e-6f32 1.0e-6f32)\00"
+@axm_str_74 = internal unnamed_addr constant [4 x i8] c"112\00"
+@axm_str_75 = internal unnamed_addr constant [24 x i8] c"test_tensor_f32_backend\00"
+@axm_str_76 = internal unnamed_addr constant [71 x i8] c"(tensor_f32_all_close c_sm (tensor_f32_softmax a) 1.0e-6f32 1.0e-6f32)\00"
+@axm_str_77 = internal unnamed_addr constant [4 x i8] c"113\00"
+@axm_str_78 = internal unnamed_addr constant [75 x i8] c"(tensor_f32_all_close c_sum (tensor_f32_reduce_sum a) 1.0e-6f32 1.0e-6f32)\00"
+@axm_str_79 = internal unnamed_addr constant [4 x i8] c"114\00"
+@axm_str_80 = internal unnamed_addr constant [74 x i8] c"(tensor_f32_all_close c_ax (tensor_f32_sum_axis a 0) 1.0e-6f32 1.0e-6f32)\00"
+@axm_str_81 = internal unnamed_addr constant [4 x i8] c"115\00"
+@axm_str_82 = internal unnamed_addr constant [76 x i8] c"(tensor_f32_all_close c_mm (tensor_f32_matmul fm1 fm2) 1.0e-5f32 1.0e-5f32)\00"
+@axm_str_83 = internal unnamed_addr constant [4 x i8] c"116\00"
+@axm_str_84 = internal unnamed_addr constant [70 x i8] c"(tensor_f32_all_close c_dot (tensor_f32_dot a b) 1.0e-6f32 1.0e-6f32)\00"
+@axm_str_85 = internal unnamed_addr constant [4 x i8] c"117\00"
+@axm_str_86 = internal unnamed_addr constant [52 x i8] c"(tensor_f32_all_close auto_mul c_mul 0.0f32 0.0f32)\00"
+@axm_str_87 = internal unnamed_addr constant [4 x i8] c"118\00"
+@axm_str_88 = internal unnamed_addr constant [56 x i8] c"(tensor_f64_all_close auto_sum cpu_sum 1.0e-12 1.0e-12)\00"
+@axm_str_89 = internal unnamed_addr constant [4 x i8] c"130\00"
+@axm_str_90 = internal unnamed_addr constant [22 x i8] c"test_tensor_auto_mode\00"
+@axm_str_91 = internal unnamed_addr constant [60 x i8] c"(tensor_f64_all_close cpu_sum (tensor_f64_add a b) 0.0 0.0)\00"
+@axm_str_92 = internal unnamed_addr constant [4 x i8] c"131\00"
+@axm_str_93 = internal unnamed_addr constant [33 x i8] c"(= (tensor_f64_ndim auto_sum) 1)\00"
+@axm_str_94 = internal unnamed_addr constant [4 x i8] c"132\00"
+@axm_str_95 = internal unnamed_addr constant [10 x i8] c"F16STEP 1\00"
+@axm_str_96 = internal unnamed_addr constant [2 x i8] c"\0A\00"
+@axm_str_97 = internal unnamed_addr constant [38 x i8] c"(= (f16_decode (f16_encode 1.0)) 1.0)\00"
+@axm_str_98 = internal unnamed_addr constant [4 x i8] c"152\00"
+@axm_str_99 = internal unnamed_addr constant [20 x i8] c"test_tensor_f16_cpu\00"
+@axm_str_100 = internal unnamed_addr constant [10 x i8] c"F16STEP 2\00"
+@axm_str_101 = internal unnamed_addr constant [40 x i8] c"(= (f16_decode (f16_encode -2.0)) -2.0)\00"
+@axm_str_102 = internal unnamed_addr constant [4 x i8] c"154\00"
+@axm_str_103 = internal unnamed_addr constant [10 x i8] c"F16STEP 3\00"
+@axm_str_104 = internal unnamed_addr constant [6 x i8] c"49152\00"
+@axm_str_105 = internal unnamed_addr constant [36 x i8] c"(= (f16_decode (toU16 49152)) -2.0)\00"
+@axm_str_106 = internal unnamed_addr constant [4 x i8] c"156\00"
+@axm_str_107 = internal unnamed_addr constant [10 x i8] c"F16STEP 4\00"
+@axm_str_108 = internal unnamed_addr constant [47 x i8] c"(< (/ 1.0 (f16_decode (f16_encode -0.0))) 0.0)\00"
+@axm_str_109 = internal unnamed_addr constant [4 x i8] c"158\00"
+@axm_str_110 = internal unnamed_addr constant [10 x i8] c"F16STEP 5\00"
 @axm_str_111 = internal unnamed_addr constant [72 x i8] c"(= (f16_decode (f16_encode 5.960464477539063e-8)) 5.960464477539063e-8)\00"
 @axm_str_112 = internal unnamed_addr constant [4 x i8] c"160\00"
-@axm_str_113 = internal unnamed_addr constant [43 x i8] c"(= (f16_decode 1u16) 5.960464477539063e-8)\00"
-@axm_str_114 = internal unnamed_addr constant [4 x i8] c"161\00"
-@axm_str_115 = internal unnamed_addr constant [48 x i8] c"(= (f16_decode (f16_encode 1.00048828125)) 1.0)\00"
-@axm_str_116 = internal unnamed_addr constant [4 x i8] c"162\00"
-@axm_str_117 = internal unnamed_addr constant [56 x i8] c"(= (f16_decode (f16_encode 1.00146484375)) 1.001953125)\00"
-@axm_str_118 = internal unnamed_addr constant [4 x i8] c"163\00"
-@axm_str_119 = internal unnamed_addr constant [50 x i8] c"(= (f16_encode 65520.0) (f16_encode (/ 1.0 0.0)))\00"
-@axm_str_120 = internal unnamed_addr constant [4 x i8] c"164\00"
-@axm_str_121 = internal unnamed_addr constant [86 x i8] c"(not (= (f16_decode (f16_encode (/ 0.0 0.0))) (f16_decode (f16_encode (/ 0.0 0.0)))))\00"
-@axm_str_122 = internal unnamed_addr constant [4 x i8] c"165\00"
-@axm_str_123 = internal unnamed_addr constant [4 x i8] c"F16\00"
-@axm_str_124 = internal unnamed_addr constant [92 x i8] c"(and (= (tensor_f16_dtype m1) \22F16\22) (= (tensor_f16_ndim m1) 2) (= (tensor_f16_size m1) 4))\00"
-@axm_str_125 = internal unnamed_addr constant [4 x i8] c"166\00"
-@axm_str_126 = internal unnamed_addr constant [77 x i8] c"(tensor_f16_all_equal (tensor_f16_zeros [2 2]) (tensor_f16_full [2 2] 0u16))\00"
-@axm_str_127 = internal unnamed_addr constant [4 x i8] c"167\00"
-@axm_str_128 = internal unnamed_addr constant [88 x i8] c"(tensor_f16_all_equal (tensor_f16_ones [2 2]) (tensor_f16_full [2 2] (f16_encode 1.0)))\00"
-@axm_str_129 = internal unnamed_addr constant [4 x i8] c"168\00"
-@axm_str_130 = internal unnamed_addr constant [122 x i8] c"(and (= (at (.values eye) 0) 1.0) (= (at (.values eye) 1) 0.0) (= (at (.values eye) 2) 0.0) (= (at (.values eye) 3) 1.0))\00"
-@axm_str_131 = internal unnamed_addr constant [4 x i8] c"171\00"
-@axm_str_132 = internal unnamed_addr constant [87 x i8] c"(and (= (at (.shape ar) 0) 2) (= (at (.values ar) 0) 0.0) (= (at (.values ar) 1) 0.5))\00"
-@axm_str_133 = internal unnamed_addr constant [4 x i8] c"172\00"
-@axm_str_134 = internal unnamed_addr constant [124 x i8] c"(and (= (at (.values sum) 0) 1.5) (= (at (.values sum) 1) 6.0) (= (at (.values sum) 2) -1.5) (= (at (.values sum) 3) 0.75))\00"
-@axm_str_135 = internal unnamed_addr constant [4 x i8] c"184\00"
-@axm_str_136 = internal unnamed_addr constant [122 x i8] c"(and (= (at (.values mm) 0) 19.0) (= (at (.values mm) 1) 22.0) (= (at (.values mm) 2) 43.0) (= (at (.values mm) 3) 50.0))\00"
-@axm_str_137 = internal unnamed_addr constant [4 x i8] c"185\00"
-@axm_str_138 = internal unnamed_addr constant [30 x i8] c"(= (at (.values rs) 0) -0.25)\00"
-@axm_str_139 = internal unnamed_addr constant [4 x i8] c"186\00"
-@axm_str_140 = internal unnamed_addr constant [29 x i8] c"(= (at (.values rp) 0) 24.0)\00"
-@axm_str_141 = internal unnamed_addr constant [4 x i8] c"187\00"
-@axm_str_142 = internal unnamed_addr constant [28 x i8] c"(= (at (.values rm) 0) 2.5)\00"
-@axm_str_143 = internal unnamed_addr constant [4 x i8] c"188\00"
-@axm_str_144 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values rx) 0) 4.0) (= (at (.values rn) 0) 1.0))\00"
-@axm_str_145 = internal unnamed_addr constant [4 x i8] c"189\00"
-@axm_str_146 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values ax) 0) 3.0) (= (at (.values ax) 1) 7.0))\00"
-@axm_str_147 = internal unnamed_addr constant [4 x i8] c"190\00"
-@axm_str_148 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values am) 0) 2.0) (= (at (.values am) 1) 3.0))\00"
-@axm_str_149 = internal unnamed_addr constant [4 x i8] c"191\00"
-@axm_str_150 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values tr) 1) 3.0) (= (at (.values tr) 2) 2.0))\00"
-@axm_str_151 = internal unnamed_addr constant [4 x i8] c"192\00"
-@axm_str_152 = internal unnamed_addr constant [67 x i8] c"(< (abs (- (+ (at (.values sm) 0) (at (.values sm) 1)) 1.0)) 0.01)\00"
-@axm_str_153 = internal unnamed_addr constant [4 x i8] c"193\00"
-@axm_str_154 = internal unnamed_addr constant [67 x i8] c"(< (abs (- (+ (at (.values sm) 2) (at (.values sm) 3)) 1.0)) 0.01)\00"
-@axm_str_155 = internal unnamed_addr constant [4 x i8] c"194\00"
-@axm_str_156 = internal unnamed_addr constant [74 x i8] c"(and (= (at (.values back) 0) -1.5f32) (= (at (.values back) 1) 0.25f32))\00"
-@axm_str_157 = internal unnamed_addr constant [4 x i8] c"197\00"
-@axm_str_158 = internal unnamed_addr constant [87 x i8] c"(and (= (f16_decode (at (.bits rnd) 0)) 0.5) (= (f16_decode (at (.bits rnd) 2)) -2.0))\00"
-@axm_str_159 = internal unnamed_addr constant [4 x i8] c"198\00"
-@axm_str_160 = internal unnamed_addr constant [26 x i8] c"MARK test_tensor_f16_cuda\00"
-@axm_str_161 = internal unnamed_addr constant [24 x i8] c"tensor.cuda.f16.skipped\00"
-@axm_str_162 = internal unnamed_addr constant [60 x i8] c"(tensor_f16_all_close c_exp (tensor_f16_exp a) 0.002 0.002)\00"
-@axm_str_163 = internal unnamed_addr constant [4 x i8] c"230\00"
-@axm_str_164 = internal unnamed_addr constant [21 x i8] c"test_tensor_f16_cuda\00"
-@axm_str_165 = internal unnamed_addr constant [56 x i8] c"(tensor_f16_all_close c_neg (tensor_f16_neg a) 0.0 0.0)\00"
-@axm_str_166 = internal unnamed_addr constant [4 x i8] c"231\00"
-@axm_str_167 = internal unnamed_addr constant [58 x i8] c"(tensor_f16_all_close c_add (tensor_f16_add a b) 0.0 0.0)\00"
-@axm_str_168 = internal unnamed_addr constant [4 x i8] c"232\00"
-@axm_str_169 = internal unnamed_addr constant [58 x i8] c"(tensor_f16_all_close c_mul (tensor_f16_mul a b) 0.0 0.0)\00"
-@axm_str_170 = internal unnamed_addr constant [4 x i8] c"233\00"
-@axm_str_171 = internal unnamed_addr constant [62 x i8] c"(tensor_f16_all_close c_pow (tensor_f16_pow p p) 0.004 0.004)\00"
-@axm_str_172 = internal unnamed_addr constant [4 x i8] c"234\00"
-@axm_str_173 = internal unnamed_addr constant [62 x i8] c"(tensor_f16_all_close c_mm (tensor_f16_matmul m1 m2) 0.0 0.0)\00"
-@axm_str_174 = internal unnamed_addr constant [4 x i8] c"235\00"
-@axm_str_175 = internal unnamed_addr constant [58 x i8] c"(tensor_f16_all_close c_dot (tensor_f16_dot a b) 0.0 0.0)\00"
-@axm_str_176 = internal unnamed_addr constant [4 x i8] c"236\00"
-@axm_str_177 = internal unnamed_addr constant [63 x i8] c"(tensor_f16_all_close c_sum (tensor_f16_reduce_sum a) 0.0 0.0)\00"
-@axm_str_178 = internal unnamed_addr constant [4 x i8] c"237\00"
-@axm_str_179 = internal unnamed_addr constant [66 x i8] c"(tensor_f16_all_close c_prod (tensor_f16_reduce_prod m1) 0.0 0.0)\00"
-@axm_str_180 = internal unnamed_addr constant [4 x i8] c"238\00"
-@axm_str_181 = internal unnamed_addr constant [66 x i8] c"(tensor_f16_all_close c_mean (tensor_f16_reduce_mean m1) 0.0 0.0)\00"
-@axm_str_182 = internal unnamed_addr constant [4 x i8] c"239\00"
-@axm_str_183 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_max (tensor_f16_reduce_max m1) 0.0 0.0)\00"
-@axm_str_184 = internal unnamed_addr constant [4 x i8] c"240\00"
-@axm_str_185 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_min (tensor_f16_reduce_min m1) 0.0 0.0)\00"
-@axm_str_186 = internal unnamed_addr constant [4 x i8] c"241\00"
-@axm_str_187 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_axs (tensor_f16_sum_axis m1 1) 0.0 0.0)\00"
-@axm_str_188 = internal unnamed_addr constant [4 x i8] c"242\00"
-@axm_str_189 = internal unnamed_addr constant [65 x i8] c"(tensor_f16_all_close c_axm (tensor_f16_mean_axis m1 0) 0.0 0.0)\00"
-@axm_str_190 = internal unnamed_addr constant [4 x i8] c"243\00"
-@axm_str_191 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_axx (tensor_f16_max_axis m1 1) 0.0 0.0)\00"
-@axm_str_192 = internal unnamed_addr constant [4 x i8] c"244\00"
-@axm_str_193 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_axn (tensor_f16_min_axis m1 0) 0.0 0.0)\00"
-@axm_str_194 = internal unnamed_addr constant [4 x i8] c"245\00"
-@axm_str_195 = internal unnamed_addr constant [66 x i8] c"(tensor_f16_all_close c_soft (tensor_f16_softmax m1) 0.002 0.002)\00"
-@axm_str_196 = internal unnamed_addr constant [4 x i8] c"246\00"
-@axm_str_197 = internal unnamed_addr constant [44 x i8] c"tensor_set_backend: CUDA is unavailable: {}\00"
-@axm_str_198 = internal unnamed_addr constant [64 x i8] c"tensor_set_backend: unknown backend '{}'; use cpu, cuda or auto\00"
-@axm_str_199 = internal unnamed_addr constant [2 x i8] c"8\00"
-@axm_str_200 = internal unnamed_addr constant [6 x i8] c"65536\00"
-@axm_str_201 = internal unnamed_addr constant [6 x i8] c"32768\00"
-@axm_str_202 = internal unnamed_addr constant [5 x i8] c"1024\00"
-@axm_str_203 = internal unnamed_addr constant [4 x i8] c"-24\00"
-@axm_str_204 = internal unnamed_addr constant [3 x i8] c"15\00"
-@axm_str_205 = internal unnamed_addr constant [6 x i8] c"31744\00"
-@axm_str_206 = internal unnamed_addr constant [60 x i8] c"tensor_f16_new: data length {} does not match shape size {}\00"
-@axm_str_207 = internal unnamed_addr constant [39 x i8] c"tensor_f16_eye: n must be non-negative\00"
-@axm_str_208 = internal unnamed_addr constant [40 x i8] c"tensor_f16_arange: step is zero in FP16\00"
-@axm_str_209 = internal unnamed_addr constant [51 x i8] c"tensor_f16_from_rows: at least one row is required\00"
-@axm_str_210 = internal unnamed_addr constant [50 x i8] c"tensor_f16_from_rows: ragged rows are not allowed\00"
-@axm_str_211 = internal unnamed_addr constant [49 x i8] c"tensor_f16_matmul: left operand must have rank 2\00"
-@axm_str_212 = internal unnamed_addr constant [50 x i8] c"tensor_f16_matmul: right operand must have rank 2\00"
-@axm_str_213 = internal unnamed_addr constant [56 x i8] c"tensor_f16_matmul: inner dimensions mismatch ({} vs {})\00"
-@axm_str_214 = internal unnamed_addr constant [45 x i8] c"tensor_f16_dot: both operands must be rank 1\00"
-@axm_str_215 = internal unnamed_addr constant [43 x i8] c"tensor_f16_dot: length mismatch ({} vs {})\00"
-@axm_str_216 = internal unnamed_addr constant [3 x i8] c"-1\00"
-@axm_str_217 = internal unnamed_addr constant [38 x i8] c"tensor_f16_reshape: invalid dimension\00"
-@axm_str_218 = internal unnamed_addr constant [56 x i8] c"tensor_f16_reshape: at most one -1 dimension is allowed\00"
-@axm_str_219 = internal unnamed_addr constant [46 x i8] c"tensor_f16_reshape: cannot infer -1 dimension\00"
-@axm_str_220 = internal unnamed_addr constant [69 x i8] c"tensor_f16_reshape: cannot reshape {} elements into shape of size {}\00"
-@axm_str_221 = internal unnamed_addr constant [48 x i8] c"tensor_f16_slice: starts length must equal rank\00"
-@axm_str_222 = internal unnamed_addr constant [47 x i8] c"tensor_f16_slice: sizes length must equal rank\00"
-@axm_str_223 = internal unnamed_addr constant [44 x i8] c"tensor_f16_slice: slice bounds out of range\00"
-@axm_str_224 = internal unnamed_addr constant [43 x i8] c"tensor_f16_row: tensor must have rank >= 1\00"
-@axm_str_225 = internal unnamed_addr constant [39 x i8] c"tensor_f16_row: row index out of range\00"
-@axm_str_226 = internal unnamed_addr constant [35 x i8] c"tensor_f16_at: index rank mismatch\00"
-@axm_str_227 = internal unnamed_addr constant [35 x i8] c"tensor_f16_at: index out of bounds\00"
-@axm_str_228 = internal unnamed_addr constant [52 x i8] c"tensor_f16_concat: operands must have the same rank\00"
-@axm_str_229 = internal unnamed_addr constant [48 x i8] c"tensor_f16_concat: operands must have rank >= 1\00"
-@axm_str_230 = internal unnamed_addr constant [52 x i8] c"tensor_f16_concat: axis {} out of range for rank {}\00"
-@axm_str_231 = internal unnamed_addr constant [58 x i8] c"tensor_f16_concat: non-concatenated dimensions must match\00"
-@axm_str_232 = internal unnamed_addr constant [57 x i8] c"tensor_f16_item: tensor must contain exactly one element\00"
-@axm_str_233 = internal unnamed_addr constant [2 x i8] c"7\00"
-@axm_str_234 = internal unnamed_addr constant [2 x i8] c"9\00"
-@axm_str_235 = internal unnamed_addr constant [3 x i8] c"10\00"
-@axm_str_236 = internal unnamed_addr constant [3 x i8] c"11\00"
-@axm_str_237 = internal unnamed_addr constant [37 x i8] c"tensor_f16_reduce_mean: empty tensor\00"
-@axm_str_238 = internal unnamed_addr constant [36 x i8] c"tensor_f16_reduce_max: empty tensor\00"
-@axm_str_239 = internal unnamed_addr constant [36 x i8] c"tensor_f16_reduce_min: empty tensor\00"
-@axm_str_240 = internal unnamed_addr constant [46 x i8] c"tensor_f16: axis reduction requires rank >= 1\00"
-@axm_str_241 = internal unnamed_addr constant [45 x i8] c"tensor_f16: axis {} out of range for rank {}\00"
-@axm_str_242 = internal unnamed_addr constant [50 x i8] c"tensor_f16_mean_axis: cannot reduce an empty axis\00"
-@axm_str_243 = internal unnamed_addr constant [54 x i8] c"tensor_f16: cannot reduce axis of size 0 with max/min\00"
-@axm_str_244 = internal unnamed_addr constant [47 x i8] c"tensor_f16_softmax: tensor must have rank >= 1\00"
-@axm_str_245 = internal unnamed_addr constant [33 x i8] c"tensor_f16_softmax: empty tensor\00"
-@axm_str_246 = internal unnamed_addr constant [52 x i8] c"tensor_f16_softmax: last dimension must be non-zero\00"
-@axm_str_247 = internal unnamed_addr constant [60 x i8] c"tensor_f32_new: data length {} does not match shape size {}\00"
-@axm_str_248 = internal unnamed_addr constant [39 x i8] c"tensor_f32_eye: n must be non-negative\00"
-@axm_str_249 = internal unnamed_addr constant [41 x i8] c"tensor_f32_arange: step must be non-zero\00"
-@axm_str_250 = internal unnamed_addr constant [51 x i8] c"tensor_f32_from_rows: at least one row is required\00"
-@axm_str_251 = internal unnamed_addr constant [50 x i8] c"tensor_f32_from_rows: ragged rows are not allowed\00"
-@axm_str_252 = internal unnamed_addr constant [49 x i8] c"tensor_f32_matmul: left operand must have rank 2\00"
-@axm_str_253 = internal unnamed_addr constant [50 x i8] c"tensor_f32_matmul: right operand must have rank 2\00"
-@axm_str_254 = internal unnamed_addr constant [56 x i8] c"tensor_f32_matmul: inner dimensions mismatch ({} vs {})\00"
-@axm_str_255 = internal unnamed_addr constant [47 x i8] c"tensor_f32_dot: both operands must have rank 1\00"
-@axm_str_256 = internal unnamed_addr constant [43 x i8] c"tensor_f32_dot: length mismatch ({} vs {})\00"
-@axm_str_257 = internal unnamed_addr constant [38 x i8] c"tensor_f32_reshape: invalid dimension\00"
-@axm_str_258 = internal unnamed_addr constant [56 x i8] c"tensor_f32_reshape: at most one -1 dimension is allowed\00"
-@axm_str_259 = internal unnamed_addr constant [46 x i8] c"tensor_f32_reshape: cannot infer -1 dimension\00"
-@axm_str_260 = internal unnamed_addr constant [69 x i8] c"tensor_f32_reshape: cannot reshape {} elements into shape of size {}\00"
-@axm_str_261 = internal unnamed_addr constant [48 x i8] c"tensor_f32_slice: starts length must equal rank\00"
-@axm_str_262 = internal unnamed_addr constant [47 x i8] c"tensor_f32_slice: sizes length must equal rank\00"
-@axm_str_263 = internal unnamed_addr constant [44 x i8] c"tensor_f32_slice: slice bounds out of range\00"
-@axm_str_264 = internal unnamed_addr constant [43 x i8] c"tensor_f32_row: tensor must have rank >= 1\00"
-@axm_str_265 = internal unnamed_addr constant [39 x i8] c"tensor_f32_row: row index out of range\00"
-@axm_str_266 = internal unnamed_addr constant [35 x i8] c"tensor_f32_at: index rank mismatch\00"
-@axm_str_267 = internal unnamed_addr constant [35 x i8] c"tensor_f32_at: index out of bounds\00"
-@axm_str_268 = internal unnamed_addr constant [52 x i8] c"tensor_f32_concat: operands must have the same rank\00"
-@axm_str_269 = internal unnamed_addr constant [48 x i8] c"tensor_f32_concat: operands must have rank >= 1\00"
-@axm_str_270 = internal unnamed_addr constant [52 x i8] c"tensor_f32_concat: axis {} out of range for rank {}\00"
-@axm_str_271 = internal unnamed_addr constant [58 x i8] c"tensor_f32_concat: non-concatenated dimensions must match\00"
-@axm_str_272 = internal unnamed_addr constant [4 x i8] c"F32\00"
-@axm_str_273 = internal unnamed_addr constant [57 x i8] c"tensor_f32_item: tensor must contain exactly one element\00"
-@axm_str_274 = internal unnamed_addr constant [37 x i8] c"tensor_f32_reduce_mean: empty tensor\00"
-@axm_str_275 = internal unnamed_addr constant [36 x i8] c"tensor_f32_reduce_max: empty tensor\00"
-@axm_str_276 = internal unnamed_addr constant [36 x i8] c"tensor_f32_reduce_min: empty tensor\00"
-@axm_str_277 = internal unnamed_addr constant [46 x i8] c"tensor_f32: axis reduction requires rank >= 1\00"
-@axm_str_278 = internal unnamed_addr constant [45 x i8] c"tensor_f32: axis {} out of range for rank {}\00"
-@axm_str_279 = internal unnamed_addr constant [50 x i8] c"tensor_f32_mean_axis: cannot reduce an empty axis\00"
-@axm_str_280 = internal unnamed_addr constant [54 x i8] c"tensor_f32: cannot reduce axis of size 0 with max/min\00"
-@axm_str_281 = internal unnamed_addr constant [47 x i8] c"tensor_f32_softmax: tensor must have rank >= 1\00"
-@axm_str_282 = internal unnamed_addr constant [33 x i8] c"tensor_f32_softmax: empty tensor\00"
-@axm_str_283 = internal unnamed_addr constant [52 x i8] c"tensor_f32_softmax: last dimension must be non-zero\00"
-@axm_str_284 = internal unnamed_addr constant [60 x i8] c"tensor_f64_new: data length {} does not match shape size {}\00"
-@axm_str_285 = internal unnamed_addr constant [39 x i8] c"tensor_f64_eye: n must be non-negative\00"
-@axm_str_286 = internal unnamed_addr constant [41 x i8] c"tensor_f64_arange: step must be non-zero\00"
-@axm_str_287 = internal unnamed_addr constant [51 x i8] c"tensor_f64_from_rows: at least one row is required\00"
-@axm_str_288 = internal unnamed_addr constant [50 x i8] c"tensor_f64_from_rows: ragged rows are not allowed\00"
-@axm_str_289 = internal unnamed_addr constant [49 x i8] c"tensor_f64_matmul: left operand must have rank 2\00"
-@axm_str_290 = internal unnamed_addr constant [50 x i8] c"tensor_f64_matmul: right operand must have rank 2\00"
-@axm_str_291 = internal unnamed_addr constant [56 x i8] c"tensor_f64_matmul: inner dimensions mismatch ({} vs {})\00"
-@axm_str_292 = internal unnamed_addr constant [47 x i8] c"tensor_f64_dot: both operands must have rank 1\00"
-@axm_str_293 = internal unnamed_addr constant [43 x i8] c"tensor_f64_dot: length mismatch ({} vs {})\00"
-@axm_str_294 = internal unnamed_addr constant [38 x i8] c"tensor_f64_reshape: invalid dimension\00"
-@axm_str_295 = internal unnamed_addr constant [56 x i8] c"tensor_f64_reshape: at most one -1 dimension is allowed\00"
-@axm_str_296 = internal unnamed_addr constant [46 x i8] c"tensor_f64_reshape: cannot infer -1 dimension\00"
-@axm_str_297 = internal unnamed_addr constant [69 x i8] c"tensor_f64_reshape: cannot reshape {} elements into shape of size {}\00"
-@axm_str_298 = internal unnamed_addr constant [48 x i8] c"tensor_f64_slice: starts length must equal rank\00"
-@axm_str_299 = internal unnamed_addr constant [47 x i8] c"tensor_f64_slice: sizes length must equal rank\00"
-@axm_str_300 = internal unnamed_addr constant [44 x i8] c"tensor_f64_slice: slice bounds out of range\00"
-@axm_str_301 = internal unnamed_addr constant [43 x i8] c"tensor_f64_row: tensor must have rank >= 1\00"
-@axm_str_302 = internal unnamed_addr constant [39 x i8] c"tensor_f64_row: row index out of range\00"
-@axm_str_303 = internal unnamed_addr constant [35 x i8] c"tensor_f64_at: index rank mismatch\00"
-@axm_str_304 = internal unnamed_addr constant [35 x i8] c"tensor_f64_at: index out of bounds\00"
-@axm_str_305 = internal unnamed_addr constant [52 x i8] c"tensor_f64_concat: operands must have the same rank\00"
-@axm_str_306 = internal unnamed_addr constant [48 x i8] c"tensor_f64_concat: operands must have rank >= 1\00"
-@axm_str_307 = internal unnamed_addr constant [52 x i8] c"tensor_f64_concat: axis {} out of range for rank {}\00"
-@axm_str_308 = internal unnamed_addr constant [58 x i8] c"tensor_f64_concat: non-concatenated dimensions must match\00"
-@axm_str_309 = internal unnamed_addr constant [4 x i8] c"F64\00"
-@axm_str_310 = internal unnamed_addr constant [57 x i8] c"tensor_f64_item: tensor must contain exactly one element\00"
-@axm_str_311 = internal unnamed_addr constant [37 x i8] c"tensor_f64_reduce_mean: empty tensor\00"
-@axm_str_312 = internal unnamed_addr constant [36 x i8] c"tensor_f64_reduce_max: empty tensor\00"
-@axm_str_313 = internal unnamed_addr constant [36 x i8] c"tensor_f64_reduce_min: empty tensor\00"
-@axm_str_314 = internal unnamed_addr constant [46 x i8] c"tensor_f64: axis reduction requires rank >= 1\00"
-@axm_str_315 = internal unnamed_addr constant [45 x i8] c"tensor_f64: axis {} out of range for rank {}\00"
-@axm_str_316 = internal unnamed_addr constant [50 x i8] c"tensor_f64_mean_axis: cannot reduce an empty axis\00"
-@axm_str_317 = internal unnamed_addr constant [54 x i8] c"tensor_f64: cannot reduce axis of size 0 with max/min\00"
-@axm_str_318 = internal unnamed_addr constant [47 x i8] c"tensor_f64_softmax: tensor must have rank >= 1\00"
-@axm_str_319 = internal unnamed_addr constant [33 x i8] c"tensor_f64_softmax: empty tensor\00"
-@axm_str_320 = internal unnamed_addr constant [52 x i8] c"tensor_f64_softmax: last dimension must be non-zero\00"
-@axm_str_321 = internal unnamed_addr constant [46 x i8] c"tensor: shape dimensions must be non-negative\00"
-@axm_str_322 = internal unnamed_addr constant [44 x i8] c"tensor: shapes are not broadcast-compatible\00"
-@axm_str_323 = internal unnamed_addr constant [4 x i8] c"255\00"
-@axm_str_324 = internal unnamed_addr constant [4 x i8] c"256\00"
-@axm_str_325 = internal unnamed_addr constant [49 x i8] c"cuda: invalid shape or negative broadcast stride\00"
-@axm_str_326 = internal unnamed_addr constant [56 x i8] c"cuda: broadcast strides address outside an input vector\00"
-@axm_str_327 = internal unnamed_addr constant [9 x i8] c"cuda: {}\00"
-@axm_str_328 = internal unnamed_addr constant [20 x i8] c"axiom_tensor_ops.cu\00"
+@axm_str_113 = internal unnamed_addr constant [10 x i8] c"F16STEP 6\00"
+@axm_str_114 = internal unnamed_addr constant [43 x i8] c"(= (f16_decode 1u16) 5.960464477539063e-8)\00"
+@axm_str_115 = internal unnamed_addr constant [4 x i8] c"162\00"
+@axm_str_116 = internal unnamed_addr constant [10 x i8] c"F16STEP 7\00"
+@axm_str_117 = internal unnamed_addr constant [48 x i8] c"(= (f16_decode (f16_encode 1.00048828125)) 1.0)\00"
+@axm_str_118 = internal unnamed_addr constant [4 x i8] c"164\00"
+@axm_str_119 = internal unnamed_addr constant [10 x i8] c"F16STEP 8\00"
+@axm_str_120 = internal unnamed_addr constant [56 x i8] c"(= (f16_decode (f16_encode 1.00146484375)) 1.001953125)\00"
+@axm_str_121 = internal unnamed_addr constant [4 x i8] c"166\00"
+@axm_str_122 = internal unnamed_addr constant [10 x i8] c"F16STEP 9\00"
+@axm_str_123 = internal unnamed_addr constant [50 x i8] c"(= (f16_encode 65520.0) (f16_encode (/ 1.0 0.0)))\00"
+@axm_str_124 = internal unnamed_addr constant [4 x i8] c"168\00"
+@axm_str_125 = internal unnamed_addr constant [11 x i8] c"F16STEP 10\00"
+@axm_str_126 = internal unnamed_addr constant [86 x i8] c"(not (= (f16_decode (f16_encode (/ 0.0 0.0))) (f16_decode (f16_encode (/ 0.0 0.0)))))\00"
+@axm_str_127 = internal unnamed_addr constant [4 x i8] c"170\00"
+@axm_str_128 = internal unnamed_addr constant [11 x i8] c"F16STEP 11\00"
+@axm_str_129 = internal unnamed_addr constant [4 x i8] c"F16\00"
+@axm_str_130 = internal unnamed_addr constant [92 x i8] c"(and (= (tensor_f16_dtype m1) \22F16\22) (= (tensor_f16_ndim m1) 2) (= (tensor_f16_size m1) 4))\00"
+@axm_str_131 = internal unnamed_addr constant [4 x i8] c"172\00"
+@axm_str_132 = internal unnamed_addr constant [11 x i8] c"F16STEP 12\00"
+@axm_str_133 = internal unnamed_addr constant [77 x i8] c"(tensor_f16_all_equal (tensor_f16_zeros [2 2]) (tensor_f16_full [2 2] 0u16))\00"
+@axm_str_134 = internal unnamed_addr constant [4 x i8] c"174\00"
+@axm_str_135 = internal unnamed_addr constant [11 x i8] c"F16STEP 13\00"
+@axm_str_136 = internal unnamed_addr constant [88 x i8] c"(tensor_f16_all_equal (tensor_f16_ones [2 2]) (tensor_f16_full [2 2] (f16_encode 1.0)))\00"
+@axm_str_137 = internal unnamed_addr constant [4 x i8] c"176\00"
+@axm_str_138 = internal unnamed_addr constant [11 x i8] c"F16STEP 14\00"
+@axm_str_139 = internal unnamed_addr constant [122 x i8] c"(and (= (at (.values eye) 0) 1.0) (= (at (.values eye) 1) 0.0) (= (at (.values eye) 2) 0.0) (= (at (.values eye) 3) 1.0))\00"
+@axm_str_140 = internal unnamed_addr constant [4 x i8] c"180\00"
+@axm_str_141 = internal unnamed_addr constant [87 x i8] c"(and (= (at (.shape ar) 0) 2) (= (at (.values ar) 0) 0.0) (= (at (.values ar) 1) 0.5))\00"
+@axm_str_142 = internal unnamed_addr constant [4 x i8] c"181\00"
+@axm_str_143 = internal unnamed_addr constant [11 x i8] c"F16STEP 15\00"
+@axm_str_144 = internal unnamed_addr constant [124 x i8] c"(and (= (at (.values sum) 0) 1.5) (= (at (.values sum) 1) 6.0) (= (at (.values sum) 2) -1.5) (= (at (.values sum) 3) 0.75))\00"
+@axm_str_145 = internal unnamed_addr constant [4 x i8] c"194\00"
+@axm_str_146 = internal unnamed_addr constant [122 x i8] c"(and (= (at (.values mm) 0) 19.0) (= (at (.values mm) 1) 22.0) (= (at (.values mm) 2) 43.0) (= (at (.values mm) 3) 50.0))\00"
+@axm_str_147 = internal unnamed_addr constant [4 x i8] c"195\00"
+@axm_str_148 = internal unnamed_addr constant [30 x i8] c"(= (at (.values rs) 0) -0.25)\00"
+@axm_str_149 = internal unnamed_addr constant [4 x i8] c"196\00"
+@axm_str_150 = internal unnamed_addr constant [29 x i8] c"(= (at (.values rp) 0) 24.0)\00"
+@axm_str_151 = internal unnamed_addr constant [4 x i8] c"197\00"
+@axm_str_152 = internal unnamed_addr constant [28 x i8] c"(= (at (.values rm) 0) 2.5)\00"
+@axm_str_153 = internal unnamed_addr constant [4 x i8] c"198\00"
+@axm_str_154 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values rx) 0) 4.0) (= (at (.values rn) 0) 1.0))\00"
+@axm_str_155 = internal unnamed_addr constant [4 x i8] c"199\00"
+@axm_str_156 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values ax) 0) 3.0) (= (at (.values ax) 1) 7.0))\00"
+@axm_str_157 = internal unnamed_addr constant [4 x i8] c"200\00"
+@axm_str_158 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values am) 0) 2.0) (= (at (.values am) 1) 3.0))\00"
+@axm_str_159 = internal unnamed_addr constant [4 x i8] c"201\00"
+@axm_str_160 = internal unnamed_addr constant [62 x i8] c"(and (= (at (.values tr) 1) 3.0) (= (at (.values tr) 2) 2.0))\00"
+@axm_str_161 = internal unnamed_addr constant [4 x i8] c"202\00"
+@axm_str_162 = internal unnamed_addr constant [67 x i8] c"(< (abs (- (+ (at (.values sm) 0) (at (.values sm) 1)) 1.0)) 0.01)\00"
+@axm_str_163 = internal unnamed_addr constant [4 x i8] c"203\00"
+@axm_str_164 = internal unnamed_addr constant [67 x i8] c"(< (abs (- (+ (at (.values sm) 2) (at (.values sm) 3)) 1.0)) 0.01)\00"
+@axm_str_165 = internal unnamed_addr constant [4 x i8] c"204\00"
+@axm_str_166 = internal unnamed_addr constant [11 x i8] c"F16STEP 16\00"
+@axm_str_167 = internal unnamed_addr constant [74 x i8] c"(and (= (at (.values back) 0) -1.5f32) (= (at (.values back) 1) 0.25f32))\00"
+@axm_str_168 = internal unnamed_addr constant [4 x i8] c"208\00"
+@axm_str_169 = internal unnamed_addr constant [87 x i8] c"(and (= (f16_decode (at (.bits rnd) 0)) 0.5) (= (f16_decode (at (.bits rnd) 2)) -2.0))\00"
+@axm_str_170 = internal unnamed_addr constant [4 x i8] c"209\00"
+@axm_str_171 = internal unnamed_addr constant [24 x i8] c"tensor.cuda.f16.skipped\00"
+@axm_str_172 = internal unnamed_addr constant [60 x i8] c"(tensor_f16_all_close c_exp (tensor_f16_exp a) 0.002 0.002)\00"
+@axm_str_173 = internal unnamed_addr constant [4 x i8] c"240\00"
+@axm_str_174 = internal unnamed_addr constant [21 x i8] c"test_tensor_f16_cuda\00"
+@axm_str_175 = internal unnamed_addr constant [56 x i8] c"(tensor_f16_all_close c_neg (tensor_f16_neg a) 0.0 0.0)\00"
+@axm_str_176 = internal unnamed_addr constant [4 x i8] c"241\00"
+@axm_str_177 = internal unnamed_addr constant [58 x i8] c"(tensor_f16_all_close c_add (tensor_f16_add a b) 0.0 0.0)\00"
+@axm_str_178 = internal unnamed_addr constant [4 x i8] c"242\00"
+@axm_str_179 = internal unnamed_addr constant [58 x i8] c"(tensor_f16_all_close c_mul (tensor_f16_mul a b) 0.0 0.0)\00"
+@axm_str_180 = internal unnamed_addr constant [4 x i8] c"243\00"
+@axm_str_181 = internal unnamed_addr constant [62 x i8] c"(tensor_f16_all_close c_pow (tensor_f16_pow p p) 0.004 0.004)\00"
+@axm_str_182 = internal unnamed_addr constant [4 x i8] c"244\00"
+@axm_str_183 = internal unnamed_addr constant [62 x i8] c"(tensor_f16_all_close c_mm (tensor_f16_matmul m1 m2) 0.0 0.0)\00"
+@axm_str_184 = internal unnamed_addr constant [4 x i8] c"245\00"
+@axm_str_185 = internal unnamed_addr constant [58 x i8] c"(tensor_f16_all_close c_dot (tensor_f16_dot a b) 0.0 0.0)\00"
+@axm_str_186 = internal unnamed_addr constant [4 x i8] c"246\00"
+@axm_str_187 = internal unnamed_addr constant [63 x i8] c"(tensor_f16_all_close c_sum (tensor_f16_reduce_sum a) 0.0 0.0)\00"
+@axm_str_188 = internal unnamed_addr constant [4 x i8] c"247\00"
+@axm_str_189 = internal unnamed_addr constant [66 x i8] c"(tensor_f16_all_close c_prod (tensor_f16_reduce_prod m1) 0.0 0.0)\00"
+@axm_str_190 = internal unnamed_addr constant [4 x i8] c"248\00"
+@axm_str_191 = internal unnamed_addr constant [66 x i8] c"(tensor_f16_all_close c_mean (tensor_f16_reduce_mean m1) 0.0 0.0)\00"
+@axm_str_192 = internal unnamed_addr constant [4 x i8] c"249\00"
+@axm_str_193 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_max (tensor_f16_reduce_max m1) 0.0 0.0)\00"
+@axm_str_194 = internal unnamed_addr constant [4 x i8] c"250\00"
+@axm_str_195 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_min (tensor_f16_reduce_min m1) 0.0 0.0)\00"
+@axm_str_196 = internal unnamed_addr constant [4 x i8] c"251\00"
+@axm_str_197 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_axs (tensor_f16_sum_axis m1 1) 0.0 0.0)\00"
+@axm_str_198 = internal unnamed_addr constant [4 x i8] c"252\00"
+@axm_str_199 = internal unnamed_addr constant [65 x i8] c"(tensor_f16_all_close c_axm (tensor_f16_mean_axis m1 0) 0.0 0.0)\00"
+@axm_str_200 = internal unnamed_addr constant [4 x i8] c"253\00"
+@axm_str_201 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_axx (tensor_f16_max_axis m1 1) 0.0 0.0)\00"
+@axm_str_202 = internal unnamed_addr constant [4 x i8] c"254\00"
+@axm_str_203 = internal unnamed_addr constant [64 x i8] c"(tensor_f16_all_close c_axn (tensor_f16_min_axis m1 0) 0.0 0.0)\00"
+@axm_str_204 = internal unnamed_addr constant [4 x i8] c"255\00"
+@axm_str_205 = internal unnamed_addr constant [66 x i8] c"(tensor_f16_all_close c_soft (tensor_f16_softmax m1) 0.002 0.002)\00"
+@axm_str_206 = internal unnamed_addr constant [4 x i8] c"256\00"
+@axm_str_207 = internal unnamed_addr constant [44 x i8] c"tensor_set_backend: CUDA is unavailable: {}\00"
+@axm_str_208 = internal unnamed_addr constant [64 x i8] c"tensor_set_backend: unknown backend '{}'; use cpu, cuda or auto\00"
+@axm_str_209 = internal unnamed_addr constant [2 x i8] c"8\00"
+@axm_str_210 = internal unnamed_addr constant [6 x i8] c"65536\00"
+@axm_str_211 = internal unnamed_addr constant [6 x i8] c"32768\00"
+@axm_str_212 = internal unnamed_addr constant [5 x i8] c"1024\00"
+@axm_str_213 = internal unnamed_addr constant [3 x i8] c"31\00"
+@axm_str_214 = internal unnamed_addr constant [4 x i8] c"-24\00"
+@axm_str_215 = internal unnamed_addr constant [3 x i8] c"15\00"
+@axm_str_216 = internal unnamed_addr constant [6 x i8] c"31744\00"
+@axm_str_217 = internal unnamed_addr constant [60 x i8] c"tensor_f16_new: data length {} does not match shape size {}\00"
+@axm_str_218 = internal unnamed_addr constant [39 x i8] c"tensor_f16_eye: n must be non-negative\00"
+@axm_str_219 = internal unnamed_addr constant [40 x i8] c"tensor_f16_arange: step is zero in FP16\00"
+@axm_str_220 = internal unnamed_addr constant [51 x i8] c"tensor_f16_from_rows: at least one row is required\00"
+@axm_str_221 = internal unnamed_addr constant [50 x i8] c"tensor_f16_from_rows: ragged rows are not allowed\00"
+@axm_str_222 = internal unnamed_addr constant [49 x i8] c"tensor_f16_matmul: left operand must have rank 2\00"
+@axm_str_223 = internal unnamed_addr constant [50 x i8] c"tensor_f16_matmul: right operand must have rank 2\00"
+@axm_str_224 = internal unnamed_addr constant [56 x i8] c"tensor_f16_matmul: inner dimensions mismatch ({} vs {})\00"
+@axm_str_225 = internal unnamed_addr constant [45 x i8] c"tensor_f16_dot: both operands must be rank 1\00"
+@axm_str_226 = internal unnamed_addr constant [43 x i8] c"tensor_f16_dot: length mismatch ({} vs {})\00"
+@axm_str_227 = internal unnamed_addr constant [3 x i8] c"-1\00"
+@axm_str_228 = internal unnamed_addr constant [38 x i8] c"tensor_f16_reshape: invalid dimension\00"
+@axm_str_229 = internal unnamed_addr constant [56 x i8] c"tensor_f16_reshape: at most one -1 dimension is allowed\00"
+@axm_str_230 = internal unnamed_addr constant [46 x i8] c"tensor_f16_reshape: cannot infer -1 dimension\00"
+@axm_str_231 = internal unnamed_addr constant [69 x i8] c"tensor_f16_reshape: cannot reshape {} elements into shape of size {}\00"
+@axm_str_232 = internal unnamed_addr constant [48 x i8] c"tensor_f16_slice: starts length must equal rank\00"
+@axm_str_233 = internal unnamed_addr constant [47 x i8] c"tensor_f16_slice: sizes length must equal rank\00"
+@axm_str_234 = internal unnamed_addr constant [44 x i8] c"tensor_f16_slice: slice bounds out of range\00"
+@axm_str_235 = internal unnamed_addr constant [43 x i8] c"tensor_f16_row: tensor must have rank >= 1\00"
+@axm_str_236 = internal unnamed_addr constant [39 x i8] c"tensor_f16_row: row index out of range\00"
+@axm_str_237 = internal unnamed_addr constant [35 x i8] c"tensor_f16_at: index rank mismatch\00"
+@axm_str_238 = internal unnamed_addr constant [35 x i8] c"tensor_f16_at: index out of bounds\00"
+@axm_str_239 = internal unnamed_addr constant [52 x i8] c"tensor_f16_concat: operands must have the same rank\00"
+@axm_str_240 = internal unnamed_addr constant [48 x i8] c"tensor_f16_concat: operands must have rank >= 1\00"
+@axm_str_241 = internal unnamed_addr constant [52 x i8] c"tensor_f16_concat: axis {} out of range for rank {}\00"
+@axm_str_242 = internal unnamed_addr constant [58 x i8] c"tensor_f16_concat: non-concatenated dimensions must match\00"
+@axm_str_243 = internal unnamed_addr constant [57 x i8] c"tensor_f16_item: tensor must contain exactly one element\00"
+@axm_str_244 = internal unnamed_addr constant [2 x i8] c"7\00"
+@axm_str_245 = internal unnamed_addr constant [2 x i8] c"9\00"
+@axm_str_246 = internal unnamed_addr constant [3 x i8] c"10\00"
+@axm_str_247 = internal unnamed_addr constant [3 x i8] c"11\00"
+@axm_str_248 = internal unnamed_addr constant [37 x i8] c"tensor_f16_reduce_mean: empty tensor\00"
+@axm_str_249 = internal unnamed_addr constant [36 x i8] c"tensor_f16_reduce_max: empty tensor\00"
+@axm_str_250 = internal unnamed_addr constant [36 x i8] c"tensor_f16_reduce_min: empty tensor\00"
+@axm_str_251 = internal unnamed_addr constant [46 x i8] c"tensor_f16: axis reduction requires rank >= 1\00"
+@axm_str_252 = internal unnamed_addr constant [45 x i8] c"tensor_f16: axis {} out of range for rank {}\00"
+@axm_str_253 = internal unnamed_addr constant [50 x i8] c"tensor_f16_mean_axis: cannot reduce an empty axis\00"
+@axm_str_254 = internal unnamed_addr constant [54 x i8] c"tensor_f16: cannot reduce axis of size 0 with max/min\00"
+@axm_str_255 = internal unnamed_addr constant [47 x i8] c"tensor_f16_softmax: tensor must have rank >= 1\00"
+@axm_str_256 = internal unnamed_addr constant [33 x i8] c"tensor_f16_softmax: empty tensor\00"
+@axm_str_257 = internal unnamed_addr constant [52 x i8] c"tensor_f16_softmax: last dimension must be non-zero\00"
+@axm_str_258 = internal unnamed_addr constant [60 x i8] c"tensor_f32_new: data length {} does not match shape size {}\00"
+@axm_str_259 = internal unnamed_addr constant [39 x i8] c"tensor_f32_eye: n must be non-negative\00"
+@axm_str_260 = internal unnamed_addr constant [41 x i8] c"tensor_f32_arange: step must be non-zero\00"
+@axm_str_261 = internal unnamed_addr constant [51 x i8] c"tensor_f32_from_rows: at least one row is required\00"
+@axm_str_262 = internal unnamed_addr constant [50 x i8] c"tensor_f32_from_rows: ragged rows are not allowed\00"
+@axm_str_263 = internal unnamed_addr constant [49 x i8] c"tensor_f32_matmul: left operand must have rank 2\00"
+@axm_str_264 = internal unnamed_addr constant [50 x i8] c"tensor_f32_matmul: right operand must have rank 2\00"
+@axm_str_265 = internal unnamed_addr constant [56 x i8] c"tensor_f32_matmul: inner dimensions mismatch ({} vs {})\00"
+@axm_str_266 = internal unnamed_addr constant [47 x i8] c"tensor_f32_dot: both operands must have rank 1\00"
+@axm_str_267 = internal unnamed_addr constant [43 x i8] c"tensor_f32_dot: length mismatch ({} vs {})\00"
+@axm_str_268 = internal unnamed_addr constant [38 x i8] c"tensor_f32_reshape: invalid dimension\00"
+@axm_str_269 = internal unnamed_addr constant [56 x i8] c"tensor_f32_reshape: at most one -1 dimension is allowed\00"
+@axm_str_270 = internal unnamed_addr constant [46 x i8] c"tensor_f32_reshape: cannot infer -1 dimension\00"
+@axm_str_271 = internal unnamed_addr constant [69 x i8] c"tensor_f32_reshape: cannot reshape {} elements into shape of size {}\00"
+@axm_str_272 = internal unnamed_addr constant [48 x i8] c"tensor_f32_slice: starts length must equal rank\00"
+@axm_str_273 = internal unnamed_addr constant [47 x i8] c"tensor_f32_slice: sizes length must equal rank\00"
+@axm_str_274 = internal unnamed_addr constant [44 x i8] c"tensor_f32_slice: slice bounds out of range\00"
+@axm_str_275 = internal unnamed_addr constant [43 x i8] c"tensor_f32_row: tensor must have rank >= 1\00"
+@axm_str_276 = internal unnamed_addr constant [39 x i8] c"tensor_f32_row: row index out of range\00"
+@axm_str_277 = internal unnamed_addr constant [35 x i8] c"tensor_f32_at: index rank mismatch\00"
+@axm_str_278 = internal unnamed_addr constant [35 x i8] c"tensor_f32_at: index out of bounds\00"
+@axm_str_279 = internal unnamed_addr constant [52 x i8] c"tensor_f32_concat: operands must have the same rank\00"
+@axm_str_280 = internal unnamed_addr constant [48 x i8] c"tensor_f32_concat: operands must have rank >= 1\00"
+@axm_str_281 = internal unnamed_addr constant [52 x i8] c"tensor_f32_concat: axis {} out of range for rank {}\00"
+@axm_str_282 = internal unnamed_addr constant [58 x i8] c"tensor_f32_concat: non-concatenated dimensions must match\00"
+@axm_str_283 = internal unnamed_addr constant [4 x i8] c"F32\00"
+@axm_str_284 = internal unnamed_addr constant [57 x i8] c"tensor_f32_item: tensor must contain exactly one element\00"
+@axm_str_285 = internal unnamed_addr constant [37 x i8] c"tensor_f32_reduce_mean: empty tensor\00"
+@axm_str_286 = internal unnamed_addr constant [36 x i8] c"tensor_f32_reduce_max: empty tensor\00"
+@axm_str_287 = internal unnamed_addr constant [36 x i8] c"tensor_f32_reduce_min: empty tensor\00"
+@axm_str_288 = internal unnamed_addr constant [46 x i8] c"tensor_f32: axis reduction requires rank >= 1\00"
+@axm_str_289 = internal unnamed_addr constant [45 x i8] c"tensor_f32: axis {} out of range for rank {}\00"
+@axm_str_290 = internal unnamed_addr constant [50 x i8] c"tensor_f32_mean_axis: cannot reduce an empty axis\00"
+@axm_str_291 = internal unnamed_addr constant [54 x i8] c"tensor_f32: cannot reduce axis of size 0 with max/min\00"
+@axm_str_292 = internal unnamed_addr constant [47 x i8] c"tensor_f32_softmax: tensor must have rank >= 1\00"
+@axm_str_293 = internal unnamed_addr constant [33 x i8] c"tensor_f32_softmax: empty tensor\00"
+@axm_str_294 = internal unnamed_addr constant [52 x i8] c"tensor_f32_softmax: last dimension must be non-zero\00"
+@axm_str_295 = internal unnamed_addr constant [60 x i8] c"tensor_f64_new: data length {} does not match shape size {}\00"
+@axm_str_296 = internal unnamed_addr constant [39 x i8] c"tensor_f64_eye: n must be non-negative\00"
+@axm_str_297 = internal unnamed_addr constant [41 x i8] c"tensor_f64_arange: step must be non-zero\00"
+@axm_str_298 = internal unnamed_addr constant [51 x i8] c"tensor_f64_from_rows: at least one row is required\00"
+@axm_str_299 = internal unnamed_addr constant [50 x i8] c"tensor_f64_from_rows: ragged rows are not allowed\00"
+@axm_str_300 = internal unnamed_addr constant [49 x i8] c"tensor_f64_matmul: left operand must have rank 2\00"
+@axm_str_301 = internal unnamed_addr constant [50 x i8] c"tensor_f64_matmul: right operand must have rank 2\00"
+@axm_str_302 = internal unnamed_addr constant [56 x i8] c"tensor_f64_matmul: inner dimensions mismatch ({} vs {})\00"
+@axm_str_303 = internal unnamed_addr constant [47 x i8] c"tensor_f64_dot: both operands must have rank 1\00"
+@axm_str_304 = internal unnamed_addr constant [43 x i8] c"tensor_f64_dot: length mismatch ({} vs {})\00"
+@axm_str_305 = internal unnamed_addr constant [38 x i8] c"tensor_f64_reshape: invalid dimension\00"
+@axm_str_306 = internal unnamed_addr constant [56 x i8] c"tensor_f64_reshape: at most one -1 dimension is allowed\00"
+@axm_str_307 = internal unnamed_addr constant [46 x i8] c"tensor_f64_reshape: cannot infer -1 dimension\00"
+@axm_str_308 = internal unnamed_addr constant [69 x i8] c"tensor_f64_reshape: cannot reshape {} elements into shape of size {}\00"
+@axm_str_309 = internal unnamed_addr constant [48 x i8] c"tensor_f64_slice: starts length must equal rank\00"
+@axm_str_310 = internal unnamed_addr constant [47 x i8] c"tensor_f64_slice: sizes length must equal rank\00"
+@axm_str_311 = internal unnamed_addr constant [44 x i8] c"tensor_f64_slice: slice bounds out of range\00"
+@axm_str_312 = internal unnamed_addr constant [43 x i8] c"tensor_f64_row: tensor must have rank >= 1\00"
+@axm_str_313 = internal unnamed_addr constant [39 x i8] c"tensor_f64_row: row index out of range\00"
+@axm_str_314 = internal unnamed_addr constant [35 x i8] c"tensor_f64_at: index rank mismatch\00"
+@axm_str_315 = internal unnamed_addr constant [35 x i8] c"tensor_f64_at: index out of bounds\00"
+@axm_str_316 = internal unnamed_addr constant [52 x i8] c"tensor_f64_concat: operands must have the same rank\00"
+@axm_str_317 = internal unnamed_addr constant [48 x i8] c"tensor_f64_concat: operands must have rank >= 1\00"
+@axm_str_318 = internal unnamed_addr constant [52 x i8] c"tensor_f64_concat: axis {} out of range for rank {}\00"
+@axm_str_319 = internal unnamed_addr constant [58 x i8] c"tensor_f64_concat: non-concatenated dimensions must match\00"
+@axm_str_320 = internal unnamed_addr constant [4 x i8] c"F64\00"
+@axm_str_321 = internal unnamed_addr constant [57 x i8] c"tensor_f64_item: tensor must contain exactly one element\00"
+@axm_str_322 = internal unnamed_addr constant [37 x i8] c"tensor_f64_reduce_mean: empty tensor\00"
+@axm_str_323 = internal unnamed_addr constant [36 x i8] c"tensor_f64_reduce_max: empty tensor\00"
+@axm_str_324 = internal unnamed_addr constant [36 x i8] c"tensor_f64_reduce_min: empty tensor\00"
+@axm_str_325 = internal unnamed_addr constant [46 x i8] c"tensor_f64: axis reduction requires rank >= 1\00"
+@axm_str_326 = internal unnamed_addr constant [45 x i8] c"tensor_f64: axis {} out of range for rank {}\00"
+@axm_str_327 = internal unnamed_addr constant [50 x i8] c"tensor_f64_mean_axis: cannot reduce an empty axis\00"
+@axm_str_328 = internal unnamed_addr constant [54 x i8] c"tensor_f64: cannot reduce axis of size 0 with max/min\00"
+@axm_str_329 = internal unnamed_addr constant [47 x i8] c"tensor_f64_softmax: tensor must have rank >= 1\00"
+@axm_str_330 = internal unnamed_addr constant [33 x i8] c"tensor_f64_softmax: empty tensor\00"
+@axm_str_331 = internal unnamed_addr constant [52 x i8] c"tensor_f64_softmax: last dimension must be non-zero\00"
+@axm_str_332 = internal unnamed_addr constant [46 x i8] c"tensor: shape dimensions must be non-negative\00"
+@axm_str_333 = internal unnamed_addr constant [44 x i8] c"tensor: shapes are not broadcast-compatible\00"
+@axm_str_334 = internal unnamed_addr constant [49 x i8] c"cuda: invalid shape or negative broadcast stride\00"
+@axm_str_335 = internal unnamed_addr constant [56 x i8] c"cuda: broadcast strides address outside an input vector\00"
+@axm_str_336 = internal unnamed_addr constant [9 x i8] c"cuda: {}\00"
+@axm_str_337 = internal unnamed_addr constant [20 x i8] c"axiom_tensor_ops.cu\00"
 @axm_res_1 = internal unnamed_addr constant [20334 x i8] c"/* AXIOM Tensor CUDA kernels. Self-contained NVRTC source: no host headers.\0A   Kernel argument order follows the CUDA bridge: input pointers, output\0A   pointers, int64 scalars, then double scalars. */\0A\0Atemplate <typename T> __device__ __forceinline__ T ax_exp(T x);\0Atemplate <> __device__ __forceinline__ double ax_exp<double>(double x) { return exp(x); }\0Atemplate <> __device__ __forceinline__ float ax_exp<float>(float x) { return expf(x); }\0Atemplate <typename T> __device__ __forceinline__ T ax_log(T x);\0Atemplate <> __device__ __forceinline__ double ax_log<double>(double x) { return log(x); }\0Atemplate <> __device__ __forceinline__ float ax_log<float>(float x) { return logf(x); }\0Atemplate <typename T> __device__ __forceinline__ T ax_sqrt(T x);\0Atemplate <> __device__ __forceinline__ double ax_sqrt<double>(double x) { return sqrt(x); }\0Atemplate <> __device__ __forceinline__ float ax_sqrt<float>(float x) { return sqrtf(x); }\0Atemplate <typename T> __device__ __forceinline__ T ax_sin(T x);\0Atemplate <> __device__ __forceinline__ double ax_sin<double>(double x) { return sin(x); }\0Atemplate <> __device__ __forceinline__ float ax_sin<float>(float x) { return sinf(x); }\0Atemplate <typename T> __device__ __forceinline__ T ax_cos(T x);\0Atemplate <> __device__ __forceinline__ double ax_cos<double>(double x) { return cos(x); }\0Atemplate <> __device__ __forceinline__ float ax_cos<float>(float x) { return cosf(x); }\0Atemplate <typename T> __device__ __forceinline__ T ax_abs(T x);\0Atemplate <> __device__ __forceinline__ double ax_abs<double>(double x) { return fabs(x); }\0Atemplate <> __device__ __forceinline__ float ax_abs<float>(float x) { return fabsf(x); }\0Atemplate <typename T> __device__ __forceinline__ T ax_floor(T x);\0Atemplate <> __device__ __forceinline__ double ax_floor<double>(double x) { return floor(x); }\0Atemplate <> __device__ __forceinline__ float ax_floor<float>(float x) { return floorf(x); }\0Atemplate <typename T> __device__ __forceinline__ bool ax_isnan(T x) { return x != x; }\0Atemplate <typename T> __device__ __forceinline__ bool ax_isinf(T x) { return !ax_isnan(x) && (x > 0 ? x - x != 0 : x - x != 0); }\0Atemplate <typename T> __device__ __forceinline__ T ax_nan();\0Atemplate <> __device__ __forceinline__ double ax_nan<double>() { return __longlong_as_double(0x7ff8000000000000ULL); }\0Atemplate <> __device__ __forceinline__ float ax_nan<float>() { return __int_as_float(0x7fc00000); }\0Atemplate <typename T> __device__ __forceinline__ T ax_inf();\0Atemplate <> __device__ __forceinline__ double ax_inf<double>() { return __longlong_as_double(0x7ff0000000000000ULL); }\0Atemplate <> __device__ __forceinline__ float ax_inf<float>() { return __int_as_float(0x7f800000); }\0A\0Atemplate <typename T> __device__ __forceinline__ T ax_pow_real(T x, T y) {\0A    /* Same branch structure as tensor_pow_real in the AXIOM CPU implementation. */\0A    if (x > (T)0) return ax_exp(y * ax_log(x));\0A    if (x == (T)0) {\0A        if (y > (T)0) return (T)0;\0A        if (y == (T)0) return (T)1;\0A        return ax_inf<T>();\0A    }\0A    if (y == ax_floor(y) && ax_abs(y) < (T)1.0e9) {\0A        T magnitude = ax_exp(y * ax_log(-x));\0A        long long n = (long long)y;\0A        return (n % 2 == 0) ? magnitude : -magnitude;\0A    }\0A    return ax_nan<T>();\0A}\0A\0Atemplate <typename T> __device__ __forceinline__ T ax_binary(T x, T y, long long op) {\0A    if (op == 0) return x + y;\0A    if (op == 1) return x - y;\0A    if (op == 2) return x * y;\0A    if (op == 3) return x / y;\0A    if (op == 4) return x > y ? x : y;\0A    if (op == 5) return x < y ? x : y;\0A    if (op == 6) return ax_pow_real(x, y);\0A    return x + y;\0A}\0A\0Atemplate <typename T> __device__ __forceinline__ T ax_unary(T x, long long op) {\0A    if (op == 0) return -x;\0A    if (op == 1) return ax_abs(x);\0A    if (op == 2) return ax_sqrt(x);\0A    if (op == 3) return ax_exp(x);\0A    if (op == 4) return ax_log(x);\0A    if (op == 5) return ax_sin(x);\0A    if (op == 6) return ax_cos(x);\0A    if (op == 7) return x * x;\0A    if (op == 8) return (T)1 / x;\0A    if (op == 9) return x > (T)0 ? x : (T)0;\0A    if (op == 10) return (T)1 / ((T)1 + ax_exp(-x));\0A    if (op == 11) {\0A        T t = ax_exp((T)-2 * ax_abs(x));\0A        T r = ((T)1 - t) / ((T)1 + t);\0A        return x < (T)0 ? -r : r;\0A    }\0A    return x;\0A}\0A\0Atemplate <typename T>\0A__device__ void ax_unary_body(const T* a, T* out, long long n, long long op) {\0A    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (i < n) out[i] = ax_unary(a[i], op);\0A}\0A\0Aextern \22C\22 __global__ void axm_unary_f64(const double* a, double* out, long long n, long long op) { ax_unary_body<double>(a, out, n, op); }\0Aextern \22C\22 __global__ void axm_unary_f32(const float* a, float* out, long long n, long long op) { ax_unary_body<float>(a, out, n, op); }\0A\0Atemplate <typename T>\0A__device__ void ax_binary_body(const T* a, const T* b, T* out, long long n, long long rank, long long op,\0A    long long sh0, long long sh1, long long sh2, long long sh3, long long sh4, long long sh5, long long sh6, long long sh7,\0A    long long as0, long long as1, long long as2, long long as3, long long as4, long long as5, long long as6, long long as7,\0A    long long bs0, long long bs1, long long bs2, long long bs3, long long bs4, long long bs5, long long bs6, long long bs7) {\0A    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (i >= n) return;\0A    long long shape[8] = {sh0, sh1, sh2, sh3, sh4, sh5, sh6, sh7};\0A    long long ast[8] = {as0, as1, as2, as3, as4, as5, as6, as7};\0A    long long bst[8] = {bs0, bs1, bs2, bs3, bs4, bs5, bs6, bs7};\0A    long long rem = i, ao = 0, bo = 0;\0A    for (long long d = rank - 1; d >= 0; --d) {\0A        long long coord = rem % shape[d];\0A        rem /= shape[d];\0A        ao += coord * ast[d];\0A        bo += coord * bst[d];\0A    }\0A    out[i] = ax_binary(a[ao], b[bo], op);\0A}\0A\0Aextern \22C\22 __global__ void axm_binary_f64(const double* a, const double* b, double* out, long long n, long long rank, long long op,\0A    long long sh0, long long sh1, long long sh2, long long sh3, long long sh4, long long sh5, long long sh6, long long sh7,\0A    long long as0, long long as1, long long as2, long long as3, long long as4, long long as5, long long as6, long long as7,\0A    long long bs0, long long bs1, long long bs2, long long bs3, long long bs4, long long bs5, long long bs6, long long bs7) {\0A    ax_binary_body<double>(a, b, out, n, rank, op, sh0, sh1, sh2, sh3, sh4, sh5, sh6, sh7,\0A        as0, as1, as2, as3, as4, as5, as6, as7, bs0, bs1, bs2, bs3, bs4, bs5, bs6, bs7);\0A}\0A\0Aextern \22C\22 __global__ void axm_binary_f32(const float* a, const float* b, float* out, long long n, long long rank, long long op,\0A    long long sh0, long long sh1, long long sh2, long long sh3, long long sh4, long long sh5, long long sh6, long long sh7,\0A    long long as0, long long as1, long long as2, long long as3, long long as4, long long as5, long long as6, long long as7,\0A    long long bs0, long long bs1, long long bs2, long long bs3, long long bs4, long long bs5, long long bs6, long long bs7) {\0A    ax_binary_body<float>(a, b, out, n, rank, op, sh0, sh1, sh2, sh3, sh4, sh5, sh6, sh7,\0A        as0, as1, as2, as3, as4, as5, as6, as7, bs0, bs1, bs2, bs3, bs4, bs5, bs6, bs7);\0A}\0A\0Atemplate <typename T>\0A__device__ void ax_matmul_body(const T* a, const T* b, T* out, long long m, long long n, long long k) {\0A    long long idx = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (idx >= m * n) return;\0A    long long row = idx / n, col = idx % n;\0A    T acc = (T)0;\0A    for (long long p = 0; p < k; ++p) acc += a[row * k + p] * b[p * n + col];\0A    out[idx] = acc;\0A}\0Aextern \22C\22 __global__ void axm_matmul_f64(const double* a, const double* b, double* out, long long m, long long n, long long k) { ax_matmul_body<double>(a, b, out, m, n, k); }\0Aextern \22C\22 __global__ void axm_matmul_f32(const float* a, const float* b, float* out, long long m, long long n, long long k) { ax_matmul_body<float>(a, b, out, m, n, k); }\0A\0Atemplate <typename T>\0A__device__ void ax_dot_body(const T* a, const T* b, T* out, long long n) {\0A    if (threadIdx.x != 0 || blockIdx.x != 0) return;\0A    T acc = (T)0;\0A    for (long long i = 0; i < n; ++i) acc += a[i] * b[i];\0A    out[0] = acc;\0A}\0Aextern \22C\22 __global__ void axm_dot_f64(const double* a, const double* b, double* out, long long n) { ax_dot_body<double>(a, b, out, n); }\0Aextern \22C\22 __global__ void axm_dot_f32(const float* a, const float* b, float* out, long long n) { ax_dot_body<float>(a, b, out, n); }\0A\0Atemplate <typename T>\0A__device__ void ax_reduce_body(const T* a, T* out, long long n, long long op) {\0A    /* One deterministic accumulation order per process/device. */\0A    if (blockIdx.x != 0 || threadIdx.x != 0) return;\0A    if (op == 0 || op == 2) {\0A        T acc = (T)0;\0A        for (long long i = 0; i < n; ++i) acc += a[i];\0A        out[0] = op == 2 ? acc / (T)n : acc;\0A    } else if (op == 1) {\0A        T acc = (T)1;\0A        for (long long i = 0; i < n; ++i) acc *= a[i];\0A        out[0] = acc;\0A    } else if (op == 3) {\0A        T best = a[0];\0A        for (long long i = 1; i < n; ++i) { T v = a[i]; if (v > best) best = v; }\0A        out[0] = best;\0A    } else {\0A        T best = a[0];\0A        for (long long i = 1; i < n; ++i) { T v = a[i]; if (v < best) best = v; }\0A        out[0] = best;\0A    }\0A}\0Aextern \22C\22 __global__ void axm_reduce_f64(const double* a, double* out, long long n, long long op) { ax_reduce_body<double>(a, out, n, op); }\0Aextern \22C\22 __global__ void axm_reduce_f32(const float* a, float* out, long long n, long long op) { ax_reduce_body<float>(a, out, n, op); }\0A\0Atemplate <typename T>\0A__device__ void ax_axis_body(const T* a, T* out, long long nout, long long outer, long long inner, long long ksize, long long op) {\0A    long long o = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (o >= nout) return;\0A    long long oi = o / inner, ii = o % inner;\0A    long long base = (oi * ksize) * inner + ii;\0A    if (op == 0 || op == 1) {\0A        T acc = (T)0;\0A        for (long long k = 0; k < ksize; ++k) acc += a[base + k * inner];\0A        out[o] = op == 1 ? acc / (T)ksize : acc;\0A    } else if (op == 2) {\0A        T best = a[base];\0A        for (long long k = 1; k < ksize; ++k) { T v = a[base + k * inner]; if (v > best) best = v; }\0A        out[o] = best;\0A    } else {\0A        T best = a[base];\0A        for (long long k = 1; k < ksize; ++k) { T v = a[base + k * inner]; if (v < best) best = v; }\0A        out[o] = best;\0A    }\0A}\0Aextern \22C\22 __global__ void axm_axis_f64(const double* a, double* out, long long nout, long long outer, long long inner, long long ksize, long long op) { ax_axis_body<double>(a, out, nout, outer, inner, ksize, op); }\0Aextern \22C\22 __global__ void axm_axis_f32(const float* a, float* out, long long nout, long long outer, long long inner, long long ksize, long long op) { ax_axis_body<float>(a, out, nout, outer, inner, ksize, op); }\0A\0Atemplate <typename T>\0A__device__ void ax_softmax_body(const T* a, T* out, long long rows, long long dim) {\0A    long long r = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (r >= rows) return;\0A    long long base = r * dim;\0A    T best = a[base];\0A    for (long long k = 1; k < dim; ++k) { T v = a[base + k]; if (v > best) best = v; }\0A    T sum = (T)0;\0A    for (long long k = 0; k < dim; ++k) {\0A        T e = ax_exp(a[base + k] - best);\0A        out[base + k] = e;\0A        sum += e;\0A    }\0A    for (long long k = 0; k < dim; ++k) out[base + k] = out[base + k] / sum;\0A}\0Aextern \22C\22 __global__ void axm_softmax_f64(const double* a, double* out, long long rows, long long dim) { ax_softmax_body<double>(a, out, rows, dim); }\0Aextern \22C\22 __global__ void axm_softmax_f32(const float* a, float* out, long long rows, long long dim) { ax_softmax_body<float>(a, out, rows, dim); }\0A\0A/* ------------------------------------------------------------------ */\0A/* IEEE binary16 stored as unsigned short; arithmetic uses float and   */\0A/* rounds each external result to nearest-even.                        */\0A/* ------------------------------------------------------------------ */\0A\0A__device__ __forceinline__ float ax_h2f(unsigned short h) {\0A    unsigned u = (unsigned)h;\0A    unsigned sign = (u & 0x8000u) << 16;\0A    unsigned exp = (u >> 10) & 0x1fu;\0A    unsigned frac = u & 0x3ffu;\0A    if (exp == 0u) {\0A        if (frac == 0u) return __uint_as_float(sign);\0A        float v = ldexpf((float)frac, -24);\0A        return sign ? -v : v;\0A    }\0A    if (exp == 31u) return __uint_as_float(sign | 0x7f800000u | (frac << 13));\0A    return __uint_as_float(sign | ((exp + 112u) << 23) | (frac << 13));\0A}\0A\0A__device__ __forceinline__ unsigned short ax_f2h(float f) {\0A    unsigned x = __float_as_uint(f);\0A    unsigned sign = (x >> 16) & 0x8000u;\0A    unsigned exp = (x >> 23) & 0xffu;\0A    unsigned frac = x & 0x7fffffu;\0A    if (exp == 0xffu) return (unsigned short)(frac ? 0x7e00u : (sign | 0x7c00u));\0A    int e = (int)exp - 127;\0A    if (e > 15) return (unsigned short)(sign | 0x7c00u);\0A    if (e >= -14) {\0A        unsigned mant = frac >> 13;\0A        unsigned rem = frac & 0x1fffu;\0A        unsigned h = sign | ((unsigned)(e + 15) << 10) | mant;\0A        if (rem > 0x1000u || (rem == 0x1000u && (mant & 1u))) h++;\0A        return (unsigned short)h;\0A    }\0A    if (e < -25) return (unsigned short)sign;\0A    unsigned sig = frac | 0x800000u;\0A    unsigned shift = (unsigned)(-e - 1);\0A    if (shift >= 32u) return (unsigned short)sign;\0A    unsigned mant = sig >> shift;\0A    unsigned rem = sig & ((1u << shift) - 1u);\0A    unsigned half = 1u << (shift - 1);\0A    if (rem > half || (rem == half && (mant & 1u))) mant++;\0A    return (unsigned short)(sign | mant);\0A}\0A\0Atemplate <typename T> __device__ __forceinline__ T ax_from_h(unsigned short h);\0Atemplate <> __device__ __forceinline__ float ax_from_h<float>(unsigned short h) { return ax_h2f(h); }\0Atemplate <> __device__ __forceinline__ double ax_from_h<double>(unsigned short h) { return (double)ax_h2f(h); }\0Atemplate <typename T> __device__ __forceinline__ unsigned short ax_to_h(T x);\0Atemplate <> __device__ __forceinline__ unsigned short ax_to_h<float>(float x) { return ax_f2h(x); }\0Atemplate <> __device__ __forceinline__ unsigned short ax_to_h<double>(double x) { return ax_f2h((float)x); }\0A\0A__device__ void ax_unary_f16_body(const unsigned short* a, unsigned short* out, long long n, long long op) {\0A    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (i < n) out[i] = ax_f2h(ax_unary(ax_h2f(a[i]), op));\0A}\0Aextern \22C\22 __global__ void axm_unary_f16(const unsigned short* a, unsigned short* out, long long n, long long op) { ax_unary_f16_body(a, out, n, op); }\0A\0A__device__ void ax_binary_f16_body(const unsigned short* a, const unsigned short* b, unsigned short* out, long long n, long long rank, long long op,\0A    long long sh0, long long sh1, long long sh2, long long sh3, long long sh4, long long sh5, long long sh6, long long sh7,\0A    long long as0, long long as1, long long as2, long long as3, long long as4, long long as5, long long as6, long long as7,\0A    long long bs0, long long bs1, long long bs2, long long bs3, long long bs4, long long bs5, long long bs6, long long bs7) {\0A    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (i >= n) return;\0A    long long shape[8] = {sh0, sh1, sh2, sh3, sh4, sh5, sh6, sh7};\0A    long long ast[8] = {as0, as1, as2, as3, as4, as5, as6, as7};\0A    long long bst[8] = {bs0, bs1, bs2, bs3, bs4, bs5, bs6, bs7};\0A    long long rem = i, ao = 0, bo = 0;\0A    for (long long d = rank - 1; d >= 0; --d) {\0A        long long coord = rem % shape[d];\0A        rem /= shape[d];\0A        ao += coord * ast[d];\0A        bo += coord * bst[d];\0A    }\0A    out[i] = ax_f2h(ax_binary(ax_h2f(a[ao]), ax_h2f(b[bo]), op));\0A}\0Aextern \22C\22 __global__ void axm_binary_f16(const unsigned short* a, const unsigned short* b, unsigned short* out, long long n, long long rank, long long op,\0A    long long sh0, long long sh1, long long sh2, long long sh3, long long sh4, long long sh5, long long sh6, long long sh7,\0A    long long as0, long long as1, long long as2, long long as3, long long as4, long long as5, long long as6, long long as7,\0A    long long bs0, long long bs1, long long bs2, long long bs3, long long bs4, long long bs5, long long bs6, long long bs7) {\0A    ax_binary_f16_body(a, b, out, n, rank, op, sh0, sh1, sh2, sh3, sh4, sh5, sh6, sh7,\0A        as0, as1, as2, as3, as4, as5, as6, as7, bs0, bs1, bs2, bs3, bs4, bs5, bs6, bs7);\0A}\0A\0A__device__ void ax_matmul_f16_body(const unsigned short* a, const unsigned short* b, unsigned short* out, long long m, long long n, long long k) {\0A    long long idx = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (idx >= m * n) return;\0A    long long row = idx / n, col = idx % n;\0A    float acc = 0.0f;\0A    for (long long p = 0; p < k; ++p) acc += ax_h2f(a[row * k + p]) * ax_h2f(b[p * n + col]);\0A    out[idx] = ax_f2h(acc);\0A}\0Aextern \22C\22 __global__ void axm_matmul_f16(const unsigned short* a, const unsigned short* b, unsigned short* out, long long m, long long n, long long k) { ax_matmul_f16_body(a, b, out, m, n, k); }\0A\0A__device__ void ax_dot_f16_body(const unsigned short* a, const unsigned short* b, unsigned short* out, long long n) {\0A    if (threadIdx.x != 0 || blockIdx.x != 0) return;\0A    float acc = 0.0f;\0A    for (long long i = 0; i < n; ++i) acc += ax_h2f(a[i]) * ax_h2f(b[i]);\0A    out[0] = ax_f2h(acc);\0A}\0Aextern \22C\22 __global__ void axm_dot_f16(const unsigned short* a, const unsigned short* b, unsigned short* out, long long n) { ax_dot_f16_body(a, b, out, n); }\0A\0A__device__ void ax_reduce_f16_body(const unsigned short* a, unsigned short* out, long long n, long long op) {\0A    if (blockIdx.x != 0 || threadIdx.x != 0) return;\0A    if (op == 0 || op == 2) {\0A        float acc = 0.0f;\0A        for (long long i = 0; i < n; ++i) acc += ax_h2f(a[i]);\0A        out[0] = ax_f2h(op == 2 ? acc / (float)n : acc);\0A    } else if (op == 1) {\0A        float acc = 1.0f;\0A        for (long long i = 0; i < n; ++i) acc *= ax_h2f(a[i]);\0A        out[0] = ax_f2h(acc);\0A    } else if (op == 3) {\0A        float best = ax_h2f(a[0]);\0A        for (long long i = 1; i < n; ++i) { float v = ax_h2f(a[i]); if (v > best) best = v; }\0A        out[0] = ax_f2h(best);\0A    } else {\0A        float best = ax_h2f(a[0]);\0A        for (long long i = 1; i < n; ++i) { float v = ax_h2f(a[i]); if (v < best) best = v; }\0A        out[0] = ax_f2h(best);\0A    }\0A}\0Aextern \22C\22 __global__ void axm_reduce_f16(const unsigned short* a, unsigned short* out, long long n, long long op) { ax_reduce_f16_body(a, out, n, op); }\0A\0A__device__ void ax_axis_f16_body(const unsigned short* a, unsigned short* out, long long nout, long long outer, long long inner, long long ksize, long long op) {\0A    long long o = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (o >= nout) return;\0A    long long oi = o / inner, ii = o % inner;\0A    long long base = (oi * ksize) * inner + ii;\0A    if (op == 0 || op == 1) {\0A        float acc = 0.0f;\0A        for (long long k = 0; k < ksize; ++k) acc += ax_h2f(a[base + k * inner]);\0A        out[o] = ax_f2h(op == 1 ? acc / (float)ksize : acc);\0A    } else if (op == 2) {\0A        float best = ax_h2f(a[base]);\0A        for (long long k = 1; k < ksize; ++k) { float v = ax_h2f(a[base + k * inner]); if (v > best) best = v; }\0A        out[o] = ax_f2h(best);\0A    } else {\0A        float best = ax_h2f(a[base]);\0A        for (long long k = 1; k < ksize; ++k) { float v = ax_h2f(a[base + k * inner]); if (v < best) best = v; }\0A        out[o] = ax_f2h(best);\0A    }\0A}\0Aextern \22C\22 __global__ void axm_axis_f16(const unsigned short* a, unsigned short* out, long long nout, long long outer, long long inner, long long ksize, long long op) { ax_axis_f16_body(a, out, nout, outer, inner, ksize, op); }\0A\0A__device__ void ax_softmax_f16_body(const unsigned short* a, unsigned short* out, long long rows, long long dim) {\0A    long long r = (long long)blockIdx.x * blockDim.x + threadIdx.x;\0A    if (r >= rows) return;\0A    long long base = r * dim;\0A    float best = ax_h2f(a[base]);\0A    for (long long k = 1; k < dim; ++k) { float v = ax_h2f(a[base + k]); if (v > best) best = v; }\0A    float sum = 0.0f;\0A    for (long long k = 0; k < dim; ++k) sum += expf(ax_h2f(a[base + k]) - best);\0A    for (long long k = 0; k < dim; ++k) out[base + k] = ax_f2h(expf(ax_h2f(a[base + k]) - best) / sum);\0A}\0Aextern \22C\22 __global__ void axm_softmax_f16(const unsigned short* a, unsigned short* out, long long rows, long long dim) { ax_softmax_f16_body(a, out, rows, dim); }\0A\00"
-@axm_str_329 = internal unnamed_addr constant [14 x i8] c"axm_unary_f16\00"
-@axm_str_330 = internal unnamed_addr constant [57 x i8] c"cuda: binary kernels support at most 8 tensor dimensions\00"
-@axm_str_331 = internal unnamed_addr constant [56 x i8] c"cuda: broadcast stride count does not match output rank\00"
-@axm_str_332 = internal unnamed_addr constant [3 x i8] c"19\00"
-@axm_str_333 = internal unnamed_addr constant [15 x i8] c"axm_binary_f16\00"
-@axm_str_334 = internal unnamed_addr constant [41 x i8] c"cuda: matmul dimensions must be positive\00"
-@axm_str_335 = internal unnamed_addr constant [50 x i8] c"cuda: matmul buffer sizes do not match dimensions\00"
-@axm_str_336 = internal unnamed_addr constant [15 x i8] c"axm_matmul_f16\00"
-@axm_str_337 = internal unnamed_addr constant [54 x i8] c"cuda: dot operands must have the same non-zero length\00"
-@axm_str_338 = internal unnamed_addr constant [12 x i8] c"axm_dot_f16\00"
-@axm_str_339 = internal unnamed_addr constant [49 x i8] c"cuda: full reduction requires a non-empty tensor\00"
-@axm_str_340 = internal unnamed_addr constant [15 x i8] c"axm_reduce_f16\00"
-@axm_str_341 = internal unnamed_addr constant [39 x i8] c"cuda: axis dimensions must be positive\00"
-@axm_str_342 = internal unnamed_addr constant [59 x i8] c"cuda: axis reduction buffer size does not match dimensions\00"
-@axm_str_343 = internal unnamed_addr constant [13 x i8] c"axm_axis_f16\00"
-@axm_str_344 = internal unnamed_addr constant [42 x i8] c"cuda: softmax dimensions must be positive\00"
-@axm_str_345 = internal unnamed_addr constant [52 x i8] c"cuda: softmax buffer size does not match dimensions\00"
-@axm_str_346 = internal unnamed_addr constant [16 x i8] c"axm_softmax_f16\00"
-@axm_str_347 = internal unnamed_addr constant [14 x i8] c"axm_unary_f32\00"
-@axm_str_348 = internal unnamed_addr constant [15 x i8] c"axm_binary_f32\00"
-@axm_str_349 = internal unnamed_addr constant [15 x i8] c"axm_matmul_f32\00"
-@axm_str_350 = internal unnamed_addr constant [12 x i8] c"axm_dot_f32\00"
-@axm_str_351 = internal unnamed_addr constant [15 x i8] c"axm_reduce_f32\00"
-@axm_str_352 = internal unnamed_addr constant [13 x i8] c"axm_axis_f32\00"
-@axm_str_353 = internal unnamed_addr constant [16 x i8] c"axm_softmax_f32\00"
-@axm_str_354 = internal unnamed_addr constant [14 x i8] c"axm_unary_f64\00"
-@axm_str_355 = internal unnamed_addr constant [15 x i8] c"axm_binary_f64\00"
-@axm_str_356 = internal unnamed_addr constant [15 x i8] c"axm_matmul_f64\00"
-@axm_str_357 = internal unnamed_addr constant [12 x i8] c"axm_dot_f64\00"
-@axm_str_358 = internal unnamed_addr constant [15 x i8] c"axm_reduce_f64\00"
-@axm_str_359 = internal unnamed_addr constant [13 x i8] c"axm_axis_f64\00"
-@axm_str_360 = internal unnamed_addr constant [16 x i8] c"axm_softmax_f64\00"
-@axm_str_361 = internal unnamed_addr constant [8 x i8] c"Capture\00"
-@axm_str_362 = internal unnamed_addr constant [6 x i8] c"debug\00"
-@axm_str_363 = internal unnamed_addr constant [1 x i8] c"\00"
-@axm_str_364 = internal unnamed_addr constant [24 x i8] c"captured {} variable(s)\00"
-@axm_str_365 = internal unnamed_addr constant [10 x i8] c"<unknown>\00"
-@axm_str_366 = internal unnamed_addr constant [44 x i8] c"audit_snapshot: keys/values length mismatch\00"
-@axm_str_367 = internal unnamed_addr constant [35 x i8] c"expected '{}' but actually is '{}'\00"
-@axm_str_368 = internal unnamed_addr constant [6 x i8] c"Scope\00"
-@axm_str_369 = internal unnamed_addr constant [18 x i8] c"scope {} finished\00"
-@axm_str_370 = internal unnamed_addr constant [8 x i8] c"{} = {}\00"
-@axm_str_371 = internal unnamed_addr constant [5 x i8] c"Mark\00"
-@axm_str_372 = internal unnamed_addr constant [4 x i8] c"inf\00"
-@axm_str_373 = internal unnamed_addr constant [4 x i8] c"...\00"
-@axm_str_374 = internal unnamed_addr constant [5 x i8] c"time\00"
-@axm_str_375 = internal unnamed_addr constant [5 x i8] c"kind\00"
-@axm_str_376 = internal unnamed_addr constant [6 x i8] c"level\00"
-@axm_str_377 = internal unnamed_addr constant [11 x i8] c"expression\00"
-@axm_str_378 = internal unnamed_addr constant [8 x i8] c"message\00"
-@axm_str_379 = internal unnamed_addr constant [11 x i8] c"sourceFile\00"
-@axm_str_380 = internal unnamed_addr constant [5 x i8] c"line\00"
-@axm_str_381 = internal unnamed_addr constant [7 x i8] c"member\00"
-@axm_str_382 = internal unnamed_addr constant [9 x i8] c"threadId\00"
-@axm_str_383 = internal unnamed_addr constant [10 x i8] c"elapsedMs\00"
-@axm_str_384 = internal unnamed_addr constant [10 x i8] c"succeeded\00"
-@axm_str_385 = internal unnamed_addr constant [10 x i8] c"Assertion\00"
-@axm_str_386 = internal unnamed_addr constant [11 x i8] c"[audit] {}\00"
-@axm_str_387 = internal unnamed_addr constant [21 x i8] c"Assertion failed: {}\00"
-@axm_str_388 = internal unnamed_addr constant [8 x i8] c"{} ({})\00"
-@axm_str_389 = internal unnamed_addr constant [4 x i8] c"wrn\00"
-@axm_str_390 = internal unnamed_addr constant [25 x i8] c"match: no clause matched\00"
-@axm_str_391 = internal unnamed_addr constant [41 x i8] c"[{}] [{}] {} ({}) @ {}:{} {}ms status={}\00"
-@axm_str_392 = internal unnamed_addr constant [55 x i8] c"DebugAudit: {} capture(s), {} failure(s), {} record(s)\00"
-@axm_str_393 = internal unnamed_addr constant [32 x i8] c"--- Captures (Name | Value) ---\00"
-@axm_str_394 = internal unnamed_addr constant [10 x i8] c"  {} | {}\00"
-@axm_str_395 = internal unnamed_addr constant [16 x i8] c"  <no captures>\00"
-@axm_str_396 = internal unnamed_addr constant [82 x i8] c"--- Records (Time | Kind | Level | Message | Location | Elapsed(ms) | Status) ---\00"
-@axm_str_397 = internal unnamed_addr constant [5 x i8] c"  {}\00"
-@axm_str_398 = internal unnamed_addr constant [15 x i8] c"  <no records>\00"
-@axm_str_399 = internal unnamed_addr constant [9 x i8] c"captures\00"
-@axm_str_400 = internal unnamed_addr constant [13 x i8] c"failureCount\00"
-@axm_str_401 = internal unnamed_addr constant [8 x i8] c"records\00"
-@axm_str_402 = internal unnamed_addr constant [5 x i8] c"null\00"
-@axm_str_403 = internal unnamed_addr constant [2 x i8] c"[\00"
-@axm_str_404 = internal unnamed_addr constant [2 x i8] c",\00"
-@axm_str_405 = internal unnamed_addr constant [2 x i8] c"]\00"
-@axm_str_406 = internal unnamed_addr constant [2 x i8] c"{\00"
-@axm_str_407 = internal unnamed_addr constant [2 x i8] c"}\00"
-@axm_str_408 = internal unnamed_addr constant [2 x i8] c":\00"
-@axm_str_409 = internal unnamed_addr constant [39 x i8] c"json_object: key/value length mismatch\00"
-@axm_str_410 = internal unnamed_addr constant [7 x i8] c"string\00"
-@axm_str_411 = internal unnamed_addr constant [7 x i8] c"number\00"
-@axm_str_412 = internal unnamed_addr constant [5 x i8] c"bool\00"
-@axm_str_413 = internal unnamed_addr constant [3 x i8] c"45\00"
-@axm_str_414 = internal unnamed_addr constant [3 x i8] c"46\00"
-@axm_str_415 = internal unnamed_addr constant [4 x i8] c"101\00"
-@axm_str_416 = internal unnamed_addr constant [3 x i8] c"69\00"
-@axm_str_417 = internal unnamed_addr constant [3 x i8] c"43\00"
-@axm_str_418 = internal unnamed_addr constant [29 x i8] c"json: invalid number literal\00"
-@axm_str_419 = internal unnamed_addr constant [6 x i8] c"array\00"
-@axm_str_420 = internal unnamed_addr constant [25 x i8] c"json: unterminated array\00"
-@axm_str_421 = internal unnamed_addr constant [3 x i8] c"44\00"
-@axm_str_422 = internal unnamed_addr constant [35 x i8] c"json: expected ',' or ']' in array\00"
-@axm_str_423 = internal unnamed_addr constant [4 x i8] c"123\00"
-@axm_str_424 = internal unnamed_addr constant [7 x i8] c"object\00"
-@axm_str_425 = internal unnamed_addr constant [4 x i8] c"125\00"
-@axm_str_426 = internal unnamed_addr constant [3 x i8] c"58\00"
-@axm_str_427 = internal unnamed_addr constant [26 x i8] c"json: unterminated object\00"
-@axm_str_428 = internal unnamed_addr constant [36 x i8] c"json: expected ',' or '}' in object\00"
-@axm_str_429 = internal unnamed_addr constant [37 x i8] c"json: invalid literal, expected '{}'\00"
-@axm_str_430 = internal unnamed_addr constant [30 x i8] c"json: unexpected end of input\00"
-@axm_str_431 = internal unnamed_addr constant [3 x i8] c"34\00"
-@axm_str_432 = internal unnamed_addr constant [4 x i8] c"102\00"
-@axm_str_433 = internal unnamed_addr constant [4 x i8] c"110\00"
-@axm_str_434 = internal unnamed_addr constant [27 x i8] c"json: unexpected character\00"
-@axm_str_435 = internal unnamed_addr constant [43 x i8] c"json: trailing characters after root value\00"
-@axm_str_436 = internal unnamed_addr constant [3 x i8] c"32\00"
-@axm_str_437 = internal unnamed_addr constant [3 x i8] c"13\00"
-@axm_str_438 = internal unnamed_addr constant [3 x i8] c"48\00"
-@axm_str_439 = internal unnamed_addr constant [20 x i8] c"json: expected '{}'\00"
-@axm_str_440 = internal unnamed_addr constant [3 x i8] c"65\00"
-@axm_str_441 = internal unnamed_addr constant [3 x i8] c"70\00"
-@axm_str_442 = internal unnamed_addr constant [3 x i8] c"55\00"
-@axm_str_443 = internal unnamed_addr constant [3 x i8] c"97\00"
-@axm_str_444 = internal unnamed_addr constant [37 x i8] c"json: invalid hex digit in \5Cu escape\00"
-@axm_str_445 = internal unnamed_addr constant [26 x i8] c"json: truncated \5Cu escape\00"
-@axm_str_446 = internal unnamed_addr constant [3 x i8] c"16\00"
-@axm_str_447 = internal unnamed_addr constant [2 x i8] c"\22\00"
-@axm_str_448 = internal unnamed_addr constant [2 x i8] c"\5C\00"
-@axm_str_449 = internal unnamed_addr constant [3 x i8] c"47\00"
-@axm_str_450 = internal unnamed_addr constant [2 x i8] c"/\00"
-@axm_str_451 = internal unnamed_addr constant [3 x i8] c"98\00"
-@axm_str_452 = internal unnamed_addr constant [3 x i8] c"12\00"
-@axm_str_453 = internal unnamed_addr constant [4 x i8] c"114\00"
-@axm_str_454 = internal unnamed_addr constant [26 x i8] c"json: unterminated escape\00"
-@axm_str_455 = internal unnamed_addr constant [6 x i8] c"55296\00"
-@axm_str_456 = internal unnamed_addr constant [6 x i8] c"56319\00"
-@axm_str_457 = internal unnamed_addr constant [6 x i8] c"56320\00"
-@axm_str_458 = internal unnamed_addr constant [6 x i8] c"57343\00"
-@axm_str_459 = internal unnamed_addr constant [28 x i8] c"json: invalid low surrogate\00"
-@axm_str_460 = internal unnamed_addr constant [31 x i8] c"json: unexpected low surrogate\00"
-@axm_str_461 = internal unnamed_addr constant [31 x i8] c"json: invalid escape character\00"
-@axm_str_462 = internal unnamed_addr constant [26 x i8] c"json: unterminated string\00"
-@axm_str_463 = internal unnamed_addr constant [44 x i8] c"json: unescaped control character in string\00"
-@axm_str_464 = internal unnamed_addr constant [3 x i8] c"\5C\22\00"
-@axm_str_465 = internal unnamed_addr constant [3 x i8] c"\5C\5C\00"
-@axm_str_466 = internal unnamed_addr constant [3 x i8] c"\5Cb\00"
-@axm_str_467 = internal unnamed_addr constant [3 x i8] c"\5Cf\00"
-@axm_str_468 = internal unnamed_addr constant [3 x i8] c"\5Cn\00"
-@axm_str_469 = internal unnamed_addr constant [3 x i8] c"\5Cr\00"
-@axm_str_470 = internal unnamed_addr constant [3 x i8] c"\5Ct\00"
-@axm_str_471 = internal unnamed_addr constant [3 x i8] c"\5Cu\00"
-@axm_str_472 = internal unnamed_addr constant [3 x i8] c"  \00"
-@axm_str_473 = internal unnamed_addr constant [3 x i8] c"{}\00"
-@axm_str_474 = internal unnamed_addr constant [3 x i8] c"[]\00"
-@axm_str_475 = internal unnamed_addr constant [3 x i8] c"{\0A\00"
-@axm_str_476 = internal unnamed_addr constant [3 x i8] c"[\0A\00"
-@axm_str_477 = internal unnamed_addr constant [3 x i8] c",\0A\00"
-@axm_str_478 = internal unnamed_addr constant [3 x i8] c": \00"
-@axm_str_479 = internal unnamed_addr constant [75 x i8] c"cuda: embedded resource compiles and executes; bad source reports an error\00"
-@axm_str_480 = internal unnamed_addr constant [23 x i8] c"__axc_audit_runner.axm\00"
-@axm_str_481 = internal unnamed_addr constant [5 x i8] c"main\00"
-@axm_str_482 = internal unnamed_addr constant [5 x i8] c"test\00"
-@axm_str_483 = internal unnamed_addr constant [31 x i8] c"(test_cuda_runtime_and_kernel)\00"
-@axm_str_484 = internal unnamed_addr constant [71 x i8] c"tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU\00"
-@axm_str_485 = internal unnamed_addr constant [26 x i8] c"(test_tensor_f64_backend)\00"
-@axm_str_486 = internal unnamed_addr constant [70 x i8] c"tensor: CUDA F32 operations match CPU and auto mode falls back safely\00"
-@axm_str_487 = internal unnamed_addr constant [26 x i8] c"(test_tensor_f32_backend)\00"
-@axm_str_488 = internal unnamed_addr constant [3 x i8] c"14\00"
-@axm_str_489 = internal unnamed_addr constant [78 x i8] c"tensor: auto mode produces CPU results when CUDA is unavailable or unselected\00"
-@axm_str_490 = internal unnamed_addr constant [3 x i8] c"17\00"
-@axm_str_491 = internal unnamed_addr constant [24 x i8] c"(test_tensor_auto_mode)\00"
-@axm_str_492 = internal unnamed_addr constant [3 x i8] c"18\00"
-@axm_str_493 = internal unnamed_addr constant [66 x i8] c"tensor: FP16 IEEE encoding, rounding, creations and CPU operators\00"
-@axm_str_494 = internal unnamed_addr constant [3 x i8] c"20\00"
-@axm_str_495 = internal unnamed_addr constant [3 x i8] c"21\00"
-@axm_str_496 = internal unnamed_addr constant [22 x i8] c"(test_tensor_f16_cpu)\00"
-@axm_str_497 = internal unnamed_addr constant [3 x i8] c"22\00"
-@axm_str_498 = internal unnamed_addr constant [51 x i8] c"tensor: FP16 CUDA kernels match CPU FP16 operators\00"
-@axm_str_499 = internal unnamed_addr constant [3 x i8] c"24\00"
-@axm_str_500 = internal unnamed_addr constant [3 x i8] c"25\00"
-@axm_str_501 = internal unnamed_addr constant [23 x i8] c"(test_tensor_f16_cuda)\00"
-@axm_str_502 = internal unnamed_addr constant [4 x i8] c"512\00"
-@axm_str_503 = internal unnamed_addr constant [17 x i8] c"0123456789abcdef\00"
+@axm_str_338 = internal unnamed_addr constant [14 x i8] c"axm_unary_f16\00"
+@axm_str_339 = internal unnamed_addr constant [57 x i8] c"cuda: binary kernels support at most 8 tensor dimensions\00"
+@axm_str_340 = internal unnamed_addr constant [56 x i8] c"cuda: broadcast stride count does not match output rank\00"
+@axm_str_341 = internal unnamed_addr constant [3 x i8] c"19\00"
+@axm_str_342 = internal unnamed_addr constant [15 x i8] c"axm_binary_f16\00"
+@axm_str_343 = internal unnamed_addr constant [41 x i8] c"cuda: matmul dimensions must be positive\00"
+@axm_str_344 = internal unnamed_addr constant [50 x i8] c"cuda: matmul buffer sizes do not match dimensions\00"
+@axm_str_345 = internal unnamed_addr constant [15 x i8] c"axm_matmul_f16\00"
+@axm_str_346 = internal unnamed_addr constant [54 x i8] c"cuda: dot operands must have the same non-zero length\00"
+@axm_str_347 = internal unnamed_addr constant [12 x i8] c"axm_dot_f16\00"
+@axm_str_348 = internal unnamed_addr constant [49 x i8] c"cuda: full reduction requires a non-empty tensor\00"
+@axm_str_349 = internal unnamed_addr constant [15 x i8] c"axm_reduce_f16\00"
+@axm_str_350 = internal unnamed_addr constant [39 x i8] c"cuda: axis dimensions must be positive\00"
+@axm_str_351 = internal unnamed_addr constant [59 x i8] c"cuda: axis reduction buffer size does not match dimensions\00"
+@axm_str_352 = internal unnamed_addr constant [13 x i8] c"axm_axis_f16\00"
+@axm_str_353 = internal unnamed_addr constant [42 x i8] c"cuda: softmax dimensions must be positive\00"
+@axm_str_354 = internal unnamed_addr constant [52 x i8] c"cuda: softmax buffer size does not match dimensions\00"
+@axm_str_355 = internal unnamed_addr constant [16 x i8] c"axm_softmax_f16\00"
+@axm_str_356 = internal unnamed_addr constant [14 x i8] c"axm_unary_f32\00"
+@axm_str_357 = internal unnamed_addr constant [15 x i8] c"axm_binary_f32\00"
+@axm_str_358 = internal unnamed_addr constant [15 x i8] c"axm_matmul_f32\00"
+@axm_str_359 = internal unnamed_addr constant [12 x i8] c"axm_dot_f32\00"
+@axm_str_360 = internal unnamed_addr constant [15 x i8] c"axm_reduce_f32\00"
+@axm_str_361 = internal unnamed_addr constant [13 x i8] c"axm_axis_f32\00"
+@axm_str_362 = internal unnamed_addr constant [16 x i8] c"axm_softmax_f32\00"
+@axm_str_363 = internal unnamed_addr constant [14 x i8] c"axm_unary_f64\00"
+@axm_str_364 = internal unnamed_addr constant [15 x i8] c"axm_binary_f64\00"
+@axm_str_365 = internal unnamed_addr constant [15 x i8] c"axm_matmul_f64\00"
+@axm_str_366 = internal unnamed_addr constant [12 x i8] c"axm_dot_f64\00"
+@axm_str_367 = internal unnamed_addr constant [15 x i8] c"axm_reduce_f64\00"
+@axm_str_368 = internal unnamed_addr constant [13 x i8] c"axm_axis_f64\00"
+@axm_str_369 = internal unnamed_addr constant [16 x i8] c"axm_softmax_f64\00"
+@axm_str_370 = internal unnamed_addr constant [8 x i8] c"Capture\00"
+@axm_str_371 = internal unnamed_addr constant [6 x i8] c"debug\00"
+@axm_str_372 = internal unnamed_addr constant [1 x i8] c"\00"
+@axm_str_373 = internal unnamed_addr constant [24 x i8] c"captured {} variable(s)\00"
+@axm_str_374 = internal unnamed_addr constant [10 x i8] c"<unknown>\00"
+@axm_str_375 = internal unnamed_addr constant [44 x i8] c"audit_snapshot: keys/values length mismatch\00"
+@axm_str_376 = internal unnamed_addr constant [35 x i8] c"expected '{}' but actually is '{}'\00"
+@axm_str_377 = internal unnamed_addr constant [6 x i8] c"Scope\00"
+@axm_str_378 = internal unnamed_addr constant [18 x i8] c"scope {} finished\00"
+@axm_str_379 = internal unnamed_addr constant [8 x i8] c"{} = {}\00"
+@axm_str_380 = internal unnamed_addr constant [5 x i8] c"Mark\00"
+@axm_str_381 = internal unnamed_addr constant [4 x i8] c"inf\00"
+@axm_str_382 = internal unnamed_addr constant [4 x i8] c"...\00"
+@axm_str_383 = internal unnamed_addr constant [5 x i8] c"time\00"
+@axm_str_384 = internal unnamed_addr constant [5 x i8] c"kind\00"
+@axm_str_385 = internal unnamed_addr constant [6 x i8] c"level\00"
+@axm_str_386 = internal unnamed_addr constant [11 x i8] c"expression\00"
+@axm_str_387 = internal unnamed_addr constant [8 x i8] c"message\00"
+@axm_str_388 = internal unnamed_addr constant [11 x i8] c"sourceFile\00"
+@axm_str_389 = internal unnamed_addr constant [5 x i8] c"line\00"
+@axm_str_390 = internal unnamed_addr constant [7 x i8] c"member\00"
+@axm_str_391 = internal unnamed_addr constant [9 x i8] c"threadId\00"
+@axm_str_392 = internal unnamed_addr constant [10 x i8] c"elapsedMs\00"
+@axm_str_393 = internal unnamed_addr constant [10 x i8] c"succeeded\00"
+@axm_str_394 = internal unnamed_addr constant [10 x i8] c"Assertion\00"
+@axm_str_395 = internal unnamed_addr constant [11 x i8] c"[audit] {}\00"
+@axm_str_396 = internal unnamed_addr constant [21 x i8] c"Assertion failed: {}\00"
+@axm_str_397 = internal unnamed_addr constant [8 x i8] c"{} ({})\00"
+@axm_str_398 = internal unnamed_addr constant [4 x i8] c"wrn\00"
+@axm_str_399 = internal unnamed_addr constant [25 x i8] c"match: no clause matched\00"
+@axm_str_400 = internal unnamed_addr constant [41 x i8] c"[{}] [{}] {} ({}) @ {}:{} {}ms status={}\00"
+@axm_str_401 = internal unnamed_addr constant [55 x i8] c"DebugAudit: {} capture(s), {} failure(s), {} record(s)\00"
+@axm_str_402 = internal unnamed_addr constant [32 x i8] c"--- Captures (Name | Value) ---\00"
+@axm_str_403 = internal unnamed_addr constant [10 x i8] c"  {} | {}\00"
+@axm_str_404 = internal unnamed_addr constant [16 x i8] c"  <no captures>\00"
+@axm_str_405 = internal unnamed_addr constant [82 x i8] c"--- Records (Time | Kind | Level | Message | Location | Elapsed(ms) | Status) ---\00"
+@axm_str_406 = internal unnamed_addr constant [5 x i8] c"  {}\00"
+@axm_str_407 = internal unnamed_addr constant [15 x i8] c"  <no records>\00"
+@axm_str_408 = internal unnamed_addr constant [9 x i8] c"captures\00"
+@axm_str_409 = internal unnamed_addr constant [13 x i8] c"failureCount\00"
+@axm_str_410 = internal unnamed_addr constant [8 x i8] c"records\00"
+@axm_str_411 = internal unnamed_addr constant [5 x i8] c"null\00"
+@axm_str_412 = internal unnamed_addr constant [2 x i8] c"[\00"
+@axm_str_413 = internal unnamed_addr constant [2 x i8] c",\00"
+@axm_str_414 = internal unnamed_addr constant [2 x i8] c"]\00"
+@axm_str_415 = internal unnamed_addr constant [2 x i8] c"{\00"
+@axm_str_416 = internal unnamed_addr constant [2 x i8] c"}\00"
+@axm_str_417 = internal unnamed_addr constant [2 x i8] c":\00"
+@axm_str_418 = internal unnamed_addr constant [39 x i8] c"json_object: key/value length mismatch\00"
+@axm_str_419 = internal unnamed_addr constant [7 x i8] c"string\00"
+@axm_str_420 = internal unnamed_addr constant [7 x i8] c"number\00"
+@axm_str_421 = internal unnamed_addr constant [5 x i8] c"bool\00"
+@axm_str_422 = internal unnamed_addr constant [3 x i8] c"45\00"
+@axm_str_423 = internal unnamed_addr constant [3 x i8] c"46\00"
+@axm_str_424 = internal unnamed_addr constant [4 x i8] c"101\00"
+@axm_str_425 = internal unnamed_addr constant [3 x i8] c"69\00"
+@axm_str_426 = internal unnamed_addr constant [3 x i8] c"43\00"
+@axm_str_427 = internal unnamed_addr constant [29 x i8] c"json: invalid number literal\00"
+@axm_str_428 = internal unnamed_addr constant [6 x i8] c"array\00"
+@axm_str_429 = internal unnamed_addr constant [25 x i8] c"json: unterminated array\00"
+@axm_str_430 = internal unnamed_addr constant [3 x i8] c"44\00"
+@axm_str_431 = internal unnamed_addr constant [35 x i8] c"json: expected ',' or ']' in array\00"
+@axm_str_432 = internal unnamed_addr constant [4 x i8] c"123\00"
+@axm_str_433 = internal unnamed_addr constant [7 x i8] c"object\00"
+@axm_str_434 = internal unnamed_addr constant [4 x i8] c"125\00"
+@axm_str_435 = internal unnamed_addr constant [3 x i8] c"58\00"
+@axm_str_436 = internal unnamed_addr constant [26 x i8] c"json: unterminated object\00"
+@axm_str_437 = internal unnamed_addr constant [36 x i8] c"json: expected ',' or '}' in object\00"
+@axm_str_438 = internal unnamed_addr constant [37 x i8] c"json: invalid literal, expected '{}'\00"
+@axm_str_439 = internal unnamed_addr constant [30 x i8] c"json: unexpected end of input\00"
+@axm_str_440 = internal unnamed_addr constant [3 x i8] c"34\00"
+@axm_str_441 = internal unnamed_addr constant [4 x i8] c"102\00"
+@axm_str_442 = internal unnamed_addr constant [4 x i8] c"110\00"
+@axm_str_443 = internal unnamed_addr constant [27 x i8] c"json: unexpected character\00"
+@axm_str_444 = internal unnamed_addr constant [43 x i8] c"json: trailing characters after root value\00"
+@axm_str_445 = internal unnamed_addr constant [3 x i8] c"32\00"
+@axm_str_446 = internal unnamed_addr constant [3 x i8] c"13\00"
+@axm_str_447 = internal unnamed_addr constant [3 x i8] c"48\00"
+@axm_str_448 = internal unnamed_addr constant [3 x i8] c"57\00"
+@axm_str_449 = internal unnamed_addr constant [20 x i8] c"json: expected '{}'\00"
+@axm_str_450 = internal unnamed_addr constant [3 x i8] c"65\00"
+@axm_str_451 = internal unnamed_addr constant [3 x i8] c"70\00"
+@axm_str_452 = internal unnamed_addr constant [3 x i8] c"97\00"
+@axm_str_453 = internal unnamed_addr constant [37 x i8] c"json: invalid hex digit in \5Cu escape\00"
+@axm_str_454 = internal unnamed_addr constant [26 x i8] c"json: truncated \5Cu escape\00"
+@axm_str_455 = internal unnamed_addr constant [3 x i8] c"16\00"
+@axm_str_456 = internal unnamed_addr constant [2 x i8] c"\22\00"
+@axm_str_457 = internal unnamed_addr constant [3 x i8] c"92\00"
+@axm_str_458 = internal unnamed_addr constant [2 x i8] c"\5C\00"
+@axm_str_459 = internal unnamed_addr constant [3 x i8] c"47\00"
+@axm_str_460 = internal unnamed_addr constant [2 x i8] c"/\00"
+@axm_str_461 = internal unnamed_addr constant [3 x i8] c"98\00"
+@axm_str_462 = internal unnamed_addr constant [3 x i8] c"12\00"
+@axm_str_463 = internal unnamed_addr constant [26 x i8] c"json: unterminated escape\00"
+@axm_str_464 = internal unnamed_addr constant [6 x i8] c"55296\00"
+@axm_str_465 = internal unnamed_addr constant [6 x i8] c"56319\00"
+@axm_str_466 = internal unnamed_addr constant [6 x i8] c"56320\00"
+@axm_str_467 = internal unnamed_addr constant [6 x i8] c"57343\00"
+@axm_str_468 = internal unnamed_addr constant [28 x i8] c"json: invalid low surrogate\00"
+@axm_str_469 = internal unnamed_addr constant [31 x i8] c"json: unexpected low surrogate\00"
+@axm_str_470 = internal unnamed_addr constant [31 x i8] c"json: invalid escape character\00"
+@axm_str_471 = internal unnamed_addr constant [26 x i8] c"json: unterminated string\00"
+@axm_str_472 = internal unnamed_addr constant [44 x i8] c"json: unescaped control character in string\00"
+@axm_str_473 = internal unnamed_addr constant [3 x i8] c"\5C\22\00"
+@axm_str_474 = internal unnamed_addr constant [3 x i8] c"\5C\5C\00"
+@axm_str_475 = internal unnamed_addr constant [3 x i8] c"\5Cb\00"
+@axm_str_476 = internal unnamed_addr constant [3 x i8] c"\5Cf\00"
+@axm_str_477 = internal unnamed_addr constant [3 x i8] c"\5Cn\00"
+@axm_str_478 = internal unnamed_addr constant [3 x i8] c"\5Cr\00"
+@axm_str_479 = internal unnamed_addr constant [3 x i8] c"\5Ct\00"
+@axm_str_480 = internal unnamed_addr constant [3 x i8] c"\5Cu\00"
+@axm_str_481 = internal unnamed_addr constant [3 x i8] c"  \00"
+@axm_str_482 = internal unnamed_addr constant [3 x i8] c"{}\00"
+@axm_str_483 = internal unnamed_addr constant [3 x i8] c"[]\00"
+@axm_str_484 = internal unnamed_addr constant [3 x i8] c"{\0A\00"
+@axm_str_485 = internal unnamed_addr constant [3 x i8] c"[\0A\00"
+@axm_str_486 = internal unnamed_addr constant [3 x i8] c",\0A\00"
+@axm_str_487 = internal unnamed_addr constant [3 x i8] c": \00"
+@axm_str_488 = internal unnamed_addr constant [75 x i8] c"cuda: embedded resource compiles and executes; bad source reports an error\00"
+@axm_str_489 = internal unnamed_addr constant [23 x i8] c"__axc_audit_runner.axm\00"
+@axm_str_490 = internal unnamed_addr constant [5 x i8] c"main\00"
+@axm_str_491 = internal unnamed_addr constant [5 x i8] c"test\00"
+@axm_str_492 = internal unnamed_addr constant [31 x i8] c"(test_cuda_runtime_and_kernel)\00"
+@axm_str_493 = internal unnamed_addr constant [71 x i8] c"tensor: CUDA F64 elementwise, matmul, reductions and softmax match CPU\00"
+@axm_str_494 = internal unnamed_addr constant [26 x i8] c"(test_tensor_f64_backend)\00"
+@axm_str_495 = internal unnamed_addr constant [70 x i8] c"tensor: CUDA F32 operations match CPU and auto mode falls back safely\00"
+@axm_str_496 = internal unnamed_addr constant [26 x i8] c"(test_tensor_f32_backend)\00"
+@axm_str_497 = internal unnamed_addr constant [3 x i8] c"14\00"
+@axm_str_498 = internal unnamed_addr constant [78 x i8] c"tensor: auto mode produces CPU results when CUDA is unavailable or unselected\00"
+@axm_str_499 = internal unnamed_addr constant [3 x i8] c"17\00"
+@axm_str_500 = internal unnamed_addr constant [24 x i8] c"(test_tensor_auto_mode)\00"
+@axm_str_501 = internal unnamed_addr constant [3 x i8] c"18\00"
+@axm_str_502 = internal unnamed_addr constant [66 x i8] c"tensor: FP16 IEEE encoding, rounding, creations and CPU operators\00"
+@axm_str_503 = internal unnamed_addr constant [3 x i8] c"20\00"
+@axm_str_504 = internal unnamed_addr constant [3 x i8] c"21\00"
+@axm_str_505 = internal unnamed_addr constant [22 x i8] c"(test_tensor_f16_cpu)\00"
+@axm_str_506 = internal unnamed_addr constant [3 x i8] c"22\00"
+@axm_str_507 = internal unnamed_addr constant [51 x i8] c"tensor: FP16 CUDA kernels match CPU FP16 operators\00"
+@axm_str_508 = internal unnamed_addr constant [3 x i8] c"24\00"
+@axm_str_509 = internal unnamed_addr constant [23 x i8] c"(test_tensor_f16_cuda)\00"
+@axm_str_510 = internal unnamed_addr constant [4 x i8] c"512\00"
+@axm_str_511 = internal unnamed_addr constant [17 x i8] c"0123456789abcdef\00"
 
 declare i32 @putchar(i32)
 
@@ -764,18 +772,16 @@ entry:
   %a13 = alloca ptr
   %a7 = alloca i1
   %a2 = alloca ptr
-  call void @axm_eprint_str(ptr @axm_str_10)
-  call void @axm_eprint_str(ptr @axm_str_11)
   %call1 = call ptr @axm_fn_cuda_status()
   store ptr %call1, ptr %a2
   %ld3 = load ptr, ptr %a2
-  %call4 = call i64 @axm_str_starts_with(ptr %ld3, ptr @axm_str_12)
+  %call4 = call i64 @axm_str_starts_with(ptr %ld3, ptr @axm_str_10)
   %cmp5 = icmp ne i64 %call4, 0
   %bin6 = xor i1 %cmp5, true
   br i1 %bin6, label %then8, label %else9
 then8:
   %ld11 = load ptr, ptr %a2
-  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_13, ptr %ld11)
+  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_11, ptr %ld11)
   store i1 true, ptr %a7
   br label %ifend10
 else9:
@@ -785,31 +791,31 @@ else9:
   %ld15 = load ptr, ptr %a13
   %call16 = call ptr @axm_fn_cuda_f64_unary(i64 %call14, ptr %ld15)
   store ptr %call16, ptr %a17
-  %call18 = call i64 @axm_cuda_compile(ptr @axm_str_14, ptr @axm_str_15)
+  %call18 = call i64 @axm_cuda_compile(ptr @axm_str_12, ptr @axm_str_13)
   store i64 %call18, ptr %a19
   %call20 = call ptr @axm_fn_cuda_last_error()
   %call21 = call i64 @axm_str_len(ptr %call20)
   %call22 = call i64 @axm_int_from_i64(i64 %call21)
   store i64 %call22, ptr %a23
   %ld24 = load ptr, ptr %a2
-  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_16, ptr %ld24)
+  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_14, ptr %ld24)
   %ld25 = load i64, ptr %a19
   %call26 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call27 = call i64 @axm_int_eq(i64 %ld25, i64 %call26)
   %cmp28 = icmp ne i64 %call27, 0
-  %call29 = call i64 @axm_int_from_str(ptr @axm_str_19)
-  %call30 = call i1 @axm_fn_debug_audit_test(i1 %cmp28, ptr @axm_str_17, ptr @axm_str_18, i64 %call29, ptr @axm_str_20)
+  %call29 = call i64 @axm_int_from_str(ptr @axm_str_17)
+  %call30 = call i1 @axm_fn_debug_audit_test(i1 %cmp28, ptr @axm_str_15, ptr @axm_str_16, i64 %call29, ptr @axm_str_18)
   %ld31 = load i64, ptr %a23
   %call32 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call33 = call i32 @axm_int_cmp(i64 %ld31, i64 %call32)
   %cmp34 = icmp eq i32 %call33, 2
-  %call35 = call i64 @axm_int_from_str(ptr @axm_str_22)
-  %call36 = call i1 @axm_fn_debug_audit_test(i1 %cmp34, ptr @axm_str_21, ptr @axm_str_18, i64 %call35, ptr @axm_str_20)
+  %call35 = call i64 @axm_int_from_str(ptr @axm_str_20)
+  %call36 = call i1 @axm_fn_debug_audit_test(i1 %cmp34, ptr @axm_str_19, ptr @axm_str_16, i64 %call35, ptr @axm_str_18)
   %ld37 = load ptr, ptr %a17
   %call38 = call ptr @axm_fn_audit_vec3(double -1.0, double -2.0, double 3.0)
   %call39 = call i1 @axm_fn_audit_all_close(ptr %ld37, ptr %call38, double 1.0E-12, double 1.0E-12)
-  %call40 = call i64 @axm_int_from_str(ptr @axm_str_24)
-  %call41 = call i1 @axm_fn_debug_audit_test(i1 %call39, ptr @axm_str_23, ptr @axm_str_18, i64 %call40, ptr @axm_str_20)
+  %call40 = call i64 @axm_int_from_str(ptr @axm_str_22)
+  %call41 = call i1 @axm_fn_debug_audit_test(i1 %call39, ptr @axm_str_21, ptr @axm_str_16, i64 %call40, ptr @axm_str_18)
   %call42 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %ld43 = load ptr, ptr %a13
   %call44 = call ptr @axm_fn_cuda_f64_unary(i64 %call42, ptr %ld43)
@@ -817,16 +823,16 @@ else9:
   %ld46 = load ptr, ptr %a45
   %call47 = call ptr @axm_fn_audit_vec3(double -1.0, double -2.0, double 3.0)
   %call48 = call i1 @axm_fn_audit_all_close(ptr %ld46, ptr %call47, double 1.0E-12, double 1.0E-12)
-  %call49 = call i64 @axm_int_from_str(ptr @axm_str_26)
-  %call50 = call i1 @axm_fn_debug_audit_test(i1 %call48, ptr @axm_str_25, ptr @axm_str_18, i64 %call49, ptr @axm_str_20)
+  %call49 = call i64 @axm_int_from_str(ptr @axm_str_24)
+  %call50 = call i1 @axm_fn_debug_audit_test(i1 %call48, ptr @axm_str_23, ptr @axm_str_16, i64 %call49, ptr @axm_str_18)
   %call51 = call ptr @axm_fn_cuda_last_error()
   %call52 = call i64 @axm_str_len(ptr %call51)
   %call53 = call i64 @axm_int_from_i64(i64 %call52)
   %call54 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call55 = call i64 @axm_int_eq(i64 %call53, i64 %call54)
   %cmp56 = icmp ne i64 %call55, 0
-  %call57 = call i64 @axm_int_from_str(ptr @axm_str_28)
-  %call58 = call i1 @axm_fn_debug_audit_test(i1 %cmp56, ptr @axm_str_27, ptr @axm_str_18, i64 %call57, ptr @axm_str_20)
+  %call57 = call i64 @axm_int_from_str(ptr @axm_str_26)
+  %call58 = call i1 @axm_fn_debug_audit_test(i1 %cmp56, ptr @axm_str_25, ptr @axm_str_16, i64 %call57, ptr @axm_str_18)
   store i1 true, ptr %a7
   br label %ifend10
 ifend10:
@@ -962,14 +968,12 @@ entry:
   %a26 = alloca ptr
   %a15 = alloca ptr
   %a3 = alloca i1
-  call void @axm_eprint_str(ptr @axm_str_29)
-  call void @axm_eprint_str(ptr @axm_str_11)
   %call1 = call i1 @axm_fn_cuda_available_x003F()
   %bin2 = xor i1 %call1, true
   br i1 %bin2, label %then4, label %else5
 then4:
   %call7 = call ptr @axm_fn_cuda_status()
-  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_30, ptr %call7)
+  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_27, ptr %call7)
   store i1 true, ptr %a3
   br label %ifend6
 else5:
@@ -1046,10 +1050,10 @@ else5:
   %call65 = call ptr @axm_fn_audit_vec3(double 4.0, double 0.5, double -1.0)
   %call66 = call ptr @axm_fn_tensor_f64_vector(ptr %call65)
   store ptr %call66, ptr %a67
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   %call68 = call ptr @axm_fn_tensor_backend()
-  %call69 = call i64 @axm_int_from_str(ptr @axm_str_33)
-  %call70 = call i1 @axm_fn_debug_audit_are_equal(ptr %call68, ptr @axm_str_31, ptr @axm_str_32, ptr @axm_str_18, i64 %call69, ptr @axm_str_34)
+  %call69 = call i64 @axm_int_from_str(ptr @axm_str_30)
+  %call70 = call i1 @axm_fn_debug_audit_are_equal(ptr %call68, ptr @axm_str_28, ptr @axm_str_29, ptr @axm_str_16, i64 %call69, ptr @axm_str_31)
   %ld71 = load ptr, ptr %a26
   %ld72 = load ptr, ptr %a49
   %call73 = call ptr @axm_fn_tensor_f64_add(ptr %ld71, ptr %ld72)
@@ -1110,129 +1114,129 @@ else5:
   %ld128 = load ptr, ptr %a55
   %call129 = call ptr @axm_fn_tensor_f64_softmax(ptr %ld128)
   store ptr %call129, ptr %a130
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_35)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_32)
   %call131 = call ptr @axm_fn_tensor_backend()
-  %call132 = call i64 @axm_int_from_str(ptr @axm_str_37)
-  %call133 = call i1 @axm_fn_debug_audit_are_equal(ptr %call131, ptr @axm_str_35, ptr @axm_str_36, ptr @axm_str_18, i64 %call132, ptr @axm_str_34)
+  %call132 = call i64 @axm_int_from_str(ptr @axm_str_34)
+  %call133 = call i1 @axm_fn_debug_audit_are_equal(ptr %call131, ptr @axm_str_32, ptr @axm_str_33, ptr @axm_str_16, i64 %call132, ptr @axm_str_31)
   %ld134 = load ptr, ptr %a74
   %ld135 = load ptr, ptr %a26
   %ld136 = load ptr, ptr %a49
   %call137 = call ptr @axm_fn_tensor_f64_add(ptr %ld135, ptr %ld136)
   %call138 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld134, ptr %call137, double 1.0E-12, double 1.0E-12)
-  %call139 = call i64 @axm_int_from_str(ptr @axm_str_39)
-  %call140 = call i1 @axm_fn_debug_audit_test(i1 %call138, ptr @axm_str_38, ptr @axm_str_18, i64 %call139, ptr @axm_str_34)
+  %call139 = call i64 @axm_int_from_str(ptr @axm_str_36)
+  %call140 = call i1 @axm_fn_debug_audit_test(i1 %call138, ptr @axm_str_35, ptr @axm_str_16, i64 %call139, ptr @axm_str_31)
   %ld141 = load ptr, ptr %a78
   %ld142 = load ptr, ptr %a26
   %ld143 = load ptr, ptr %a49
   %call144 = call ptr @axm_fn_tensor_f64_mul(ptr %ld142, ptr %ld143)
   %call145 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld141, ptr %call144, double 1.0E-12, double 1.0E-12)
-  %call146 = call i64 @axm_int_from_str(ptr @axm_str_41)
-  %call147 = call i1 @axm_fn_debug_audit_test(i1 %call145, ptr @axm_str_40, ptr @axm_str_18, i64 %call146, ptr @axm_str_34)
+  %call146 = call i64 @axm_int_from_str(ptr @axm_str_38)
+  %call147 = call i1 @axm_fn_debug_audit_test(i1 %call145, ptr @axm_str_37, ptr @axm_str_16, i64 %call146, ptr @axm_str_31)
   %ld148 = load ptr, ptr %a82
   %ld149 = load ptr, ptr %a26
   %ld150 = load ptr, ptr %a49
   %call151 = call ptr @axm_fn_tensor_f64_pow(ptr %ld149, ptr %ld150)
   %call152 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld148, ptr %call151, double 1.0E-09, double 1.0E-09)
-  %call153 = call i64 @axm_int_from_str(ptr @axm_str_43)
-  %call154 = call i1 @axm_fn_debug_audit_test(i1 %call152, ptr @axm_str_42, ptr @axm_str_18, i64 %call153, ptr @axm_str_34)
+  %call153 = call i64 @axm_int_from_str(ptr @axm_str_40)
+  %call154 = call i1 @axm_fn_debug_audit_test(i1 %call152, ptr @axm_str_39, ptr @axm_str_16, i64 %call153, ptr @axm_str_31)
   %ld155 = load ptr, ptr %a85
   %ld156 = load ptr, ptr %a55
   %call157 = call ptr @axm_fn_tensor_f64_exp(ptr %ld156)
   %call158 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld155, ptr %call157, double 1.0E-11, double 1.0E-11)
-  %call159 = call i64 @axm_int_from_str(ptr @axm_str_45)
-  %call160 = call i1 @axm_fn_debug_audit_test(i1 %call158, ptr @axm_str_44, ptr @axm_str_18, i64 %call159, ptr @axm_str_34)
+  %call159 = call i64 @axm_int_from_str(ptr @axm_str_42)
+  %call160 = call i1 @axm_fn_debug_audit_test(i1 %call158, ptr @axm_str_41, ptr @axm_str_16, i64 %call159, ptr @axm_str_31)
   %ld161 = load ptr, ptr %a88
   %ld162 = load ptr, ptr %a55
   %call163 = call ptr @axm_fn_tensor_f64_tanh(ptr %ld162)
   %call164 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld161, ptr %call163, double 1.0E-11, double 1.0E-11)
-  %call165 = call i64 @axm_int_from_str(ptr @axm_str_47)
-  %call166 = call i1 @axm_fn_debug_audit_test(i1 %call164, ptr @axm_str_46, ptr @axm_str_18, i64 %call165, ptr @axm_str_34)
+  %call165 = call i64 @axm_int_from_str(ptr @axm_str_44)
+  %call166 = call i1 @axm_fn_debug_audit_test(i1 %call164, ptr @axm_str_43, ptr @axm_str_16, i64 %call165, ptr @axm_str_31)
   %ld167 = load ptr, ptr %a92
   %ld168 = load ptr, ptr %a55
   %ld169 = load ptr, ptr %a61
   %call170 = call ptr @axm_fn_tensor_f64_matmul(ptr %ld168, ptr %ld169)
   %call171 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld167, ptr %call170, double 1.0E-11, double 1.0E-11)
-  %call172 = call i64 @axm_int_from_str(ptr @axm_str_49)
-  %call173 = call i1 @axm_fn_debug_audit_test(i1 %call171, ptr @axm_str_48, ptr @axm_str_18, i64 %call172, ptr @axm_str_34)
+  %call172 = call i64 @axm_int_from_str(ptr @axm_str_46)
+  %call173 = call i1 @axm_fn_debug_audit_test(i1 %call171, ptr @axm_str_45, ptr @axm_str_16, i64 %call172, ptr @axm_str_31)
   %ld174 = load ptr, ptr %a96
   %ld175 = load ptr, ptr %a64
   %ld176 = load ptr, ptr %a67
   %call177 = call ptr @axm_fn_tensor_f64_dot(ptr %ld175, ptr %ld176)
   %call178 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld174, ptr %call177, double 1.0E-11, double 1.0E-11)
-  %call179 = call i64 @axm_int_from_str(ptr @axm_str_51)
-  %call180 = call i1 @axm_fn_debug_audit_test(i1 %call178, ptr @axm_str_50, ptr @axm_str_18, i64 %call179, ptr @axm_str_34)
+  %call179 = call i64 @axm_int_from_str(ptr @axm_str_48)
+  %call180 = call i1 @axm_fn_debug_audit_test(i1 %call178, ptr @axm_str_47, ptr @axm_str_16, i64 %call179, ptr @axm_str_31)
   %ld181 = load ptr, ptr %a99
   %ld182 = load ptr, ptr %a55
   %call183 = call ptr @axm_fn_tensor_f64_reduce_sum(ptr %ld182)
   %call184 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld181, ptr %call183, double 1.0E-11, double 1.0E-11)
-  %call185 = call i64 @axm_int_from_str(ptr @axm_str_53)
-  %call186 = call i1 @axm_fn_debug_audit_test(i1 %call184, ptr @axm_str_52, ptr @axm_str_18, i64 %call185, ptr @axm_str_34)
+  %call185 = call i64 @axm_int_from_str(ptr @axm_str_50)
+  %call186 = call i1 @axm_fn_debug_audit_test(i1 %call184, ptr @axm_str_49, ptr @axm_str_16, i64 %call185, ptr @axm_str_31)
   %ld187 = load ptr, ptr %a102
   %ld188 = load ptr, ptr %a55
   %call189 = call ptr @axm_fn_tensor_f64_reduce_prod(ptr %ld188)
   %call190 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld187, ptr %call189, double 1.0E-09, double 1.0E-09)
-  %call191 = call i64 @axm_int_from_str(ptr @axm_str_55)
-  %call192 = call i1 @axm_fn_debug_audit_test(i1 %call190, ptr @axm_str_54, ptr @axm_str_18, i64 %call191, ptr @axm_str_34)
+  %call191 = call i64 @axm_int_from_str(ptr @axm_str_52)
+  %call192 = call i1 @axm_fn_debug_audit_test(i1 %call190, ptr @axm_str_51, ptr @axm_str_16, i64 %call191, ptr @axm_str_31)
   %ld193 = load ptr, ptr %a105
   %ld194 = load ptr, ptr %a55
   %call195 = call ptr @axm_fn_tensor_f64_reduce_mean(ptr %ld194)
   %call196 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld193, ptr %call195, double 1.0E-11, double 1.0E-11)
-  %call197 = call i64 @axm_int_from_str(ptr @axm_str_57)
-  %call198 = call i1 @axm_fn_debug_audit_test(i1 %call196, ptr @axm_str_56, ptr @axm_str_18, i64 %call197, ptr @axm_str_34)
+  %call197 = call i64 @axm_int_from_str(ptr @axm_str_54)
+  %call198 = call i1 @axm_fn_debug_audit_test(i1 %call196, ptr @axm_str_53, ptr @axm_str_16, i64 %call197, ptr @axm_str_31)
   %ld199 = load ptr, ptr %a108
   %ld200 = load ptr, ptr %a55
   %call201 = call ptr @axm_fn_tensor_f64_reduce_max(ptr %ld200)
   %call202 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld199, ptr %call201, double 0.0, double 0.0)
-  %call203 = call i64 @axm_int_from_str(ptr @axm_str_59)
-  %call204 = call i1 @axm_fn_debug_audit_test(i1 %call202, ptr @axm_str_58, ptr @axm_str_18, i64 %call203, ptr @axm_str_34)
+  %call203 = call i64 @axm_int_from_str(ptr @axm_str_56)
+  %call204 = call i1 @axm_fn_debug_audit_test(i1 %call202, ptr @axm_str_55, ptr @axm_str_16, i64 %call203, ptr @axm_str_31)
   %ld205 = load ptr, ptr %a111
   %ld206 = load ptr, ptr %a55
   %call207 = call ptr @axm_fn_tensor_f64_reduce_min(ptr %ld206)
   %call208 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld205, ptr %call207, double 0.0, double 0.0)
-  %call209 = call i64 @axm_int_from_str(ptr @axm_str_61)
-  %call210 = call i1 @axm_fn_debug_audit_test(i1 %call208, ptr @axm_str_60, ptr @axm_str_18, i64 %call209, ptr @axm_str_34)
+  %call209 = call i64 @axm_int_from_str(ptr @axm_str_58)
+  %call210 = call i1 @axm_fn_debug_audit_test(i1 %call208, ptr @axm_str_57, ptr @axm_str_16, i64 %call209, ptr @axm_str_31)
   %ld211 = load ptr, ptr %a115
   %ld212 = load ptr, ptr %a55
   %call213 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call214 = call ptr @axm_fn_tensor_f64_sum_axis(ptr %ld212, i64 %call213)
   %call215 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld211, ptr %call214, double 1.0E-11, double 1.0E-11)
-  %call216 = call i64 @axm_int_from_str(ptr @axm_str_63)
-  %call217 = call i1 @axm_fn_debug_audit_test(i1 %call215, ptr @axm_str_62, ptr @axm_str_18, i64 %call216, ptr @axm_str_34)
+  %call216 = call i64 @axm_int_from_str(ptr @axm_str_60)
+  %call217 = call i1 @axm_fn_debug_audit_test(i1 %call215, ptr @axm_str_59, ptr @axm_str_16, i64 %call216, ptr @axm_str_31)
   %ld218 = load ptr, ptr %a119
   %ld219 = load ptr, ptr %a55
   %call220 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call221 = call ptr @axm_fn_tensor_f64_mean_axis(ptr %ld219, i64 %call220)
   %call222 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld218, ptr %call221, double 1.0E-11, double 1.0E-11)
-  %call223 = call i64 @axm_int_from_str(ptr @axm_str_65)
-  %call224 = call i1 @axm_fn_debug_audit_test(i1 %call222, ptr @axm_str_64, ptr @axm_str_18, i64 %call223, ptr @axm_str_34)
+  %call223 = call i64 @axm_int_from_str(ptr @axm_str_62)
+  %call224 = call i1 @axm_fn_debug_audit_test(i1 %call222, ptr @axm_str_61, ptr @axm_str_16, i64 %call223, ptr @axm_str_31)
   %ld225 = load ptr, ptr %a123
   %ld226 = load ptr, ptr %a55
   %call227 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call228 = call ptr @axm_fn_tensor_f64_max_axis(ptr %ld226, i64 %call227)
   %call229 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld225, ptr %call228, double 0.0, double 0.0)
-  %call230 = call i64 @axm_int_from_str(ptr @axm_str_67)
-  %call231 = call i1 @axm_fn_debug_audit_test(i1 %call229, ptr @axm_str_66, ptr @axm_str_18, i64 %call230, ptr @axm_str_34)
+  %call230 = call i64 @axm_int_from_str(ptr @axm_str_64)
+  %call231 = call i1 @axm_fn_debug_audit_test(i1 %call229, ptr @axm_str_63, ptr @axm_str_16, i64 %call230, ptr @axm_str_31)
   %ld232 = load ptr, ptr %a127
   %ld233 = load ptr, ptr %a55
   %call234 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call235 = call ptr @axm_fn_tensor_f64_min_axis(ptr %ld233, i64 %call234)
   %call236 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld232, ptr %call235, double 0.0, double 0.0)
-  %call237 = call i64 @axm_int_from_str(ptr @axm_str_69)
-  %call238 = call i1 @axm_fn_debug_audit_test(i1 %call236, ptr @axm_str_68, ptr @axm_str_18, i64 %call237, ptr @axm_str_34)
+  %call237 = call i64 @axm_int_from_str(ptr @axm_str_66)
+  %call238 = call i1 @axm_fn_debug_audit_test(i1 %call236, ptr @axm_str_65, ptr @axm_str_16, i64 %call237, ptr @axm_str_31)
   %ld239 = load ptr, ptr %a130
   %ld240 = load ptr, ptr %a55
   %call241 = call ptr @axm_fn_tensor_f64_softmax(ptr %ld240)
   %call242 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld239, ptr %call241, double 1.0E-12, double 1.0E-12)
-  %call243 = call i64 @axm_int_from_str(ptr @axm_str_71)
-  %call244 = call i1 @axm_fn_debug_audit_test(i1 %call242, ptr @axm_str_70, ptr @axm_str_18, i64 %call243, ptr @axm_str_34)
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  %call243 = call i64 @axm_int_from_str(ptr @axm_str_68)
+  %call244 = call i1 @axm_fn_debug_audit_test(i1 %call242, ptr @axm_str_67, ptr @axm_str_16, i64 %call243, ptr @axm_str_31)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   %ld245 = load ptr, ptr %a92
   %ld246 = load ptr, ptr %a55
   %ld247 = load ptr, ptr %a61
   %call248 = call ptr @axm_fn_tensor_f64_matmul(ptr %ld246, ptr %ld247)
   %call249 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld245, ptr %call248, double 0.0, double 0.0)
-  %call250 = call i64 @axm_int_from_str(ptr @axm_str_73)
-  %call251 = call i1 @axm_fn_debug_audit_test(i1 %call249, ptr @axm_str_72, ptr @axm_str_18, i64 %call250, ptr @axm_str_34)
+  %call250 = call i64 @axm_int_from_str(ptr @axm_str_70)
+  %call251 = call i1 @axm_fn_debug_audit_test(i1 %call249, ptr @axm_str_69, ptr @axm_str_16, i64 %call250, ptr @axm_str_31)
   store i1 true, ptr %a3
   br label %ifend6
 ifend6:
@@ -1257,14 +1261,12 @@ entry:
   %a19 = alloca ptr
   %a13 = alloca ptr
   %a3 = alloca i1
-  call void @axm_eprint_str(ptr @axm_str_74)
-  call void @axm_eprint_str(ptr @axm_str_11)
   %call1 = call i1 @axm_fn_cuda_available_x003F()
   %bin2 = xor i1 %call1, true
   br i1 %bin2, label %then4, label %else5
 then4:
   %call7 = call ptr @axm_fn_cuda_status()
-  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_75, ptr %call7)
+  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_71, ptr %call7)
   store i1 true, ptr %a3
   br label %ifend6
 else5:
@@ -1328,7 +1330,7 @@ else5:
   %call57 = call ptr @axm_fn_tensor_f64_new(ptr %call53, ptr %call56)
   %call58 = call ptr @axm_fn_tensor_f64_to_f32(ptr %call57)
   store ptr %call58, ptr %a59
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   %ld60 = load ptr, ptr %a42
   %ld61 = load ptr, ptr %a45
   %call62 = call ptr @axm_fn_tensor_f32_mul(ptr %ld60, ptr %ld61)
@@ -1351,58 +1353,58 @@ else5:
   %ld79 = load ptr, ptr %a45
   %call80 = call ptr @axm_fn_tensor_f32_dot(ptr %ld78, ptr %ld79)
   store ptr %call80, ptr %a81
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_76)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_72)
   %ld82 = load ptr, ptr %a42
   %ld83 = load ptr, ptr %a45
   %call84 = call ptr @axm_fn_tensor_f32_mul(ptr %ld82, ptr %ld83)
   store ptr %call84, ptr %a85
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_35)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_32)
   %ld86 = load ptr, ptr %a63
   %ld87 = load ptr, ptr %a42
   %ld88 = load ptr, ptr %a45
   %call89 = call ptr @axm_fn_tensor_f32_mul(ptr %ld87, ptr %ld88)
   %call90 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld86, ptr %call89, float 1.0E-06, float 1.0E-06)
-  %call91 = call i64 @axm_int_from_str(ptr @axm_str_78)
-  %call92 = call i1 @axm_fn_debug_audit_test(i1 %call90, ptr @axm_str_77, ptr @axm_str_18, i64 %call91, ptr @axm_str_79)
+  %call91 = call i64 @axm_int_from_str(ptr @axm_str_74)
+  %call92 = call i1 @axm_fn_debug_audit_test(i1 %call90, ptr @axm_str_73, ptr @axm_str_16, i64 %call91, ptr @axm_str_75)
   %ld93 = load ptr, ptr %a66
   %ld94 = load ptr, ptr %a42
   %call95 = call ptr @axm_fn_tensor_f32_softmax(ptr %ld94)
   %call96 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld93, ptr %call95, float 1.0E-06, float 1.0E-06)
-  %call97 = call i64 @axm_int_from_str(ptr @axm_str_81)
-  %call98 = call i1 @axm_fn_debug_audit_test(i1 %call96, ptr @axm_str_80, ptr @axm_str_18, i64 %call97, ptr @axm_str_79)
+  %call97 = call i64 @axm_int_from_str(ptr @axm_str_77)
+  %call98 = call i1 @axm_fn_debug_audit_test(i1 %call96, ptr @axm_str_76, ptr @axm_str_16, i64 %call97, ptr @axm_str_75)
   %ld99 = load ptr, ptr %a69
   %ld100 = load ptr, ptr %a42
   %call101 = call ptr @axm_fn_tensor_f32_reduce_sum(ptr %ld100)
   %call102 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld99, ptr %call101, float 1.0E-06, float 1.0E-06)
-  %call103 = call i64 @axm_int_from_str(ptr @axm_str_83)
-  %call104 = call i1 @axm_fn_debug_audit_test(i1 %call102, ptr @axm_str_82, ptr @axm_str_18, i64 %call103, ptr @axm_str_79)
+  %call103 = call i64 @axm_int_from_str(ptr @axm_str_79)
+  %call104 = call i1 @axm_fn_debug_audit_test(i1 %call102, ptr @axm_str_78, ptr @axm_str_16, i64 %call103, ptr @axm_str_75)
   %ld105 = load ptr, ptr %a73
   %ld106 = load ptr, ptr %a42
   %call107 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call108 = call ptr @axm_fn_tensor_f32_sum_axis(ptr %ld106, i64 %call107)
   %call109 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld105, ptr %call108, float 1.0E-06, float 1.0E-06)
-  %call110 = call i64 @axm_int_from_str(ptr @axm_str_85)
-  %call111 = call i1 @axm_fn_debug_audit_test(i1 %call109, ptr @axm_str_84, ptr @axm_str_18, i64 %call110, ptr @axm_str_79)
+  %call110 = call i64 @axm_int_from_str(ptr @axm_str_81)
+  %call111 = call i1 @axm_fn_debug_audit_test(i1 %call109, ptr @axm_str_80, ptr @axm_str_16, i64 %call110, ptr @axm_str_75)
   %ld112 = load ptr, ptr %a77
   %ld113 = load ptr, ptr %a52
   %ld114 = load ptr, ptr %a59
   %call115 = call ptr @axm_fn_tensor_f32_matmul(ptr %ld113, ptr %ld114)
   %call116 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld112, ptr %call115, float 1.0E-05, float 1.0E-05)
-  %call117 = call i64 @axm_int_from_str(ptr @axm_str_87)
-  %call118 = call i1 @axm_fn_debug_audit_test(i1 %call116, ptr @axm_str_86, ptr @axm_str_18, i64 %call117, ptr @axm_str_79)
+  %call117 = call i64 @axm_int_from_str(ptr @axm_str_83)
+  %call118 = call i1 @axm_fn_debug_audit_test(i1 %call116, ptr @axm_str_82, ptr @axm_str_16, i64 %call117, ptr @axm_str_75)
   %ld119 = load ptr, ptr %a81
   %ld120 = load ptr, ptr %a42
   %ld121 = load ptr, ptr %a45
   %call122 = call ptr @axm_fn_tensor_f32_dot(ptr %ld120, ptr %ld121)
   %call123 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld119, ptr %call122, float 1.0E-06, float 1.0E-06)
-  %call124 = call i64 @axm_int_from_str(ptr @axm_str_89)
-  %call125 = call i1 @axm_fn_debug_audit_test(i1 %call123, ptr @axm_str_88, ptr @axm_str_18, i64 %call124, ptr @axm_str_79)
+  %call124 = call i64 @axm_int_from_str(ptr @axm_str_85)
+  %call125 = call i1 @axm_fn_debug_audit_test(i1 %call123, ptr @axm_str_84, ptr @axm_str_16, i64 %call124, ptr @axm_str_75)
   %ld126 = load ptr, ptr %a85
   %ld127 = load ptr, ptr %a63
   %call128 = call i1 @axm_fn_tensor_f32_all_close(ptr %ld126, ptr %ld127, float 0.0, float 0.0)
-  %call129 = call i64 @axm_int_from_str(ptr @axm_str_91)
-  %call130 = call i1 @axm_fn_debug_audit_test(i1 %call128, ptr @axm_str_90, ptr @axm_str_18, i64 %call129, ptr @axm_str_79)
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  %call129 = call i64 @axm_int_from_str(ptr @axm_str_87)
+  %call130 = call i1 @axm_fn_debug_audit_test(i1 %call128, ptr @axm_str_86, ptr @axm_str_16, i64 %call129, ptr @axm_str_75)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   store i1 true, ptr %a3
   br label %ifend6
 ifend6:
@@ -1417,9 +1419,7 @@ entry:
   %a10 = alloca ptr
   %a6 = alloca ptr
   %a3 = alloca ptr
-  call void @axm_eprint_str(ptr @axm_str_92)
-  call void @axm_eprint_str(ptr @axm_str_11)
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_76)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_72)
   %call1 = call ptr @axm_fn_audit_vec3(double 1.0, double 2.0, double 3.0)
   %call2 = call ptr @axm_fn_tensor_f64_vector(ptr %call1)
   store ptr %call2, ptr %a3
@@ -1430,7 +1430,7 @@ entry:
   %ld8 = load ptr, ptr %a6
   %call9 = call ptr @axm_fn_tensor_f64_add(ptr %ld7, ptr %ld8)
   store ptr %call9, ptr %a10
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   %ld11 = load ptr, ptr %a3
   %ld12 = load ptr, ptr %a6
   %call13 = call ptr @axm_fn_tensor_f64_add(ptr %ld11, ptr %ld12)
@@ -1438,22 +1438,22 @@ entry:
   %ld15 = load ptr, ptr %a10
   %ld16 = load ptr, ptr %a14
   %call17 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld15, ptr %ld16, double 1.0E-12, double 1.0E-12)
-  %call18 = call i64 @axm_int_from_str(ptr @axm_str_94)
-  %call19 = call i1 @axm_fn_debug_audit_test(i1 %call17, ptr @axm_str_93, ptr @axm_str_18, i64 %call18, ptr @axm_str_95)
+  %call18 = call i64 @axm_int_from_str(ptr @axm_str_89)
+  %call19 = call i1 @axm_fn_debug_audit_test(i1 %call17, ptr @axm_str_88, ptr @axm_str_16, i64 %call18, ptr @axm_str_90)
   %ld20 = load ptr, ptr %a14
   %ld21 = load ptr, ptr %a3
   %ld22 = load ptr, ptr %a6
   %call23 = call ptr @axm_fn_tensor_f64_add(ptr %ld21, ptr %ld22)
   %call24 = call i1 @axm_fn_tensor_f64_all_close(ptr %ld20, ptr %call23, double 0.0, double 0.0)
-  %call25 = call i64 @axm_int_from_str(ptr @axm_str_97)
-  %call26 = call i1 @axm_fn_debug_audit_test(i1 %call24, ptr @axm_str_96, ptr @axm_str_18, i64 %call25, ptr @axm_str_95)
+  %call25 = call i64 @axm_int_from_str(ptr @axm_str_92)
+  %call26 = call i1 @axm_fn_debug_audit_test(i1 %call24, ptr @axm_str_91, ptr @axm_str_16, i64 %call25, ptr @axm_str_90)
   %ld27 = load ptr, ptr %a10
   %call28 = call i64 @axm_fn_tensor_f64_ndim(ptr %ld27)
   %call29 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call30 = call i64 @axm_int_eq(i64 %call28, i64 %call29)
   %cmp31 = icmp ne i64 %call30, 0
-  %call32 = call i64 @axm_int_from_str(ptr @axm_str_99)
-  %call33 = call i1 @axm_fn_debug_audit_test(i1 %cmp31, ptr @axm_str_98, ptr @axm_str_18, i64 %call32, ptr @axm_str_95)
+  %call32 = call i64 @axm_int_from_str(ptr @axm_str_94)
+  %call33 = call i1 @axm_fn_debug_audit_test(i1 %cmp31, ptr @axm_str_93, ptr @axm_str_16, i64 %call32, ptr @axm_str_90)
   ret i1 true
 }
 
@@ -1589,8 +1589,6 @@ entry:
   %a6 = alloca ptr
   %a4 = alloca ptr
   %a2 = alloca ptr
-  call void @axm_eprint_str(ptr @axm_str_100)
-  call void @axm_eprint_str(ptr @axm_str_11)
   %call1 = call ptr @axm_fn_audit_f16_mat(double 1.0, double 2.0, double 3.0, double 4.0)
   store ptr %call1, ptr %a2
   %call3 = call ptr @axm_fn_audit_f16_mat(double 5.0, double 6.0, double 7.0, double 8.0)
@@ -1599,6 +1597,8 @@ entry:
   store ptr %call5, ptr %a6
   %call7 = call ptr @axm_fn_audit_f16_vec(double 0.5, double 4.0, double 2.0, double 0.5)
   store ptr %call7, ptr %a8
+  call void @axm_eprint_str(ptr @axm_str_95)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call9 = call i16 @axm_fn_f16_encode(double 1.0)
   %call10 = call double @axm_fn_f16_decode(i16 %call9)
   %cast11 = bitcast double %call10 to i64
@@ -1606,8 +1606,10 @@ entry:
   %cast13 = bitcast i64 %cast11 to double
   %cast14 = bitcast i64 %cast12 to double
   %cmp15 = fcmp oeq double %cast13, %cast14
-  %call16 = call i64 @axm_int_from_str(ptr @axm_str_102)
-  %call17 = call i1 @axm_fn_debug_audit_test(i1 %cmp15, ptr @axm_str_101, ptr @axm_str_18, i64 %call16, ptr @axm_str_103)
+  %call16 = call i64 @axm_int_from_str(ptr @axm_str_98)
+  %call17 = call i1 @axm_fn_debug_audit_test(i1 %cmp15, ptr @axm_str_97, ptr @axm_str_16, i64 %call16, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_100)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call18 = call i16 @axm_fn_f16_encode(double -2.0)
   %call19 = call double @axm_fn_f16_decode(i16 %call18)
   %cast20 = bitcast double %call19 to i64
@@ -1615,9 +1617,11 @@ entry:
   %cast22 = bitcast i64 %cast20 to double
   %cast23 = bitcast i64 %cast21 to double
   %cmp24 = fcmp oeq double %cast22, %cast23
-  %call25 = call i64 @axm_int_from_str(ptr @axm_str_105)
-  %call26 = call i1 @axm_fn_debug_audit_test(i1 %cmp24, ptr @axm_str_104, ptr @axm_str_18, i64 %call25, ptr @axm_str_103)
-  %call27 = call i64 @axm_int_from_str(ptr @axm_str_106)
+  %call25 = call i64 @axm_int_from_str(ptr @axm_str_102)
+  %call26 = call i1 @axm_fn_debug_audit_test(i1 %cmp24, ptr @axm_str_101, ptr @axm_str_16, i64 %call25, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_103)
+  call void @axm_eprint_str(ptr @axm_str_96)
+  %call27 = call i64 @axm_int_from_str(ptr @axm_str_104)
   %call28 = call i64 @axm_int_to_fixed(i64 %call27, i64 16, i64 0)
   %cast29 = trunc i64 %call28 to i16
   %call30 = call double @axm_fn_f16_decode(i16 %cast29)
@@ -1626,14 +1630,18 @@ entry:
   %cast33 = bitcast i64 %cast31 to double
   %cast34 = bitcast i64 %cast32 to double
   %cmp35 = fcmp oeq double %cast33, %cast34
-  %call36 = call i64 @axm_int_from_str(ptr @axm_str_108)
-  %call37 = call i1 @axm_fn_debug_audit_test(i1 %cmp35, ptr @axm_str_107, ptr @axm_str_18, i64 %call36, ptr @axm_str_103)
+  %call36 = call i64 @axm_int_from_str(ptr @axm_str_106)
+  %call37 = call i1 @axm_fn_debug_audit_test(i1 %cmp35, ptr @axm_str_105, ptr @axm_str_16, i64 %call36, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_107)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call38 = call i16 @axm_fn_f16_encode(double -0.0)
   %call39 = call double @axm_fn_f16_decode(i16 %call38)
   %bin40 = fdiv double 1.0, %call39
   %cmp41 = fcmp olt double %bin40, 0.0
-  %call42 = call i64 @axm_int_from_str(ptr @axm_str_110)
-  %call43 = call i1 @axm_fn_debug_audit_test(i1 %cmp41, ptr @axm_str_109, ptr @axm_str_18, i64 %call42, ptr @axm_str_103)
+  %call42 = call i64 @axm_int_from_str(ptr @axm_str_109)
+  %call43 = call i1 @axm_fn_debug_audit_test(i1 %cmp41, ptr @axm_str_108, ptr @axm_str_16, i64 %call42, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_110)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call44 = call i16 @axm_fn_f16_encode(double 5.960464477539063E-08)
   %call45 = call double @axm_fn_f16_decode(i16 %call44)
   %cast46 = bitcast double %call45 to i64
@@ -1642,15 +1650,19 @@ entry:
   %cast49 = bitcast i64 %cast47 to double
   %cmp50 = fcmp oeq double %cast48, %cast49
   %call51 = call i64 @axm_int_from_str(ptr @axm_str_112)
-  %call52 = call i1 @axm_fn_debug_audit_test(i1 %cmp50, ptr @axm_str_111, ptr @axm_str_18, i64 %call51, ptr @axm_str_103)
+  %call52 = call i1 @axm_fn_debug_audit_test(i1 %cmp50, ptr @axm_str_111, ptr @axm_str_16, i64 %call51, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_113)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call53 = call double @axm_fn_f16_decode(i16 1)
   %cast54 = bitcast double %call53 to i64
   %cast55 = bitcast double 5.960464477539063E-08 to i64
   %cast56 = bitcast i64 %cast54 to double
   %cast57 = bitcast i64 %cast55 to double
   %cmp58 = fcmp oeq double %cast56, %cast57
-  %call59 = call i64 @axm_int_from_str(ptr @axm_str_114)
-  %call60 = call i1 @axm_fn_debug_audit_test(i1 %cmp58, ptr @axm_str_113, ptr @axm_str_18, i64 %call59, ptr @axm_str_103)
+  %call59 = call i64 @axm_int_from_str(ptr @axm_str_115)
+  %call60 = call i1 @axm_fn_debug_audit_test(i1 %cmp58, ptr @axm_str_114, ptr @axm_str_16, i64 %call59, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_116)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call61 = call i16 @axm_fn_f16_encode(double 1.00048828125)
   %call62 = call double @axm_fn_f16_decode(i16 %call61)
   %cast63 = bitcast double %call62 to i64
@@ -1658,8 +1670,10 @@ entry:
   %cast65 = bitcast i64 %cast63 to double
   %cast66 = bitcast i64 %cast64 to double
   %cmp67 = fcmp oeq double %cast65, %cast66
-  %call68 = call i64 @axm_int_from_str(ptr @axm_str_116)
-  %call69 = call i1 @axm_fn_debug_audit_test(i1 %cmp67, ptr @axm_str_115, ptr @axm_str_18, i64 %call68, ptr @axm_str_103)
+  %call68 = call i64 @axm_int_from_str(ptr @axm_str_118)
+  %call69 = call i1 @axm_fn_debug_audit_test(i1 %cmp67, ptr @axm_str_117, ptr @axm_str_16, i64 %call68, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_119)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call70 = call i16 @axm_fn_f16_encode(double 1.00146484375)
   %call71 = call double @axm_fn_f16_decode(i16 %call70)
   %cast72 = bitcast double %call71 to i64
@@ -1667,16 +1681,20 @@ entry:
   %cast74 = bitcast i64 %cast72 to double
   %cast75 = bitcast i64 %cast73 to double
   %cmp76 = fcmp oeq double %cast74, %cast75
-  %call77 = call i64 @axm_int_from_str(ptr @axm_str_118)
-  %call78 = call i1 @axm_fn_debug_audit_test(i1 %cmp76, ptr @axm_str_117, ptr @axm_str_18, i64 %call77, ptr @axm_str_103)
+  %call77 = call i64 @axm_int_from_str(ptr @axm_str_121)
+  %call78 = call i1 @axm_fn_debug_audit_test(i1 %cmp76, ptr @axm_str_120, ptr @axm_str_16, i64 %call77, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_122)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call79 = call i16 @axm_fn_f16_encode(double 65520.0)
   %bin80 = fdiv double 1.0, 0.0
   %call81 = call i16 @axm_fn_f16_encode(double %bin80)
   %cast82 = sext i16 %call79 to i64
   %cast83 = sext i16 %call81 to i64
   %cmp84 = icmp eq i64 %cast82, %cast83
-  %call85 = call i64 @axm_int_from_str(ptr @axm_str_120)
-  %call86 = call i1 @axm_fn_debug_audit_test(i1 %cmp84, ptr @axm_str_119, ptr @axm_str_18, i64 %call85, ptr @axm_str_103)
+  %call85 = call i64 @axm_int_from_str(ptr @axm_str_124)
+  %call86 = call i1 @axm_fn_debug_audit_test(i1 %cmp84, ptr @axm_str_123, ptr @axm_str_16, i64 %call85, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_125)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %bin87 = fdiv double 0.0, 0.0
   %call88 = call i16 @axm_fn_f16_encode(double %bin87)
   %call89 = call double @axm_fn_f16_decode(i16 %call88)
@@ -1689,12 +1707,14 @@ entry:
   %cast96 = bitcast i64 %cast94 to double
   %cmp97 = fcmp oeq double %cast95, %cast96
   %bin98 = xor i1 %cmp97, true
-  %call99 = call i64 @axm_int_from_str(ptr @axm_str_122)
-  %call100 = call i1 @axm_fn_debug_audit_test(i1 %bin98, ptr @axm_str_121, ptr @axm_str_18, i64 %call99, ptr @axm_str_103)
+  %call99 = call i64 @axm_int_from_str(ptr @axm_str_127)
+  %call100 = call i1 @axm_fn_debug_audit_test(i1 %bin98, ptr @axm_str_126, ptr @axm_str_16, i64 %call99, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_128)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %ld103 = load ptr, ptr %a2
   %call104 = call ptr @axm_fn_tensor_f16_dtype(ptr %ld103)
   %cast105 = ptrtoint ptr %call104 to i64
-  %cast106 = ptrtoint ptr @axm_str_123 to i64
+  %cast106 = ptrtoint ptr @axm_str_129 to i64
   %cast107 = inttoptr i64 %cast105 to ptr
   %cast108 = inttoptr i64 %cast106 to ptr
   %call109 = call i64 @axm_str_eq(ptr %cast107, ptr %cast108)
@@ -1702,8 +1722,10 @@ entry:
   br i1 %cmp110, label %logic_next111, label %logic_short112
 logic_end102:
   %ld125 = load i1, ptr %a101
-  %call126 = call i64 @axm_int_from_str(ptr @axm_str_125)
-  %call127 = call i1 @axm_fn_debug_audit_test(i1 %ld125, ptr @axm_str_124, ptr @axm_str_18, i64 %call126, ptr @axm_str_103)
+  %call126 = call i64 @axm_int_from_str(ptr @axm_str_131)
+  %call127 = call i1 @axm_fn_debug_audit_test(i1 %ld125, ptr @axm_str_130, ptr @axm_str_16, i64 %call126, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_132)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call128 = call ptr @axm_vec_new(i64 0)
   %call129 = call i64 @axm_int_from_str(ptr @axm_str_6)
   call void @axm_vec_push(ptr %call128, i64 %call129)
@@ -1717,8 +1739,10 @@ logic_end102:
   call void @axm_vec_push(ptr %call132, i64 %call134)
   %call135 = call ptr @axm_fn_tensor_f16_full(ptr %call132, i16 0)
   %call136 = call i1 @axm_fn_tensor_f16_all_equal(ptr %call131, ptr %call135)
-  %call137 = call i64 @axm_int_from_str(ptr @axm_str_127)
-  %call138 = call i1 @axm_fn_debug_audit_test(i1 %call136, ptr @axm_str_126, ptr @axm_str_18, i64 %call137, ptr @axm_str_103)
+  %call137 = call i64 @axm_int_from_str(ptr @axm_str_134)
+  %call138 = call i1 @axm_fn_debug_audit_test(i1 %call136, ptr @axm_str_133, ptr @axm_str_16, i64 %call137, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_135)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call139 = call ptr @axm_vec_new(i64 0)
   %call140 = call i64 @axm_int_from_str(ptr @axm_str_6)
   call void @axm_vec_push(ptr %call139, i64 %call140)
@@ -1733,8 +1757,10 @@ logic_end102:
   %call146 = call i16 @axm_fn_f16_encode(double 1.0)
   %call147 = call ptr @axm_fn_tensor_f16_full(ptr %call143, i16 %call146)
   %call148 = call i1 @axm_fn_tensor_f16_all_equal(ptr %call142, ptr %call147)
-  %call149 = call i64 @axm_int_from_str(ptr @axm_str_129)
-  %call150 = call i1 @axm_fn_debug_audit_test(i1 %call148, ptr @axm_str_128, ptr @axm_str_18, i64 %call149, ptr @axm_str_103)
+  %call149 = call i64 @axm_int_from_str(ptr @axm_str_137)
+  %call150 = call i1 @axm_fn_debug_audit_test(i1 %call148, ptr @axm_str_136, ptr @axm_str_16, i64 %call149, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_138)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call151 = call i64 @axm_int_from_str(ptr @axm_str_6)
   %call152 = call ptr @axm_fn_tensor_f16_eye(i64 %call151)
   %call153 = call ptr @axm_fn_tensor_f16_to_f64(ptr %call152)
@@ -1778,8 +1804,8 @@ logic_short119:
   br label %logic_end102
 logic_end159:
   %ld214 = load i1, ptr %a158
-  %call215 = call i64 @axm_int_from_str(ptr @axm_str_131)
-  %call216 = call i1 @axm_fn_debug_audit_test(i1 %ld214, ptr @axm_str_130, ptr @axm_str_18, i64 %call215, ptr @axm_str_103)
+  %call215 = call i64 @axm_int_from_str(ptr @axm_str_140)
+  %call216 = call i1 @axm_fn_debug_audit_test(i1 %ld214, ptr @axm_str_139, ptr @axm_str_16, i64 %call215, ptr @axm_str_99)
   %ld219 = load ptr, ptr %a157
   %call220 = call i64 @axm_tuple_get(ptr %ld219, i64 0)
   %cast221 = inttoptr i64 %call220 to ptr
@@ -1844,8 +1870,10 @@ logic_short201:
   br label %logic_end159
 logic_end218:
   %ld256 = load i1, ptr %a217
-  %call257 = call i64 @axm_int_from_str(ptr @axm_str_133)
-  %call258 = call i1 @axm_fn_debug_audit_test(i1 %ld256, ptr @axm_str_132, ptr @axm_str_18, i64 %call257, ptr @axm_str_103)
+  %call257 = call i64 @axm_int_from_str(ptr @axm_str_142)
+  %call258 = call i1 @axm_fn_debug_audit_test(i1 %ld256, ptr @axm_str_141, ptr @axm_str_16, i64 %call257, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_143)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %ld259 = load ptr, ptr %a6
   %ld260 = load ptr, ptr %a8
   %call261 = call ptr @axm_fn_tensor_f16_add(ptr %ld259, ptr %ld260)
@@ -1944,8 +1972,8 @@ logic_short243:
   br label %logic_end218
 logic_end308:
   %ld363 = load i1, ptr %a307
-  %call364 = call i64 @axm_int_from_str(ptr @axm_str_135)
-  %call365 = call i1 @axm_fn_debug_audit_test(i1 %ld363, ptr @axm_str_134, ptr @axm_str_18, i64 %call364, ptr @axm_str_103)
+  %call364 = call i64 @axm_int_from_str(ptr @axm_str_145)
+  %call365 = call i1 @axm_fn_debug_audit_test(i1 %ld363, ptr @axm_str_144, ptr @axm_str_16, i64 %call364, ptr @axm_str_99)
   %ld368 = load ptr, ptr %a268
   %call369 = call i64 @axm_tuple_get(ptr %ld368, i64 1)
   %cast370 = inttoptr i64 %call369 to ptr
@@ -2013,8 +2041,8 @@ logic_short350:
   br label %logic_end308
 logic_end367:
   %ld422 = load i1, ptr %a366
-  %call423 = call i64 @axm_int_from_str(ptr @axm_str_137)
-  %call424 = call i1 @axm_fn_debug_audit_test(i1 %ld422, ptr @axm_str_136, ptr @axm_str_18, i64 %call423, ptr @axm_str_103)
+  %call423 = call i64 @axm_int_from_str(ptr @axm_str_147)
+  %call424 = call i1 @axm_fn_debug_audit_test(i1 %ld422, ptr @axm_str_146, ptr @axm_str_16, i64 %call423, ptr @axm_str_99)
   %ld425 = load ptr, ptr %a272
   %call426 = call i64 @axm_tuple_get(ptr %ld425, i64 1)
   %cast427 = inttoptr i64 %call426 to ptr
@@ -2027,8 +2055,8 @@ logic_end367:
   %cast434 = bitcast i64 %cast432 to double
   %cast435 = bitcast i64 %cast433 to double
   %cmp436 = fcmp oeq double %cast434, %cast435
-  %call437 = call i64 @axm_int_from_str(ptr @axm_str_139)
-  %call438 = call i1 @axm_fn_debug_audit_test(i1 %cmp436, ptr @axm_str_138, ptr @axm_str_18, i64 %call437, ptr @axm_str_103)
+  %call437 = call i64 @axm_int_from_str(ptr @axm_str_149)
+  %call438 = call i1 @axm_fn_debug_audit_test(i1 %cmp436, ptr @axm_str_148, ptr @axm_str_16, i64 %call437, ptr @axm_str_99)
   %ld439 = load ptr, ptr %a276
   %call440 = call i64 @axm_tuple_get(ptr %ld439, i64 1)
   %cast441 = inttoptr i64 %call440 to ptr
@@ -2041,8 +2069,8 @@ logic_end367:
   %cast448 = bitcast i64 %cast446 to double
   %cast449 = bitcast i64 %cast447 to double
   %cmp450 = fcmp oeq double %cast448, %cast449
-  %call451 = call i64 @axm_int_from_str(ptr @axm_str_141)
-  %call452 = call i1 @axm_fn_debug_audit_test(i1 %cmp450, ptr @axm_str_140, ptr @axm_str_18, i64 %call451, ptr @axm_str_103)
+  %call451 = call i64 @axm_int_from_str(ptr @axm_str_151)
+  %call452 = call i1 @axm_fn_debug_audit_test(i1 %cmp450, ptr @axm_str_150, ptr @axm_str_16, i64 %call451, ptr @axm_str_99)
   %ld453 = load ptr, ptr %a280
   %call454 = call i64 @axm_tuple_get(ptr %ld453, i64 1)
   %cast455 = inttoptr i64 %call454 to ptr
@@ -2055,8 +2083,8 @@ logic_end367:
   %cast462 = bitcast i64 %cast460 to double
   %cast463 = bitcast i64 %cast461 to double
   %cmp464 = fcmp oeq double %cast462, %cast463
-  %call465 = call i64 @axm_int_from_str(ptr @axm_str_143)
-  %call466 = call i1 @axm_fn_debug_audit_test(i1 %cmp464, ptr @axm_str_142, ptr @axm_str_18, i64 %call465, ptr @axm_str_103)
+  %call465 = call i64 @axm_int_from_str(ptr @axm_str_153)
+  %call466 = call i1 @axm_fn_debug_audit_test(i1 %cmp464, ptr @axm_str_152, ptr @axm_str_16, i64 %call465, ptr @axm_str_99)
   %ld469 = load ptr, ptr %a284
   %call470 = call i64 @axm_tuple_get(ptr %ld469, i64 1)
   %cast471 = inttoptr i64 %call470 to ptr
@@ -2124,8 +2152,8 @@ logic_short409:
   br label %logic_end367
 logic_end468:
   %ld495 = load i1, ptr %a467
-  %call496 = call i64 @axm_int_from_str(ptr @axm_str_145)
-  %call497 = call i1 @axm_fn_debug_audit_test(i1 %ld495, ptr @axm_str_144, ptr @axm_str_18, i64 %call496, ptr @axm_str_103)
+  %call496 = call i64 @axm_int_from_str(ptr @axm_str_155)
+  %call497 = call i1 @axm_fn_debug_audit_test(i1 %ld495, ptr @axm_str_154, ptr @axm_str_16, i64 %call496, ptr @axm_str_99)
   %ld500 = load ptr, ptr %a293
   %call501 = call i64 @axm_tuple_get(ptr %ld500, i64 1)
   %cast502 = inttoptr i64 %call501 to ptr
@@ -2159,8 +2187,8 @@ logic_short482:
   br label %logic_end468
 logic_end499:
   %ld526 = load i1, ptr %a498
-  %call527 = call i64 @axm_int_from_str(ptr @axm_str_147)
-  %call528 = call i1 @axm_fn_debug_audit_test(i1 %ld526, ptr @axm_str_146, ptr @axm_str_18, i64 %call527, ptr @axm_str_103)
+  %call527 = call i64 @axm_int_from_str(ptr @axm_str_157)
+  %call528 = call i1 @axm_fn_debug_audit_test(i1 %ld526, ptr @axm_str_156, ptr @axm_str_16, i64 %call527, ptr @axm_str_99)
   %ld531 = load ptr, ptr %a298
   %call532 = call i64 @axm_tuple_get(ptr %ld531, i64 1)
   %cast533 = inttoptr i64 %call532 to ptr
@@ -2194,8 +2222,8 @@ logic_short513:
   br label %logic_end499
 logic_end530:
   %ld557 = load i1, ptr %a529
-  %call558 = call i64 @axm_int_from_str(ptr @axm_str_149)
-  %call559 = call i1 @axm_fn_debug_audit_test(i1 %ld557, ptr @axm_str_148, ptr @axm_str_18, i64 %call558, ptr @axm_str_103)
+  %call558 = call i64 @axm_int_from_str(ptr @axm_str_159)
+  %call559 = call i1 @axm_fn_debug_audit_test(i1 %ld557, ptr @axm_str_158, ptr @axm_str_16, i64 %call558, ptr @axm_str_99)
   %ld562 = load ptr, ptr %a306
   %call563 = call i64 @axm_tuple_get(ptr %ld562, i64 1)
   %cast564 = inttoptr i64 %call563 to ptr
@@ -2229,8 +2257,8 @@ logic_short544:
   br label %logic_end530
 logic_end561:
   %ld588 = load i1, ptr %a560
-  %call589 = call i64 @axm_int_from_str(ptr @axm_str_151)
-  %call590 = call i1 @axm_fn_debug_audit_test(i1 %ld588, ptr @axm_str_150, ptr @axm_str_18, i64 %call589, ptr @axm_str_103)
+  %call589 = call i64 @axm_int_from_str(ptr @axm_str_161)
+  %call590 = call i1 @axm_fn_debug_audit_test(i1 %ld588, ptr @axm_str_160, ptr @axm_str_16, i64 %call589, ptr @axm_str_99)
   %ld591 = load ptr, ptr %a302
   %call592 = call i64 @axm_tuple_get(ptr %ld591, i64 1)
   %cast593 = inttoptr i64 %call592 to ptr
@@ -2251,8 +2279,8 @@ logic_end561:
   %bin608 = fsub double 0.0, %bin606
   %sel609 = select i1 %cmp607, double %bin608, double %bin606
   %cmp610 = fcmp olt double %sel609, 0.01
-  %call611 = call i64 @axm_int_from_str(ptr @axm_str_153)
-  %call612 = call i1 @axm_fn_debug_audit_test(i1 %cmp610, ptr @axm_str_152, ptr @axm_str_18, i64 %call611, ptr @axm_str_103)
+  %call611 = call i64 @axm_int_from_str(ptr @axm_str_163)
+  %call612 = call i1 @axm_fn_debug_audit_test(i1 %cmp610, ptr @axm_str_162, ptr @axm_str_16, i64 %call611, ptr @axm_str_99)
   %ld613 = load ptr, ptr %a302
   %call614 = call i64 @axm_tuple_get(ptr %ld613, i64 1)
   %cast615 = inttoptr i64 %call614 to ptr
@@ -2273,8 +2301,10 @@ logic_end561:
   %bin630 = fsub double 0.0, %bin628
   %sel631 = select i1 %cmp629, double %bin630, double %bin628
   %cmp632 = fcmp olt double %sel631, 0.01
-  %call633 = call i64 @axm_int_from_str(ptr @axm_str_155)
-  %call634 = call i1 @axm_fn_debug_audit_test(i1 %cmp632, ptr @axm_str_154, ptr @axm_str_18, i64 %call633, ptr @axm_str_103)
+  %call633 = call i64 @axm_int_from_str(ptr @axm_str_165)
+  %call634 = call i1 @axm_fn_debug_audit_test(i1 %cmp632, ptr @axm_str_164, ptr @axm_str_16, i64 %call633, ptr @axm_str_99)
+  call void @axm_eprint_str(ptr @axm_str_166)
+  call void @axm_eprint_str(ptr @axm_str_96)
   %call635 = call ptr @axm_fn_audit_vec3(double -1.5, double 0.25, double 4.0)
   %call636 = call ptr @axm_fn_tensor_f64_vector(ptr %call635)
   %call637 = call ptr @axm_fn_tensor_f64_to_f16(ptr %call636)
@@ -2323,8 +2353,8 @@ logic_short575:
   br label %logic_end561
 logic_end646:
   %ld683 = load i1, ptr %a645
-  %call684 = call i64 @axm_int_from_str(ptr @axm_str_157)
-  %call685 = call i1 @axm_fn_debug_audit_test(i1 %ld683, ptr @axm_str_156, ptr @axm_str_18, i64 %call684, ptr @axm_str_103)
+  %call684 = call i64 @axm_int_from_str(ptr @axm_str_168)
+  %call685 = call i1 @axm_fn_debug_audit_test(i1 %ld683, ptr @axm_str_167, ptr @axm_str_16, i64 %call684, ptr @axm_str_99)
   %ld688 = load ptr, ptr %a644
   %call689 = call i64 @axm_tuple_get(ptr %ld688, i64 1)
   %cast690 = inttoptr i64 %call689 to ptr
@@ -2364,8 +2394,8 @@ logic_short665:
   br label %logic_end646
 logic_end687:
   %ld716 = load i1, ptr %a686
-  %call717 = call i64 @axm_int_from_str(ptr @axm_str_159)
-  %call718 = call i1 @axm_fn_debug_audit_test(i1 %ld716, ptr @axm_str_158, ptr @axm_str_18, i64 %call717, ptr @axm_str_103)
+  %call717 = call i64 @axm_int_from_str(ptr @axm_str_170)
+  %call718 = call i1 @axm_fn_debug_audit_test(i1 %ld716, ptr @axm_str_169, ptr @axm_str_16, i64 %call717, ptr @axm_str_99)
   ret i1 true
 logic_next701:
   %ld703 = load ptr, ptr %a644
@@ -2414,14 +2444,12 @@ entry:
   %a11 = alloca ptr
   %a9 = alloca ptr
   %a3 = alloca i1
-  call void @axm_eprint_str(ptr @axm_str_160)
-  call void @axm_eprint_str(ptr @axm_str_11)
   %call1 = call i1 @axm_fn_cuda_available_x003F()
   %bin2 = xor i1 %call1, true
   br i1 %bin2, label %then4, label %else5
 then4:
   %call7 = call ptr @axm_fn_cuda_status()
-  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_161, ptr %call7)
+  call void @axm_fn_debug_audit_capture_as(ptr @axm_str_171, ptr %call7)
   store i1 true, ptr %a3
   br label %ifend6
 else5:
@@ -2435,7 +2463,7 @@ else5:
   store ptr %call14, ptr %a15
   %call16 = call ptr @axm_fn_audit_f16_mat(double 1.25, double 2.0, double -3.0, double 4.0)
   store ptr %call16, ptr %a17
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   %ld18 = load ptr, ptr %a13
   %call19 = call ptr @axm_fn_tensor_f16_exp(ptr %ld18)
   store ptr %call19, ptr %a20
@@ -2496,119 +2524,119 @@ else5:
   %ld75 = load ptr, ptr %a9
   %call76 = call ptr @axm_fn_tensor_f16_softmax(ptr %ld75)
   store ptr %call76, ptr %a77
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_35)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_32)
   %ld78 = load ptr, ptr %a20
   %ld79 = load ptr, ptr %a13
   %call80 = call ptr @axm_fn_tensor_f16_exp(ptr %ld79)
   %call81 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld78, ptr %call80, double 0.002, double 0.002)
-  %call82 = call i64 @axm_int_from_str(ptr @axm_str_163)
-  %call83 = call i1 @axm_fn_debug_audit_test(i1 %call81, ptr @axm_str_162, ptr @axm_str_18, i64 %call82, ptr @axm_str_164)
+  %call82 = call i64 @axm_int_from_str(ptr @axm_str_173)
+  %call83 = call i1 @axm_fn_debug_audit_test(i1 %call81, ptr @axm_str_172, ptr @axm_str_16, i64 %call82, ptr @axm_str_174)
   %ld84 = load ptr, ptr %a23
   %ld85 = load ptr, ptr %a13
   %call86 = call ptr @axm_fn_tensor_f16_neg(ptr %ld85)
   %call87 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld84, ptr %call86, double 0.0, double 0.0)
-  %call88 = call i64 @axm_int_from_str(ptr @axm_str_166)
-  %call89 = call i1 @axm_fn_debug_audit_test(i1 %call87, ptr @axm_str_165, ptr @axm_str_18, i64 %call88, ptr @axm_str_164)
+  %call88 = call i64 @axm_int_from_str(ptr @axm_str_176)
+  %call89 = call i1 @axm_fn_debug_audit_test(i1 %call87, ptr @axm_str_175, ptr @axm_str_16, i64 %call88, ptr @axm_str_174)
   %ld90 = load ptr, ptr %a27
   %ld91 = load ptr, ptr %a13
   %ld92 = load ptr, ptr %a15
   %call93 = call ptr @axm_fn_tensor_f16_add(ptr %ld91, ptr %ld92)
   %call94 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld90, ptr %call93, double 0.0, double 0.0)
-  %call95 = call i64 @axm_int_from_str(ptr @axm_str_168)
-  %call96 = call i1 @axm_fn_debug_audit_test(i1 %call94, ptr @axm_str_167, ptr @axm_str_18, i64 %call95, ptr @axm_str_164)
+  %call95 = call i64 @axm_int_from_str(ptr @axm_str_178)
+  %call96 = call i1 @axm_fn_debug_audit_test(i1 %call94, ptr @axm_str_177, ptr @axm_str_16, i64 %call95, ptr @axm_str_174)
   %ld97 = load ptr, ptr %a31
   %ld98 = load ptr, ptr %a13
   %ld99 = load ptr, ptr %a15
   %call100 = call ptr @axm_fn_tensor_f16_mul(ptr %ld98, ptr %ld99)
   %call101 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld97, ptr %call100, double 0.0, double 0.0)
-  %call102 = call i64 @axm_int_from_str(ptr @axm_str_170)
-  %call103 = call i1 @axm_fn_debug_audit_test(i1 %call101, ptr @axm_str_169, ptr @axm_str_18, i64 %call102, ptr @axm_str_164)
+  %call102 = call i64 @axm_int_from_str(ptr @axm_str_180)
+  %call103 = call i1 @axm_fn_debug_audit_test(i1 %call101, ptr @axm_str_179, ptr @axm_str_16, i64 %call102, ptr @axm_str_174)
   %ld104 = load ptr, ptr %a35
   %ld105 = load ptr, ptr %a17
   %ld106 = load ptr, ptr %a17
   %call107 = call ptr @axm_fn_tensor_f16_pow(ptr %ld105, ptr %ld106)
   %call108 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld104, ptr %call107, double 0.004, double 0.004)
-  %call109 = call i64 @axm_int_from_str(ptr @axm_str_172)
-  %call110 = call i1 @axm_fn_debug_audit_test(i1 %call108, ptr @axm_str_171, ptr @axm_str_18, i64 %call109, ptr @axm_str_164)
+  %call109 = call i64 @axm_int_from_str(ptr @axm_str_182)
+  %call110 = call i1 @axm_fn_debug_audit_test(i1 %call108, ptr @axm_str_181, ptr @axm_str_16, i64 %call109, ptr @axm_str_174)
   %ld111 = load ptr, ptr %a39
   %ld112 = load ptr, ptr %a9
   %ld113 = load ptr, ptr %a11
   %call114 = call ptr @axm_fn_tensor_f16_matmul(ptr %ld112, ptr %ld113)
   %call115 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld111, ptr %call114, double 0.0, double 0.0)
-  %call116 = call i64 @axm_int_from_str(ptr @axm_str_174)
-  %call117 = call i1 @axm_fn_debug_audit_test(i1 %call115, ptr @axm_str_173, ptr @axm_str_18, i64 %call116, ptr @axm_str_164)
+  %call116 = call i64 @axm_int_from_str(ptr @axm_str_184)
+  %call117 = call i1 @axm_fn_debug_audit_test(i1 %call115, ptr @axm_str_183, ptr @axm_str_16, i64 %call116, ptr @axm_str_174)
   %ld118 = load ptr, ptr %a43
   %ld119 = load ptr, ptr %a13
   %ld120 = load ptr, ptr %a15
   %call121 = call ptr @axm_fn_tensor_f16_dot(ptr %ld119, ptr %ld120)
   %call122 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld118, ptr %call121, double 0.0, double 0.0)
-  %call123 = call i64 @axm_int_from_str(ptr @axm_str_176)
-  %call124 = call i1 @axm_fn_debug_audit_test(i1 %call122, ptr @axm_str_175, ptr @axm_str_18, i64 %call123, ptr @axm_str_164)
+  %call123 = call i64 @axm_int_from_str(ptr @axm_str_186)
+  %call124 = call i1 @axm_fn_debug_audit_test(i1 %call122, ptr @axm_str_185, ptr @axm_str_16, i64 %call123, ptr @axm_str_174)
   %ld125 = load ptr, ptr %a46
   %ld126 = load ptr, ptr %a13
   %call127 = call ptr @axm_fn_tensor_f16_reduce_sum(ptr %ld126)
   %call128 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld125, ptr %call127, double 0.0, double 0.0)
-  %call129 = call i64 @axm_int_from_str(ptr @axm_str_178)
-  %call130 = call i1 @axm_fn_debug_audit_test(i1 %call128, ptr @axm_str_177, ptr @axm_str_18, i64 %call129, ptr @axm_str_164)
+  %call129 = call i64 @axm_int_from_str(ptr @axm_str_188)
+  %call130 = call i1 @axm_fn_debug_audit_test(i1 %call128, ptr @axm_str_187, ptr @axm_str_16, i64 %call129, ptr @axm_str_174)
   %ld131 = load ptr, ptr %a49
   %ld132 = load ptr, ptr %a9
   %call133 = call ptr @axm_fn_tensor_f16_reduce_prod(ptr %ld132)
   %call134 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld131, ptr %call133, double 0.0, double 0.0)
-  %call135 = call i64 @axm_int_from_str(ptr @axm_str_180)
-  %call136 = call i1 @axm_fn_debug_audit_test(i1 %call134, ptr @axm_str_179, ptr @axm_str_18, i64 %call135, ptr @axm_str_164)
+  %call135 = call i64 @axm_int_from_str(ptr @axm_str_190)
+  %call136 = call i1 @axm_fn_debug_audit_test(i1 %call134, ptr @axm_str_189, ptr @axm_str_16, i64 %call135, ptr @axm_str_174)
   %ld137 = load ptr, ptr %a52
   %ld138 = load ptr, ptr %a9
   %call139 = call ptr @axm_fn_tensor_f16_reduce_mean(ptr %ld138)
   %call140 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld137, ptr %call139, double 0.0, double 0.0)
-  %call141 = call i64 @axm_int_from_str(ptr @axm_str_182)
-  %call142 = call i1 @axm_fn_debug_audit_test(i1 %call140, ptr @axm_str_181, ptr @axm_str_18, i64 %call141, ptr @axm_str_164)
+  %call141 = call i64 @axm_int_from_str(ptr @axm_str_192)
+  %call142 = call i1 @axm_fn_debug_audit_test(i1 %call140, ptr @axm_str_191, ptr @axm_str_16, i64 %call141, ptr @axm_str_174)
   %ld143 = load ptr, ptr %a55
   %ld144 = load ptr, ptr %a9
   %call145 = call ptr @axm_fn_tensor_f16_reduce_max(ptr %ld144)
   %call146 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld143, ptr %call145, double 0.0, double 0.0)
-  %call147 = call i64 @axm_int_from_str(ptr @axm_str_184)
-  %call148 = call i1 @axm_fn_debug_audit_test(i1 %call146, ptr @axm_str_183, ptr @axm_str_18, i64 %call147, ptr @axm_str_164)
+  %call147 = call i64 @axm_int_from_str(ptr @axm_str_194)
+  %call148 = call i1 @axm_fn_debug_audit_test(i1 %call146, ptr @axm_str_193, ptr @axm_str_16, i64 %call147, ptr @axm_str_174)
   %ld149 = load ptr, ptr %a58
   %ld150 = load ptr, ptr %a9
   %call151 = call ptr @axm_fn_tensor_f16_reduce_min(ptr %ld150)
   %call152 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld149, ptr %call151, double 0.0, double 0.0)
-  %call153 = call i64 @axm_int_from_str(ptr @axm_str_186)
-  %call154 = call i1 @axm_fn_debug_audit_test(i1 %call152, ptr @axm_str_185, ptr @axm_str_18, i64 %call153, ptr @axm_str_164)
+  %call153 = call i64 @axm_int_from_str(ptr @axm_str_196)
+  %call154 = call i1 @axm_fn_debug_audit_test(i1 %call152, ptr @axm_str_195, ptr @axm_str_16, i64 %call153, ptr @axm_str_174)
   %ld155 = load ptr, ptr %a62
   %ld156 = load ptr, ptr %a9
   %call157 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call158 = call ptr @axm_fn_tensor_f16_sum_axis(ptr %ld156, i64 %call157)
   %call159 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld155, ptr %call158, double 0.0, double 0.0)
-  %call160 = call i64 @axm_int_from_str(ptr @axm_str_188)
-  %call161 = call i1 @axm_fn_debug_audit_test(i1 %call159, ptr @axm_str_187, ptr @axm_str_18, i64 %call160, ptr @axm_str_164)
+  %call160 = call i64 @axm_int_from_str(ptr @axm_str_198)
+  %call161 = call i1 @axm_fn_debug_audit_test(i1 %call159, ptr @axm_str_197, ptr @axm_str_16, i64 %call160, ptr @axm_str_174)
   %ld162 = load ptr, ptr %a66
   %ld163 = load ptr, ptr %a9
   %call164 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call165 = call ptr @axm_fn_tensor_f16_mean_axis(ptr %ld163, i64 %call164)
   %call166 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld162, ptr %call165, double 0.0, double 0.0)
-  %call167 = call i64 @axm_int_from_str(ptr @axm_str_190)
-  %call168 = call i1 @axm_fn_debug_audit_test(i1 %call166, ptr @axm_str_189, ptr @axm_str_18, i64 %call167, ptr @axm_str_164)
+  %call167 = call i64 @axm_int_from_str(ptr @axm_str_200)
+  %call168 = call i1 @axm_fn_debug_audit_test(i1 %call166, ptr @axm_str_199, ptr @axm_str_16, i64 %call167, ptr @axm_str_174)
   %ld169 = load ptr, ptr %a70
   %ld170 = load ptr, ptr %a9
   %call171 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call172 = call ptr @axm_fn_tensor_f16_max_axis(ptr %ld170, i64 %call171)
   %call173 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld169, ptr %call172, double 0.0, double 0.0)
-  %call174 = call i64 @axm_int_from_str(ptr @axm_str_192)
-  %call175 = call i1 @axm_fn_debug_audit_test(i1 %call173, ptr @axm_str_191, ptr @axm_str_18, i64 %call174, ptr @axm_str_164)
+  %call174 = call i64 @axm_int_from_str(ptr @axm_str_202)
+  %call175 = call i1 @axm_fn_debug_audit_test(i1 %call173, ptr @axm_str_201, ptr @axm_str_16, i64 %call174, ptr @axm_str_174)
   %ld176 = load ptr, ptr %a74
   %ld177 = load ptr, ptr %a9
   %call178 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call179 = call ptr @axm_fn_tensor_f16_min_axis(ptr %ld177, i64 %call178)
   %call180 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld176, ptr %call179, double 0.0, double 0.0)
-  %call181 = call i64 @axm_int_from_str(ptr @axm_str_194)
-  %call182 = call i1 @axm_fn_debug_audit_test(i1 %call180, ptr @axm_str_193, ptr @axm_str_18, i64 %call181, ptr @axm_str_164)
+  %call181 = call i64 @axm_int_from_str(ptr @axm_str_204)
+  %call182 = call i1 @axm_fn_debug_audit_test(i1 %call180, ptr @axm_str_203, ptr @axm_str_16, i64 %call181, ptr @axm_str_174)
   %ld183 = load ptr, ptr %a77
   %ld184 = load ptr, ptr %a9
   %call185 = call ptr @axm_fn_tensor_f16_softmax(ptr %ld184)
   %call186 = call i1 @axm_fn_tensor_f16_all_close(ptr %ld183, ptr %call185, double 0.002, double 0.002)
-  %call187 = call i64 @axm_int_from_str(ptr @axm_str_196)
-  %call188 = call i1 @axm_fn_debug_audit_test(i1 %call186, ptr @axm_str_195, ptr @axm_str_18, i64 %call187, ptr @axm_str_164)
-  call void @axm_fn_tensor_set_backend(ptr @axm_str_31)
+  %call187 = call i64 @axm_int_from_str(ptr @axm_str_206)
+  %call188 = call i1 @axm_fn_debug_audit_test(i1 %call186, ptr @axm_str_205, ptr @axm_str_16, i64 %call187, ptr @axm_str_174)
+  call void @axm_fn_tensor_set_backend(ptr @axm_str_28)
   store i1 true, ptr %a3
   br label %ifend6
 ifend6:
@@ -2636,12 +2664,12 @@ when_then3:
   %call6 = call ptr @axm_vec_new(i64 0)
   %cast7 = ptrtoint ptr %call5 to i64
   call void @axm_vec_push(ptr %call6, i64 %cast7)
-  %call8 = call ptr @axm_fmt(ptr @axm_str_197, ptr %call6)
+  %call8 = call ptr @axm_fmt(ptr @axm_str_207, ptr %call6)
   call void @axm_trap(ptr %call8)
   unreachable
 when_end4:
   %ld9 = load ptr, ptr @axm_g_tensor_backend_mode
-  %cast10 = ptrtoint ptr @axm_str_35 to i64
+  %cast10 = ptrtoint ptr @axm_str_32 to i64
   call void @axm_ref_set(ptr %ld9, i64 %cast10)
   ret void
 }
@@ -2653,7 +2681,7 @@ entry:
   store ptr %p0, ptr %a1
   %ld3 = load ptr, ptr %a1
   %cast4 = ptrtoint ptr %ld3 to i64
-  %cast5 = ptrtoint ptr @axm_str_31 to i64
+  %cast5 = ptrtoint ptr @axm_str_28 to i64
   %cast6 = inttoptr i64 %cast4 to ptr
   %cast7 = inttoptr i64 %cast5 to ptr
   %call8 = call i64 @axm_str_eq(ptr %cast6, ptr %cast7)
@@ -2663,13 +2691,13 @@ cond_end2:
   ret void
 cond_then10:
   %ld12 = load ptr, ptr @axm_g_tensor_backend_mode
-  %cast13 = ptrtoint ptr @axm_str_31 to i64
+  %cast13 = ptrtoint ptr @axm_str_28 to i64
   call void @axm_ref_set(ptr %ld12, i64 %cast13)
   br label %cond_end2
 cond_next11:
   %ld14 = load ptr, ptr %a1
   %cast15 = ptrtoint ptr %ld14 to i64
-  %cast16 = ptrtoint ptr @axm_str_76 to i64
+  %cast16 = ptrtoint ptr @axm_str_72 to i64
   %cast17 = inttoptr i64 %cast15 to ptr
   %cast18 = inttoptr i64 %cast16 to ptr
   %call19 = call i64 @axm_str_eq(ptr %cast17, ptr %cast18)
@@ -2677,13 +2705,13 @@ cond_next11:
   br i1 %cmp20, label %cond_then21, label %cond_next22
 cond_then21:
   %ld23 = load ptr, ptr @axm_g_tensor_backend_mode
-  %cast24 = ptrtoint ptr @axm_str_76 to i64
+  %cast24 = ptrtoint ptr @axm_str_72 to i64
   call void @axm_ref_set(ptr %ld23, i64 %cast24)
   br label %cond_end2
 cond_next22:
   %ld25 = load ptr, ptr %a1
   %cast26 = ptrtoint ptr %ld25 to i64
-  %cast27 = ptrtoint ptr @axm_str_35 to i64
+  %cast27 = ptrtoint ptr @axm_str_32 to i64
   %cast28 = inttoptr i64 %cast26 to ptr
   %cast29 = inttoptr i64 %cast27 to ptr
   %call30 = call i64 @axm_str_eq(ptr %cast28, ptr %cast29)
@@ -2697,7 +2725,7 @@ cond_next33:
   %call35 = call ptr @axm_vec_new(i64 0)
   %cast36 = ptrtoint ptr %ld34 to i64
   call void @axm_vec_push(ptr %call35, i64 %cast36)
-  %call37 = call ptr @axm_fmt(ptr @axm_str_198, ptr %call35)
+  %call37 = call ptr @axm_fmt(ptr @axm_str_208, ptr %call35)
   call void @axm_trap(ptr %call37)
   unreachable
 }
@@ -2713,7 +2741,7 @@ entry:
   store ptr %cast3, ptr %a4
   %ld7 = load ptr, ptr %a4
   %cast8 = ptrtoint ptr %ld7 to i64
-  %cast9 = ptrtoint ptr @axm_str_35 to i64
+  %cast9 = ptrtoint ptr @axm_str_32 to i64
   %cast10 = inttoptr i64 %cast8 to ptr
   %cast11 = inttoptr i64 %cast9 to ptr
   %call12 = call i64 @axm_str_eq(ptr %cast10, ptr %cast11)
@@ -2728,7 +2756,7 @@ cond_then14:
 cond_next15:
   %ld16 = load ptr, ptr %a4
   %cast17 = ptrtoint ptr %ld16 to i64
-  %cast18 = ptrtoint ptr @axm_str_76 to i64
+  %cast18 = ptrtoint ptr @axm_str_72 to i64
   %cast19 = inttoptr i64 %cast17 to ptr
   %cast20 = inttoptr i64 %cast18 to ptr
   %call21 = call i64 @axm_str_eq(ptr %cast19, ptr %cast20)
@@ -2757,7 +2785,7 @@ entry:
   store ptr %cast4, ptr %a5
   %ld8 = load ptr, ptr %a5
   %cast9 = ptrtoint ptr %ld8 to i64
-  %cast10 = ptrtoint ptr @axm_str_35 to i64
+  %cast10 = ptrtoint ptr @axm_str_32 to i64
   %cast11 = inttoptr i64 %cast9 to ptr
   %cast12 = inttoptr i64 %cast10 to ptr
   %call13 = call i64 @axm_str_eq(ptr %cast11, ptr %cast12)
@@ -2772,7 +2800,7 @@ cond_then15:
 cond_next16:
   %ld17 = load ptr, ptr %a5
   %cast18 = ptrtoint ptr %ld17 to i64
-  %cast19 = ptrtoint ptr @axm_str_76 to i64
+  %cast19 = ptrtoint ptr @axm_str_72 to i64
   %cast20 = inttoptr i64 %cast18 to ptr
   %cast21 = inttoptr i64 %cast19 to ptr
   %call22 = call i64 @axm_str_eq(ptr %cast20, ptr %cast21)
@@ -2780,7 +2808,7 @@ cond_next16:
   br i1 %cmp23, label %cond_then24, label %cond_next25
 cond_then24:
   %ld28 = load i64, ptr %a1
-  %call29 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call29 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call30 = call i32 @axm_int_cmp(i64 %ld28, i64 %call29)
   %cmp31 = icmp ne i32 %call30, 2
   br i1 %cmp31, label %logic_next32, label %logic_short33
@@ -3053,7 +3081,7 @@ entry:
   br i1 %cmp9, label %then11, label %else12
 then11:
   %ld14 = load i64, ptr %a5
-  %call15 = call i64 @axm_int_from_str(ptr @axm_str_200)
+  %call15 = call i64 @axm_int_from_str(ptr @axm_str_210)
   %call16 = call i64 @axm_int_add(i64 %ld14, i64 %call15)
   store i64 %call16, ptr %a10
   br label %ifend13
@@ -3065,18 +3093,18 @@ ifend13:
   %ld18 = load i64, ptr %a10
   store i64 %ld18, ptr %a19
   %ld20 = load i64, ptr %a19
-  %call21 = call i64 @axm_int_from_str(ptr @axm_str_201)
+  %call21 = call i64 @axm_int_from_str(ptr @axm_str_211)
   %call22 = call i32 @axm_int_cmp(i64 %ld20, i64 %call21)
   %cmp23 = icmp ne i32 %call22, 0
   store i1 %cmp23, ptr %a24
   %ld25 = load i64, ptr %a19
-  %call26 = call i64 @axm_int_from_str(ptr @axm_str_201)
+  %call26 = call i64 @axm_int_from_str(ptr @axm_str_211)
   %call27 = call i32 @axm_int_cmp(i64 %ld25, i64 %call26)
   %cmp28 = icmp ne i32 %call27, 0
   br i1 %cmp28, label %then30, label %else31
 then30:
   %ld33 = load i64, ptr %a19
-  %call34 = call i64 @axm_int_from_str(ptr @axm_str_201)
+  %call34 = call i64 @axm_int_from_str(ptr @axm_str_211)
   %call35 = call i64 @axm_int_sub(i64 %ld33, i64 %call34)
   store i64 %call35, ptr %a29
   br label %ifend32
@@ -3089,19 +3117,19 @@ ifend32:
   store i64 %ld37, ptr %a38
   store double 0.0, ptr %a39
   %ld40 = load i64, ptr %a38
-  %call41 = call i64 @axm_int_from_str(ptr @axm_str_202)
+  %call41 = call i64 @axm_int_from_str(ptr @axm_str_212)
   %call42 = call i64 @axm_int_div(i64 %ld40, i64 %call41)
   store i64 %call42, ptr %a43
   %ld44 = load i64, ptr %a38
   %ld45 = load i64, ptr %a38
-  %call46 = call i64 @axm_int_from_str(ptr @axm_str_202)
+  %call46 = call i64 @axm_int_from_str(ptr @axm_str_212)
   %call47 = call i64 @axm_int_div(i64 %ld45, i64 %call46)
-  %call48 = call i64 @axm_int_from_str(ptr @axm_str_202)
+  %call48 = call i64 @axm_int_from_str(ptr @axm_str_212)
   %call49 = call i64 @axm_int_mul(i64 %call47, i64 %call48)
   %call50 = call i64 @axm_int_sub(i64 %ld44, i64 %call49)
   store i64 %call50, ptr %a51
   %ld54 = load i64, ptr %a43
-  %call55 = call i64 @axm_int_from_str(ptr @axm_str_28)
+  %call55 = call i64 @axm_int_from_str(ptr @axm_str_213)
   %call56 = call i64 @axm_int_eq(i64 %ld54, i64 %call55)
   %cmp57 = icmp ne i64 %call56, 0
   br i1 %cmp57, label %cond_then58, label %cond_next59
@@ -3146,7 +3174,7 @@ cond_next76:
   %bin93 = fdiv double %call92, 1024.0
   %bin94 = fadd double 1.0, %bin93
   %ld95 = load i64, ptr %a43
-  %call96 = call i64 @axm_int_from_str(ptr @axm_str_204)
+  %call96 = call i64 @axm_int_from_str(ptr @axm_str_215)
   %call97 = call i64 @axm_int_sub(i64 %ld95, i64 %call96)
   %call98 = call double @axm_fn_tensor_f16_pow2(i64 %call97)
   %bin99 = fmul double %bin94, %call98
@@ -3158,7 +3186,7 @@ then82:
 else83:
   %ld85 = load i64, ptr %a51
   %call86 = call double @axm_int_to_f64(i64 %ld85)
-  %call87 = call i64 @axm_int_from_str(ptr @axm_str_203)
+  %call87 = call i64 @axm_int_from_str(ptr @axm_str_214)
   %call88 = call double @axm_fn_tensor_f16_pow2(i64 %call87)
   %bin89 = fmul double %call86, %call88
   store double %bin89, ptr %a81
@@ -3253,7 +3281,7 @@ logic_short29:
   store i1 false, ptr %a20
   br label %logic_end21
 then43:
-  %call46 = call i64 @axm_int_from_str(ptr @axm_str_201)
+  %call46 = call i64 @axm_int_from_str(ptr @axm_str_211)
   store i64 %call46, ptr %a42
   br label %ifend45
 else44:
@@ -3272,7 +3300,7 @@ cond_end51:
   br label %ifend13
 cond_then54:
   %ld56 = load i64, ptr %a49
-  %call57 = call i64 @axm_int_from_str(ptr @axm_str_205)
+  %call57 = call i64 @axm_int_from_str(ptr @axm_str_216)
   %call58 = call i64 @axm_int_add(i64 %ld56, i64 %call57)
   %call59 = call i64 @axm_int_to_fixed(i64 %call58, i64 16, i64 0)
   %cast60 = trunc i64 %call59 to i16
@@ -3312,9 +3340,9 @@ cond_next64:
   store i64 %call103, ptr %a104
   %ld105 = load i64, ptr %a49
   %ld106 = load i64, ptr %a99
-  %call107 = call i64 @axm_int_from_str(ptr @axm_str_204)
+  %call107 = call i64 @axm_int_from_str(ptr @axm_str_215)
   %call108 = call i64 @axm_int_add(i64 %ld106, i64 %call107)
-  %call109 = call i64 @axm_int_from_str(ptr @axm_str_202)
+  %call109 = call i64 @axm_int_from_str(ptr @axm_str_212)
   %call110 = call i64 @axm_int_mul(i64 %call108, i64 %call109)
   %ld111 = load i64, ptr %a104
   %call112 = call i64 @axm_int_add(i64 %ld105, i64 %call110)
@@ -3428,7 +3456,7 @@ when_then13:
   %call24 = call ptr @axm_sb_finish(ptr %call23)
   %cast25 = ptrtoint ptr %call24 to i64
   call void @axm_vec_push(ptr %call19, i64 %cast25)
-  %call26 = call ptr @axm_fmt(ptr @axm_str_206, ptr %call19)
+  %call26 = call ptr @axm_fmt(ptr @axm_str_217, ptr %call19)
   call void @axm_trap(ptr %call26)
   unreachable
 when_end14:
@@ -3597,7 +3625,7 @@ entry:
   %cmp5 = icmp eq i32 %call4, 0
   br i1 %cmp5, label %when_then6, label %when_end7
 when_then6:
-  call void @axm_trap(ptr @axm_str_207)
+  call void @axm_trap(ptr @axm_str_218)
   unreachable
 when_end7:
   %ld8 = load i64, ptr %a1
@@ -3696,7 +3724,7 @@ entry:
   %cmp23 = fcmp oeq double %cast21, %cast22
   br i1 %cmp23, label %when_then24, label %when_end25
 when_then24:
-  call void @axm_trap(ptr @axm_str_208)
+  call void @axm_trap(ptr @axm_str_219)
   unreachable
 when_end25:
   %ld26 = load double, ptr %a7
@@ -3808,7 +3836,7 @@ entry:
   %cmp7 = icmp ne i64 %call6, 0
   br i1 %cmp7, label %when_then8, label %when_end9
 when_then8:
-  call void @axm_trap(ptr @axm_str_209)
+  call void @axm_trap(ptr @axm_str_220)
   unreachable
 when_end9:
   %ld10 = load ptr, ptr %a1
@@ -3870,7 +3898,7 @@ iter_exit34:
   call void @axm_tuple_set(ptr %call86, i64 1, i64 %cast88)
   ret ptr %call86
 when_then53:
-  call void @axm_trap(ptr @axm_str_210)
+  call void @axm_trap(ptr @axm_str_221)
   unreachable
 when_end54:
   %call55 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -4226,7 +4254,7 @@ entry:
   %bin17 = xor i1 %cmp16, true
   br i1 %bin17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_211)
+  call void @axm_trap(ptr @axm_str_222)
   unreachable
 when_end19:
   %ld20 = load ptr, ptr %a10
@@ -4238,7 +4266,7 @@ when_end19:
   %bin26 = xor i1 %cmp25, true
   br i1 %bin26, label %when_then27, label %when_end28
 when_then27:
-  call void @axm_trap(ptr @axm_str_212)
+  call void @axm_trap(ptr @axm_str_223)
   unreachable
 when_end28:
   %ld29 = load ptr, ptr %a6
@@ -4281,7 +4309,7 @@ when_then54:
   %call63 = call ptr @axm_sb_finish(ptr %call62)
   %cast64 = ptrtoint ptr %call63 to i64
   call void @axm_vec_push(ptr %call58, i64 %cast64)
-  %call65 = call ptr @axm_fmt(ptr @axm_str_213, ptr %call58)
+  %call65 = call ptr @axm_fmt(ptr @axm_str_224, ptr %call58)
   call void @axm_trap(ptr %call65)
   unreachable
 when_end55:
@@ -4492,7 +4520,7 @@ logic_short21:
   store i1 true, ptr %a11
   br label %logic_end12
 when_then30:
-  call void @axm_trap(ptr @axm_str_214)
+  call void @axm_trap(ptr @axm_str_225)
   unreachable
 when_end31:
   %ld32 = load ptr, ptr %a6
@@ -4525,7 +4553,7 @@ when_then47:
   %call56 = call ptr @axm_sb_finish(ptr %call55)
   %cast57 = ptrtoint ptr %call56 to i64
   call void @axm_vec_push(ptr %call51, i64 %cast57)
-  %call58 = call ptr @axm_fmt(ptr @axm_str_215, ptr %call51)
+  %call58 = call ptr @axm_fmt(ptr @axm_str_226, ptr %call51)
   call void @axm_trap(ptr %call58)
   unreachable
 when_end48:
@@ -4879,7 +4907,7 @@ else25:
   %call33 = call i64 @axm_vec_at(ptr %ld30, i64 %call32)
   store i64 %call33, ptr %a34
   %ld35 = load i64, ptr %a34
-  %call36 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call36 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call37 = call i32 @axm_int_cmp(i64 %ld35, i64 %call36)
   %cmp38 = icmp eq i32 %call37, 0
   br i1 %cmp38, label %when_then39, label %when_end40
@@ -4888,11 +4916,11 @@ ifend26:
   store ptr %ld62, ptr %a63
   br label %loop_exit64
 when_then39:
-  call void @axm_trap(ptr @axm_str_217)
+  call void @axm_trap(ptr @axm_str_228)
   unreachable
 when_end40:
   %ld41 = load i64, ptr %a34
-  %call42 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call42 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call43 = call i64 @axm_int_eq(i64 %ld41, i64 %call42)
   %cmp44 = icmp ne i64 %call43, 0
   br i1 %cmp44, label %then45, label %else46
@@ -4941,7 +4969,7 @@ loop_exit64:
   %cmp80 = icmp eq i32 %call79, 2
   br i1 %cmp80, label %when_then81, label %when_end82
 when_then81:
-  call void @axm_trap(ptr @axm_str_218)
+  call void @axm_trap(ptr @axm_str_229)
   unreachable
 when_end82:
   %ld83 = load i64, ptr %a71
@@ -4968,7 +4996,7 @@ ifend90:
   %cmp124 = icmp ne i64 %call123, 0
   br i1 %cmp124, label %logic_next125, label %logic_short126
 then96:
-  %call99 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call99 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call99, ptr %a95
   br label %ifend98
 else97:
@@ -4990,7 +5018,7 @@ then107:
   store i64 %call112, ptr %a106
   br label %ifend109
 else108:
-  %call113 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call113 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call113, ptr %a106
   br label %ifend109
 ifend109:
@@ -5011,7 +5039,7 @@ logic_short126:
   store i1 false, ptr %a119
   br label %logic_end120
 when_then132:
-  call void @axm_trap(ptr @axm_str_219)
+  call void @axm_trap(ptr @axm_str_230)
   unreachable
 when_end133:
   %call134 = call ptr @axm_vec_new(i64 0)
@@ -5041,7 +5069,7 @@ iter_body147:
   %call157 = call i64 @axm_vec_at(ptr %ld154, i64 %call156)
   store i64 %call157, ptr %a158
   %ld159 = load i64, ptr %a158
-  %call160 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call160 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call161 = call i64 @axm_int_eq(i64 %ld159, i64 %call160)
   %cmp162 = icmp ne i64 %call161, 0
   br i1 %cmp162, label %then163, label %else164
@@ -5084,7 +5112,7 @@ when_then180:
   %call189 = call ptr @axm_sb_finish(ptr %call188)
   %cast190 = ptrtoint ptr %call189 to i64
   call void @axm_vec_push(ptr %call184, i64 %cast190)
-  %call191 = call ptr @axm_fmt(ptr @axm_str_220, ptr %call184)
+  %call191 = call ptr @axm_fmt(ptr @axm_str_231, ptr %call184)
   call void @axm_trap(ptr %call191)
   unreachable
 when_end181:
@@ -5164,7 +5192,7 @@ entry:
   %bin22 = xor i1 %cmp21, true
   br i1 %bin22, label %when_then23, label %when_end24
 when_then23:
-  call void @axm_trap(ptr @axm_str_221)
+  call void @axm_trap(ptr @axm_str_232)
   unreachable
 when_end24:
   %ld25 = load ptr, ptr %a3
@@ -5176,7 +5204,7 @@ when_end24:
   %bin31 = xor i1 %cmp30, true
   br i1 %bin31, label %when_then32, label %when_end33
 when_then32:
-  call void @axm_trap(ptr @axm_str_222)
+  call void @axm_trap(ptr @axm_str_233)
   unreachable
 when_end33:
   %ld34 = load ptr, ptr %a7
@@ -5254,7 +5282,7 @@ logic_short85:
   store i1 true, ptr %a72
   br label %logic_end73
 when_then93:
-  call void @axm_trap(ptr @axm_str_223)
+  call void @axm_trap(ptr @axm_str_234)
   unreachable
 when_end94:
   %ld95 = load ptr, ptr %a38
@@ -5396,7 +5424,7 @@ entry:
   %cmp14 = icmp ne i64 %call13, 0
   br i1 %cmp14, label %when_then15, label %when_end16
 when_then15:
-  call void @axm_trap(ptr @axm_str_224)
+  call void @axm_trap(ptr @axm_str_235)
   unreachable
 when_end16:
   %ld17 = load ptr, ptr %a6
@@ -5441,7 +5469,7 @@ logic_short43:
   store i1 true, ptr %a36
   br label %logic_end37
 when_then49:
-  call void @axm_trap(ptr @axm_str_225)
+  call void @axm_trap(ptr @axm_str_236)
   unreachable
 when_end50:
   %call51 = call ptr @axm_vec_new(i64 0)
@@ -5539,7 +5567,7 @@ entry:
   %bin17 = xor i1 %cmp16, true
   br i1 %bin17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_226)
+  call void @axm_trap(ptr @axm_str_237)
   unreachable
 when_end19:
   %ld20 = load ptr, ptr %a6
@@ -5612,7 +5640,7 @@ logic_short68:
   store i1 true, ptr %a61
   br label %logic_end62
 when_then74:
-  call void @axm_trap(ptr @axm_str_227)
+  call void @axm_trap(ptr @axm_str_238)
   unreachable
 when_end75:
   %ld76 = load i64, ptr %a24
@@ -5707,7 +5735,7 @@ entry:
   %bin30 = xor i1 %cmp29, true
   br i1 %bin30, label %when_then31, label %when_end32
 when_then31:
-  call void @axm_trap(ptr @axm_str_228)
+  call void @axm_trap(ptr @axm_str_239)
   unreachable
 when_end32:
   %ld33 = load i64, ptr %a23
@@ -5716,7 +5744,7 @@ when_end32:
   %cmp36 = icmp ne i64 %call35, 0
   br i1 %cmp36, label %when_then37, label %when_end38
 when_then37:
-  call void @axm_trap(ptr @axm_str_229)
+  call void @axm_trap(ptr @axm_str_240)
   unreachable
 when_end38:
   %ld39 = load i64, ptr %a3
@@ -5769,7 +5797,7 @@ when_then66:
   %call75 = call ptr @axm_sb_finish(ptr %call74)
   %cast76 = ptrtoint ptr %call75 to i64
   call void @axm_vec_push(ptr %call70, i64 %cast76)
-  %call77 = call ptr @axm_fmt(ptr @axm_str_230, ptr %call70)
+  %call77 = call ptr @axm_fmt(ptr @axm_str_241, ptr %call70)
   call void @axm_trap(ptr %call77)
   unreachable
 when_end67:
@@ -5842,7 +5870,7 @@ logic_short104:
   store i1 false, ptr %a96
   br label %logic_end97
 when_then117:
-  call void @axm_trap(ptr @axm_str_231)
+  call void @axm_trap(ptr @axm_str_242)
   unreachable
 when_end118:
   %ld119 = load ptr, ptr %a79
@@ -6265,7 +6293,7 @@ define internal ptr @axm_fn_tensor_f16_dtype(ptr %p0) {
 entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
-  ret ptr @axm_str_123
+  ret ptr @axm_str_129
 }
 
 
@@ -6308,7 +6336,7 @@ entry:
   %bin12 = xor i1 %cmp11, true
   br i1 %bin12, label %when_then13, label %when_end14
 when_then13:
-  call void @axm_trap(ptr @axm_str_232)
+  call void @axm_trap(ptr @axm_str_243)
   unreachable
 when_end14:
   %ld15 = load ptr, ptr %a5
@@ -6784,7 +6812,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_233)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_244)
   %call4 = call ptr @axm_fn_tensor_f16_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -6795,7 +6823,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call4 = call ptr @axm_fn_tensor_f16_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -6806,7 +6834,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call4 = call ptr @axm_fn_tensor_f16_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -6817,7 +6845,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call4 = call ptr @axm_fn_tensor_f16_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -6828,7 +6856,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %call4 = call ptr @axm_fn_tensor_f16_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -7106,7 +7134,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_237)
+  call void @axm_trap(ptr @axm_str_248)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -7204,7 +7232,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_238)
+  call void @axm_trap(ptr @axm_str_249)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -7318,7 +7346,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_239)
+  call void @axm_trap(ptr @axm_str_250)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -7468,7 +7496,7 @@ entry:
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %when_then20, label %when_end21
 when_then20:
-  call void @axm_trap(ptr @axm_str_240)
+  call void @axm_trap(ptr @axm_str_251)
   unreachable
 when_end21:
   %ld22 = load i64, ptr %a2
@@ -7521,7 +7549,7 @@ when_then49:
   %call58 = call ptr @axm_sb_finish(ptr %call57)
   %cast59 = ptrtoint ptr %call58 to i64
   call void @axm_vec_push(ptr %call53, i64 %cast59)
-  %call60 = call ptr @axm_fmt(ptr @axm_str_241, ptr %call53)
+  %call60 = call ptr @axm_fmt(ptr @axm_str_252, ptr %call53)
   call void @axm_trap(ptr %call60)
   unreachable
 when_end50:
@@ -7657,7 +7685,7 @@ logic_short160:
   store i1 false, ptr %a156
   br label %logic_end157
 when_then166:
-  call void @axm_trap(ptr @axm_str_242)
+  call void @axm_trap(ptr @axm_str_253)
   unreachable
 when_end167:
   %ld170 = load i64, ptr %a155
@@ -7886,7 +7914,7 @@ entry:
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %when_then20, label %when_end21
 when_then20:
-  call void @axm_trap(ptr @axm_str_240)
+  call void @axm_trap(ptr @axm_str_251)
   unreachable
 when_end21:
   %ld22 = load i64, ptr %a2
@@ -7939,7 +7967,7 @@ when_then49:
   %call58 = call ptr @axm_sb_finish(ptr %call57)
   %cast59 = ptrtoint ptr %call58 to i64
   call void @axm_vec_push(ptr %call53, i64 %cast59)
-  %call60 = call ptr @axm_fmt(ptr @axm_str_241, ptr %call53)
+  %call60 = call ptr @axm_fmt(ptr @axm_str_252, ptr %call53)
   call void @axm_trap(ptr %call60)
   unreachable
 when_end50:
@@ -8065,7 +8093,7 @@ loop_exit148:
   %cmp159 = icmp ne i64 %call158, 0
   br i1 %cmp159, label %when_then160, label %when_end161
 when_then160:
-  call void @axm_trap(ptr @axm_str_243)
+  call void @axm_trap(ptr @axm_str_254)
   unreachable
 when_end161:
   %call162 = call i1 @axm_fn_tensor_cuda_selected()
@@ -8303,7 +8331,7 @@ entry:
   %cmp23 = icmp ne i64 %call22, 0
   br i1 %cmp23, label %when_then24, label %when_end25
 when_then24:
-  call void @axm_trap(ptr @axm_str_244)
+  call void @axm_trap(ptr @axm_str_255)
   unreachable
 when_end25:
   %ld26 = load i64, ptr %a19
@@ -8312,7 +8340,7 @@ when_end25:
   %cmp29 = icmp ne i64 %call28, 0
   br i1 %cmp29, label %when_then30, label %when_end31
 when_then30:
-  call void @axm_trap(ptr @axm_str_245)
+  call void @axm_trap(ptr @axm_str_256)
   unreachable
 when_end31:
   %ld32 = load ptr, ptr %a5
@@ -8337,7 +8365,7 @@ when_end31:
   %cmp51 = icmp ne i64 %call50, 0
   br i1 %cmp51, label %when_then52, label %when_end53
 when_then52:
-  call void @axm_trap(ptr @axm_str_246)
+  call void @axm_trap(ptr @axm_str_257)
   unreachable
 when_end53:
   %call54 = call i1 @axm_fn_tensor_cuda_selected()
@@ -8770,7 +8798,7 @@ cond_then65:
   br label %cond_end4
 cond_next66:
   %ld71 = load i64, ptr %a1
-  %call72 = call i64 @axm_int_from_str(ptr @axm_str_233)
+  %call72 = call i64 @axm_int_from_str(ptr @axm_str_244)
   %call73 = call i64 @axm_int_eq(i64 %ld71, i64 %call72)
   %cmp74 = icmp ne i64 %call73, 0
   br i1 %cmp74, label %cond_then75, label %cond_next76
@@ -8782,7 +8810,7 @@ cond_then75:
   br label %cond_end4
 cond_next76:
   %ld80 = load i64, ptr %a1
-  %call81 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call81 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call82 = call i64 @axm_int_eq(i64 %ld80, i64 %call81)
   %cmp83 = icmp ne i64 %call82, 0
   br i1 %cmp83, label %cond_then84, label %cond_next85
@@ -8793,7 +8821,7 @@ cond_then84:
   br label %cond_end4
 cond_next85:
   %ld88 = load i64, ptr %a1
-  %call89 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call89 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call90 = call i64 @axm_int_eq(i64 %ld88, i64 %call89)
   %cmp91 = icmp ne i64 %call90, 0
   br i1 %cmp91, label %cond_then92, label %cond_next93
@@ -8803,7 +8831,7 @@ cond_then92:
   br i1 %cmp95, label %then97, label %else98
 cond_next93:
   %ld102 = load i64, ptr %a1
-  %call103 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call103 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call104 = call i64 @axm_int_eq(i64 %ld102, i64 %call103)
   %cmp105 = icmp ne i64 %call104, 0
   br i1 %cmp105, label %cond_then106, label %cond_next107
@@ -8830,7 +8858,7 @@ cond_then106:
   br label %cond_end4
 cond_next107:
   %ld115 = load i64, ptr %a1
-  %call116 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call116 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %call117 = call i64 @axm_int_eq(i64 %ld115, i64 %call116)
   %cmp118 = icmp ne i64 %call117, 0
   br i1 %cmp118, label %cond_then119, label %cond_next120
@@ -9184,7 +9212,7 @@ when_then13:
   %call24 = call ptr @axm_sb_finish(ptr %call23)
   %cast25 = ptrtoint ptr %call24 to i64
   call void @axm_vec_push(ptr %call19, i64 %cast25)
-  %call26 = call ptr @axm_fmt(ptr @axm_str_247, ptr %call19)
+  %call26 = call ptr @axm_fmt(ptr @axm_str_258, ptr %call19)
   call void @axm_trap(ptr %call26)
   unreachable
 when_end14:
@@ -9357,7 +9385,7 @@ entry:
   %cmp5 = icmp eq i32 %call4, 0
   br i1 %cmp5, label %when_then6, label %when_end7
 when_then6:
-  call void @axm_trap(ptr @axm_str_248)
+  call void @axm_trap(ptr @axm_str_259)
   unreachable
 when_end7:
   %ld8 = load i64, ptr %a1
@@ -9445,7 +9473,7 @@ entry:
   %cmp13 = fcmp oeq float %cast10, %cast12
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_249)
+  call void @axm_trap(ptr @axm_str_260)
   unreachable
 when_end15:
   %call16 = call ptr @axm_vec_new(i64 0)
@@ -9557,7 +9585,7 @@ entry:
   %cmp7 = icmp ne i64 %call6, 0
   br i1 %cmp7, label %when_then8, label %when_end9
 when_then8:
-  call void @axm_trap(ptr @axm_str_250)
+  call void @axm_trap(ptr @axm_str_261)
   unreachable
 when_end9:
   %ld10 = load ptr, ptr %a1
@@ -9619,7 +9647,7 @@ iter_exit34:
   call void @axm_tuple_set(ptr %call88, i64 1, i64 %cast90)
   ret ptr %call88
 when_then53:
-  call void @axm_trap(ptr @axm_str_251)
+  call void @axm_trap(ptr @axm_str_262)
   unreachable
 when_end54:
   %call55 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -9705,7 +9733,7 @@ entry:
   %bin17 = xor i1 %cmp16, true
   br i1 %bin17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_252)
+  call void @axm_trap(ptr @axm_str_263)
   unreachable
 when_end19:
   %ld20 = load ptr, ptr %a10
@@ -9717,7 +9745,7 @@ when_end19:
   %bin26 = xor i1 %cmp25, true
   br i1 %bin26, label %when_then27, label %when_end28
 when_then27:
-  call void @axm_trap(ptr @axm_str_253)
+  call void @axm_trap(ptr @axm_str_264)
   unreachable
 when_end28:
   %ld29 = load ptr, ptr %a6
@@ -9760,7 +9788,7 @@ when_then54:
   %call63 = call ptr @axm_sb_finish(ptr %call62)
   %cast64 = ptrtoint ptr %call63 to i64
   call void @axm_vec_push(ptr %call58, i64 %cast64)
-  %call65 = call ptr @axm_fmt(ptr @axm_str_254, ptr %call58)
+  %call65 = call ptr @axm_fmt(ptr @axm_str_265, ptr %call58)
   call void @axm_trap(ptr %call65)
   unreachable
 when_end55:
@@ -9968,7 +9996,7 @@ logic_short21:
   store i1 true, ptr %a11
   br label %logic_end12
 when_then30:
-  call void @axm_trap(ptr @axm_str_255)
+  call void @axm_trap(ptr @axm_str_266)
   unreachable
 when_end31:
   %ld32 = load ptr, ptr %a6
@@ -10001,7 +10029,7 @@ when_then47:
   %call56 = call ptr @axm_sb_finish(ptr %call55)
   %cast57 = ptrtoint ptr %call56 to i64
   call void @axm_vec_push(ptr %call51, i64 %cast57)
-  %call58 = call ptr @axm_fmt(ptr @axm_str_256, ptr %call51)
+  %call58 = call ptr @axm_fmt(ptr @axm_str_267, ptr %call51)
   call void @axm_trap(ptr %call58)
   unreachable
 when_end48:
@@ -10354,7 +10382,7 @@ else25:
   %call33 = call i64 @axm_vec_at(ptr %ld30, i64 %call32)
   store i64 %call33, ptr %a34
   %ld35 = load i64, ptr %a34
-  %call36 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call36 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call37 = call i32 @axm_int_cmp(i64 %ld35, i64 %call36)
   %cmp38 = icmp eq i32 %call37, 0
   br i1 %cmp38, label %when_then39, label %when_end40
@@ -10363,11 +10391,11 @@ ifend26:
   store ptr %ld62, ptr %a63
   br label %loop_exit64
 when_then39:
-  call void @axm_trap(ptr @axm_str_257)
+  call void @axm_trap(ptr @axm_str_268)
   unreachable
 when_end40:
   %ld41 = load i64, ptr %a34
-  %call42 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call42 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call43 = call i64 @axm_int_eq(i64 %ld41, i64 %call42)
   %cmp44 = icmp ne i64 %call43, 0
   br i1 %cmp44, label %then45, label %else46
@@ -10416,7 +10444,7 @@ loop_exit64:
   %cmp80 = icmp eq i32 %call79, 2
   br i1 %cmp80, label %when_then81, label %when_end82
 when_then81:
-  call void @axm_trap(ptr @axm_str_258)
+  call void @axm_trap(ptr @axm_str_269)
   unreachable
 when_end82:
   %ld83 = load i64, ptr %a71
@@ -10443,7 +10471,7 @@ ifend90:
   %cmp124 = icmp ne i64 %call123, 0
   br i1 %cmp124, label %logic_next125, label %logic_short126
 then96:
-  %call99 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call99 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call99, ptr %a95
   br label %ifend98
 else97:
@@ -10465,7 +10493,7 @@ then107:
   store i64 %call112, ptr %a106
   br label %ifend109
 else108:
-  %call113 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call113 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call113, ptr %a106
   br label %ifend109
 ifend109:
@@ -10486,7 +10514,7 @@ logic_short126:
   store i1 false, ptr %a119
   br label %logic_end120
 when_then132:
-  call void @axm_trap(ptr @axm_str_259)
+  call void @axm_trap(ptr @axm_str_270)
   unreachable
 when_end133:
   %call134 = call ptr @axm_vec_new(i64 0)
@@ -10516,7 +10544,7 @@ iter_body147:
   %call157 = call i64 @axm_vec_at(ptr %ld154, i64 %call156)
   store i64 %call157, ptr %a158
   %ld159 = load i64, ptr %a158
-  %call160 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call160 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call161 = call i64 @axm_int_eq(i64 %ld159, i64 %call160)
   %cmp162 = icmp ne i64 %call161, 0
   br i1 %cmp162, label %then163, label %else164
@@ -10559,7 +10587,7 @@ when_then180:
   %call189 = call ptr @axm_sb_finish(ptr %call188)
   %cast190 = ptrtoint ptr %call189 to i64
   call void @axm_vec_push(ptr %call184, i64 %cast190)
-  %call191 = call ptr @axm_fmt(ptr @axm_str_260, ptr %call184)
+  %call191 = call ptr @axm_fmt(ptr @axm_str_271, ptr %call184)
   call void @axm_trap(ptr %call191)
   unreachable
 when_end181:
@@ -10639,7 +10667,7 @@ entry:
   %bin22 = xor i1 %cmp21, true
   br i1 %bin22, label %when_then23, label %when_end24
 when_then23:
-  call void @axm_trap(ptr @axm_str_261)
+  call void @axm_trap(ptr @axm_str_272)
   unreachable
 when_end24:
   %ld25 = load ptr, ptr %a3
@@ -10651,7 +10679,7 @@ when_end24:
   %bin31 = xor i1 %cmp30, true
   br i1 %bin31, label %when_then32, label %when_end33
 when_then32:
-  call void @axm_trap(ptr @axm_str_262)
+  call void @axm_trap(ptr @axm_str_273)
   unreachable
 when_end33:
   %ld34 = load ptr, ptr %a7
@@ -10729,7 +10757,7 @@ logic_short85:
   store i1 true, ptr %a72
   br label %logic_end73
 when_then93:
-  call void @axm_trap(ptr @axm_str_263)
+  call void @axm_trap(ptr @axm_str_274)
   unreachable
 when_end94:
   %ld95 = load ptr, ptr %a38
@@ -10873,7 +10901,7 @@ entry:
   %cmp14 = icmp ne i64 %call13, 0
   br i1 %cmp14, label %when_then15, label %when_end16
 when_then15:
-  call void @axm_trap(ptr @axm_str_264)
+  call void @axm_trap(ptr @axm_str_275)
   unreachable
 when_end16:
   %ld17 = load ptr, ptr %a6
@@ -10918,7 +10946,7 @@ logic_short43:
   store i1 true, ptr %a36
   br label %logic_end37
 when_then49:
-  call void @axm_trap(ptr @axm_str_265)
+  call void @axm_trap(ptr @axm_str_276)
   unreachable
 when_end50:
   %call51 = call ptr @axm_vec_new(i64 0)
@@ -11016,7 +11044,7 @@ entry:
   %bin17 = xor i1 %cmp16, true
   br i1 %bin17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_266)
+  call void @axm_trap(ptr @axm_str_277)
   unreachable
 when_end19:
   %ld20 = load ptr, ptr %a6
@@ -11089,7 +11117,7 @@ logic_short68:
   store i1 true, ptr %a61
   br label %logic_end62
 when_then74:
-  call void @axm_trap(ptr @axm_str_267)
+  call void @axm_trap(ptr @axm_str_278)
   unreachable
 when_end75:
   %ld76 = load i64, ptr %a24
@@ -11185,7 +11213,7 @@ entry:
   %bin30 = xor i1 %cmp29, true
   br i1 %bin30, label %when_then31, label %when_end32
 when_then31:
-  call void @axm_trap(ptr @axm_str_268)
+  call void @axm_trap(ptr @axm_str_279)
   unreachable
 when_end32:
   %ld33 = load i64, ptr %a23
@@ -11194,7 +11222,7 @@ when_end32:
   %cmp36 = icmp ne i64 %call35, 0
   br i1 %cmp36, label %when_then37, label %when_end38
 when_then37:
-  call void @axm_trap(ptr @axm_str_269)
+  call void @axm_trap(ptr @axm_str_280)
   unreachable
 when_end38:
   %ld39 = load i64, ptr %a3
@@ -11247,7 +11275,7 @@ when_then66:
   %call75 = call ptr @axm_sb_finish(ptr %call74)
   %cast76 = ptrtoint ptr %call75 to i64
   call void @axm_vec_push(ptr %call70, i64 %cast76)
-  %call77 = call ptr @axm_fmt(ptr @axm_str_270, ptr %call70)
+  %call77 = call ptr @axm_fmt(ptr @axm_str_281, ptr %call70)
   call void @axm_trap(ptr %call77)
   unreachable
 when_end67:
@@ -11320,7 +11348,7 @@ logic_short104:
   store i1 false, ptr %a96
   br label %logic_end97
 when_then117:
-  call void @axm_trap(ptr @axm_str_271)
+  call void @axm_trap(ptr @axm_str_282)
   unreachable
 when_end118:
   %ld119 = load ptr, ptr %a79
@@ -11825,7 +11853,7 @@ define internal ptr @axm_fn_tensor_f32_dtype(ptr %p0) {
 entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
-  ret ptr @axm_str_272
+  ret ptr @axm_str_283
 }
 
 
@@ -11868,7 +11896,7 @@ entry:
   %bin12 = xor i1 %cmp11, true
   br i1 %bin12, label %when_then13, label %when_end14
 when_then13:
-  call void @axm_trap(ptr @axm_str_273)
+  call void @axm_trap(ptr @axm_str_284)
   unreachable
 when_end14:
   %ld15 = load ptr, ptr %a5
@@ -12061,7 +12089,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_233)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_244)
   %call4 = call ptr @axm_fn_tensor_f32_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -12072,7 +12100,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call4 = call ptr @axm_fn_tensor_f32_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -12083,7 +12111,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call4 = call ptr @axm_fn_tensor_f32_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -12094,7 +12122,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call4 = call ptr @axm_fn_tensor_f32_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -12105,7 +12133,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %call4 = call ptr @axm_fn_tensor_f32_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -12373,7 +12401,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_274)
+  call void @axm_trap(ptr @axm_str_285)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -12468,7 +12496,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_275)
+  call void @axm_trap(ptr @axm_str_286)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -12576,7 +12604,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_276)
+  call void @axm_trap(ptr @axm_str_287)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -12721,7 +12749,7 @@ entry:
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %when_then20, label %when_end21
 when_then20:
-  call void @axm_trap(ptr @axm_str_277)
+  call void @axm_trap(ptr @axm_str_288)
   unreachable
 when_end21:
   %ld22 = load i64, ptr %a2
@@ -12774,7 +12802,7 @@ when_then49:
   %call58 = call ptr @axm_sb_finish(ptr %call57)
   %cast59 = ptrtoint ptr %call58 to i64
   call void @axm_vec_push(ptr %call53, i64 %cast59)
-  %call60 = call ptr @axm_fmt(ptr @axm_str_278, ptr %call53)
+  %call60 = call ptr @axm_fmt(ptr @axm_str_289, ptr %call53)
   call void @axm_trap(ptr %call60)
   unreachable
 when_end50:
@@ -12910,7 +12938,7 @@ logic_short160:
   store i1 false, ptr %a156
   br label %logic_end157
 when_then166:
-  call void @axm_trap(ptr @axm_str_279)
+  call void @axm_trap(ptr @axm_str_290)
   unreachable
 when_end167:
   %ld170 = load i64, ptr %a155
@@ -13137,7 +13165,7 @@ entry:
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %when_then20, label %when_end21
 when_then20:
-  call void @axm_trap(ptr @axm_str_277)
+  call void @axm_trap(ptr @axm_str_288)
   unreachable
 when_end21:
   %ld22 = load i64, ptr %a2
@@ -13190,7 +13218,7 @@ when_then49:
   %call58 = call ptr @axm_sb_finish(ptr %call57)
   %cast59 = ptrtoint ptr %call58 to i64
   call void @axm_vec_push(ptr %call53, i64 %cast59)
-  %call60 = call ptr @axm_fmt(ptr @axm_str_278, ptr %call53)
+  %call60 = call ptr @axm_fmt(ptr @axm_str_289, ptr %call53)
   call void @axm_trap(ptr %call60)
   unreachable
 when_end50:
@@ -13316,7 +13344,7 @@ loop_exit148:
   %cmp159 = icmp ne i64 %call158, 0
   br i1 %cmp159, label %when_then160, label %when_end161
 when_then160:
-  call void @axm_trap(ptr @axm_str_280)
+  call void @axm_trap(ptr @axm_str_291)
   unreachable
 when_end161:
   %call162 = call i1 @axm_fn_tensor_cuda_selected()
@@ -13551,7 +13579,7 @@ entry:
   %cmp23 = icmp ne i64 %call22, 0
   br i1 %cmp23, label %when_then24, label %when_end25
 when_then24:
-  call void @axm_trap(ptr @axm_str_281)
+  call void @axm_trap(ptr @axm_str_292)
   unreachable
 when_end25:
   %ld26 = load i64, ptr %a19
@@ -13560,7 +13588,7 @@ when_end25:
   %cmp29 = icmp ne i64 %call28, 0
   br i1 %cmp29, label %when_then30, label %when_end31
 when_then30:
-  call void @axm_trap(ptr @axm_str_282)
+  call void @axm_trap(ptr @axm_str_293)
   unreachable
 when_end31:
   %ld32 = load ptr, ptr %a5
@@ -13585,7 +13613,7 @@ when_end31:
   %cmp51 = icmp ne i64 %call50, 0
   br i1 %cmp51, label %when_then52, label %when_end53
 when_then52:
-  call void @axm_trap(ptr @axm_str_283)
+  call void @axm_trap(ptr @axm_str_294)
   unreachable
 when_end53:
   %call54 = call i1 @axm_fn_tensor_cuda_selected()
@@ -14010,7 +14038,7 @@ cond_then59:
   br label %cond_end4
 cond_next60:
   %ld63 = load i64, ptr %a1
-  %call64 = call i64 @axm_int_from_str(ptr @axm_str_233)
+  %call64 = call i64 @axm_int_from_str(ptr @axm_str_244)
   %call65 = call i64 @axm_int_eq(i64 %ld63, i64 %call64)
   %cmp66 = icmp ne i64 %call65, 0
   br i1 %cmp66, label %cond_then67, label %cond_next68
@@ -14022,7 +14050,7 @@ cond_then67:
   br label %cond_end4
 cond_next68:
   %ld72 = load i64, ptr %a1
-  %call73 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call73 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call74 = call i64 @axm_int_eq(i64 %ld72, i64 %call73)
   %cmp75 = icmp ne i64 %call74, 0
   br i1 %cmp75, label %cond_then76, label %cond_next77
@@ -14033,7 +14061,7 @@ cond_then76:
   br label %cond_end4
 cond_next77:
   %ld80 = load i64, ptr %a1
-  %call81 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call81 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call82 = call i64 @axm_int_eq(i64 %ld80, i64 %call81)
   %cmp83 = icmp ne i64 %call82, 0
   br i1 %cmp83, label %cond_then84, label %cond_next85
@@ -14043,7 +14071,7 @@ cond_then84:
   br i1 %cmp87, label %then89, label %else90
 cond_next85:
   %ld94 = load i64, ptr %a1
-  %call95 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call95 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call96 = call i64 @axm_int_eq(i64 %ld94, i64 %call95)
   %cmp97 = icmp ne i64 %call96, 0
   br i1 %cmp97, label %cond_then98, label %cond_next99
@@ -14068,7 +14096,7 @@ cond_then98:
   br label %cond_end4
 cond_next99:
   %ld105 = load i64, ptr %a1
-  %call106 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call106 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %call107 = call i64 @axm_int_eq(i64 %ld105, i64 %call106)
   %cmp108 = icmp ne i64 %call107, 0
   br i1 %cmp108, label %cond_then109, label %cond_next110
@@ -14415,7 +14443,7 @@ when_then13:
   %call24 = call ptr @axm_sb_finish(ptr %call23)
   %cast25 = ptrtoint ptr %call24 to i64
   call void @axm_vec_push(ptr %call19, i64 %cast25)
-  %call26 = call ptr @axm_fmt(ptr @axm_str_284, ptr %call19)
+  %call26 = call ptr @axm_fmt(ptr @axm_str_295, ptr %call19)
   call void @axm_trap(ptr %call26)
   unreachable
 when_end14:
@@ -14584,7 +14612,7 @@ entry:
   %cmp5 = icmp eq i32 %call4, 0
   br i1 %cmp5, label %when_then6, label %when_end7
 when_then6:
-  call void @axm_trap(ptr @axm_str_285)
+  call void @axm_trap(ptr @axm_str_296)
   unreachable
 when_end7:
   %ld8 = load i64, ptr %a1
@@ -14666,7 +14694,7 @@ entry:
   %cmp9 = fcmp oeq double %cast7, %cast8
   br i1 %cmp9, label %when_then10, label %when_end11
 when_then10:
-  call void @axm_trap(ptr @axm_str_286)
+  call void @axm_trap(ptr @axm_str_297)
   unreachable
 when_end11:
   %call12 = call ptr @axm_vec_new(i64 0)
@@ -14777,7 +14805,7 @@ entry:
   %cmp7 = icmp ne i64 %call6, 0
   br i1 %cmp7, label %when_then8, label %when_end9
 when_then8:
-  call void @axm_trap(ptr @axm_str_287)
+  call void @axm_trap(ptr @axm_str_298)
   unreachable
 when_end9:
   %ld10 = load ptr, ptr %a1
@@ -14839,7 +14867,7 @@ iter_exit34:
   call void @axm_tuple_set(ptr %call86, i64 1, i64 %cast88)
   ret ptr %call86
 when_then53:
-  call void @axm_trap(ptr @axm_str_288)
+  call void @axm_trap(ptr @axm_str_299)
   unreachable
 when_end54:
   %call55 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -14923,7 +14951,7 @@ entry:
   %bin17 = xor i1 %cmp16, true
   br i1 %bin17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_289)
+  call void @axm_trap(ptr @axm_str_300)
   unreachable
 when_end19:
   %ld20 = load ptr, ptr %a10
@@ -14935,7 +14963,7 @@ when_end19:
   %bin26 = xor i1 %cmp25, true
   br i1 %bin26, label %when_then27, label %when_end28
 when_then27:
-  call void @axm_trap(ptr @axm_str_290)
+  call void @axm_trap(ptr @axm_str_301)
   unreachable
 when_end28:
   %ld29 = load ptr, ptr %a6
@@ -14978,7 +15006,7 @@ when_then54:
   %call63 = call ptr @axm_sb_finish(ptr %call62)
   %cast64 = ptrtoint ptr %call63 to i64
   call void @axm_vec_push(ptr %call58, i64 %cast64)
-  %call65 = call ptr @axm_fmt(ptr @axm_str_291, ptr %call58)
+  %call65 = call ptr @axm_fmt(ptr @axm_str_302, ptr %call58)
   call void @axm_trap(ptr %call65)
   unreachable
 when_end55:
@@ -15183,7 +15211,7 @@ logic_short21:
   store i1 true, ptr %a11
   br label %logic_end12
 when_then30:
-  call void @axm_trap(ptr @axm_str_292)
+  call void @axm_trap(ptr @axm_str_303)
   unreachable
 when_end31:
   %ld32 = load ptr, ptr %a6
@@ -15216,7 +15244,7 @@ when_then47:
   %call56 = call ptr @axm_sb_finish(ptr %call55)
   %cast57 = ptrtoint ptr %call56 to i64
   call void @axm_vec_push(ptr %call51, i64 %cast57)
-  %call58 = call ptr @axm_fmt(ptr @axm_str_293, ptr %call51)
+  %call58 = call ptr @axm_fmt(ptr @axm_str_304, ptr %call51)
   call void @axm_trap(ptr %call58)
   unreachable
 when_end48:
@@ -15564,7 +15592,7 @@ else25:
   %call33 = call i64 @axm_vec_at(ptr %ld30, i64 %call32)
   store i64 %call33, ptr %a34
   %ld35 = load i64, ptr %a34
-  %call36 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call36 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call37 = call i32 @axm_int_cmp(i64 %ld35, i64 %call36)
   %cmp38 = icmp eq i32 %call37, 0
   br i1 %cmp38, label %when_then39, label %when_end40
@@ -15573,11 +15601,11 @@ ifend26:
   store ptr %ld62, ptr %a63
   br label %loop_exit64
 when_then39:
-  call void @axm_trap(ptr @axm_str_294)
+  call void @axm_trap(ptr @axm_str_305)
   unreachable
 when_end40:
   %ld41 = load i64, ptr %a34
-  %call42 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call42 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call43 = call i64 @axm_int_eq(i64 %ld41, i64 %call42)
   %cmp44 = icmp ne i64 %call43, 0
   br i1 %cmp44, label %then45, label %else46
@@ -15626,7 +15654,7 @@ loop_exit64:
   %cmp80 = icmp eq i32 %call79, 2
   br i1 %cmp80, label %when_then81, label %when_end82
 when_then81:
-  call void @axm_trap(ptr @axm_str_295)
+  call void @axm_trap(ptr @axm_str_306)
   unreachable
 when_end82:
   %ld83 = load i64, ptr %a71
@@ -15653,7 +15681,7 @@ ifend90:
   %cmp124 = icmp ne i64 %call123, 0
   br i1 %cmp124, label %logic_next125, label %logic_short126
 then96:
-  %call99 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call99 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call99, ptr %a95
   br label %ifend98
 else97:
@@ -15675,7 +15703,7 @@ then107:
   store i64 %call112, ptr %a106
   br label %ifend109
 else108:
-  %call113 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call113 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call113, ptr %a106
   br label %ifend109
 ifend109:
@@ -15696,7 +15724,7 @@ logic_short126:
   store i1 false, ptr %a119
   br label %logic_end120
 when_then132:
-  call void @axm_trap(ptr @axm_str_296)
+  call void @axm_trap(ptr @axm_str_307)
   unreachable
 when_end133:
   %call134 = call ptr @axm_vec_new(i64 0)
@@ -15726,7 +15754,7 @@ iter_body147:
   %call157 = call i64 @axm_vec_at(ptr %ld154, i64 %call156)
   store i64 %call157, ptr %a158
   %ld159 = load i64, ptr %a158
-  %call160 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call160 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %call161 = call i64 @axm_int_eq(i64 %ld159, i64 %call160)
   %cmp162 = icmp ne i64 %call161, 0
   br i1 %cmp162, label %then163, label %else164
@@ -15769,7 +15797,7 @@ when_then180:
   %call189 = call ptr @axm_sb_finish(ptr %call188)
   %cast190 = ptrtoint ptr %call189 to i64
   call void @axm_vec_push(ptr %call184, i64 %cast190)
-  %call191 = call ptr @axm_fmt(ptr @axm_str_297, ptr %call184)
+  %call191 = call ptr @axm_fmt(ptr @axm_str_308, ptr %call184)
   call void @axm_trap(ptr %call191)
   unreachable
 when_end181:
@@ -15849,7 +15877,7 @@ entry:
   %bin22 = xor i1 %cmp21, true
   br i1 %bin22, label %when_then23, label %when_end24
 when_then23:
-  call void @axm_trap(ptr @axm_str_298)
+  call void @axm_trap(ptr @axm_str_309)
   unreachable
 when_end24:
   %ld25 = load ptr, ptr %a3
@@ -15861,7 +15889,7 @@ when_end24:
   %bin31 = xor i1 %cmp30, true
   br i1 %bin31, label %when_then32, label %when_end33
 when_then32:
-  call void @axm_trap(ptr @axm_str_299)
+  call void @axm_trap(ptr @axm_str_310)
   unreachable
 when_end33:
   %ld34 = load ptr, ptr %a7
@@ -15939,7 +15967,7 @@ logic_short85:
   store i1 true, ptr %a72
   br label %logic_end73
 when_then93:
-  call void @axm_trap(ptr @axm_str_300)
+  call void @axm_trap(ptr @axm_str_311)
   unreachable
 when_end94:
   %ld95 = load ptr, ptr %a38
@@ -16081,7 +16109,7 @@ entry:
   %cmp14 = icmp ne i64 %call13, 0
   br i1 %cmp14, label %when_then15, label %when_end16
 when_then15:
-  call void @axm_trap(ptr @axm_str_301)
+  call void @axm_trap(ptr @axm_str_312)
   unreachable
 when_end16:
   %ld17 = load ptr, ptr %a6
@@ -16126,7 +16154,7 @@ logic_short43:
   store i1 true, ptr %a36
   br label %logic_end37
 when_then49:
-  call void @axm_trap(ptr @axm_str_302)
+  call void @axm_trap(ptr @axm_str_313)
   unreachable
 when_end50:
   %call51 = call ptr @axm_vec_new(i64 0)
@@ -16224,7 +16252,7 @@ entry:
   %bin17 = xor i1 %cmp16, true
   br i1 %bin17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_303)
+  call void @axm_trap(ptr @axm_str_314)
   unreachable
 when_end19:
   %ld20 = load ptr, ptr %a6
@@ -16297,7 +16325,7 @@ logic_short68:
   store i1 true, ptr %a61
   br label %logic_end62
 when_then74:
-  call void @axm_trap(ptr @axm_str_304)
+  call void @axm_trap(ptr @axm_str_315)
   unreachable
 when_end75:
   %ld76 = load i64, ptr %a24
@@ -16392,7 +16420,7 @@ entry:
   %bin30 = xor i1 %cmp29, true
   br i1 %bin30, label %when_then31, label %when_end32
 when_then31:
-  call void @axm_trap(ptr @axm_str_305)
+  call void @axm_trap(ptr @axm_str_316)
   unreachable
 when_end32:
   %ld33 = load i64, ptr %a23
@@ -16401,7 +16429,7 @@ when_end32:
   %cmp36 = icmp ne i64 %call35, 0
   br i1 %cmp36, label %when_then37, label %when_end38
 when_then37:
-  call void @axm_trap(ptr @axm_str_306)
+  call void @axm_trap(ptr @axm_str_317)
   unreachable
 when_end38:
   %ld39 = load i64, ptr %a3
@@ -16454,7 +16482,7 @@ when_then66:
   %call75 = call ptr @axm_sb_finish(ptr %call74)
   %cast76 = ptrtoint ptr %call75 to i64
   call void @axm_vec_push(ptr %call70, i64 %cast76)
-  %call77 = call ptr @axm_fmt(ptr @axm_str_307, ptr %call70)
+  %call77 = call ptr @axm_fmt(ptr @axm_str_318, ptr %call70)
   call void @axm_trap(ptr %call77)
   unreachable
 when_end67:
@@ -16527,7 +16555,7 @@ logic_short104:
   store i1 false, ptr %a96
   br label %logic_end97
 when_then117:
-  call void @axm_trap(ptr @axm_str_308)
+  call void @axm_trap(ptr @axm_str_319)
   unreachable
 when_end118:
   %ld119 = load ptr, ptr %a79
@@ -17021,7 +17049,7 @@ define internal ptr @axm_fn_tensor_f64_dtype(ptr %p0) {
 entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
-  ret ptr @axm_str_309
+  ret ptr @axm_str_320
 }
 
 
@@ -17064,7 +17092,7 @@ entry:
   %bin12 = xor i1 %cmp11, true
   br i1 %bin12, label %when_then13, label %when_end14
 when_then13:
-  call void @axm_trap(ptr @axm_str_310)
+  call void @axm_trap(ptr @axm_str_321)
   unreachable
 when_end14:
   %ld15 = load ptr, ptr %a5
@@ -17256,7 +17284,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_233)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_244)
   %call4 = call ptr @axm_fn_tensor_f64_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -17267,7 +17295,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call4 = call ptr @axm_fn_tensor_f64_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -17278,7 +17306,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call4 = call ptr @axm_fn_tensor_f64_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -17289,7 +17317,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call4 = call ptr @axm_fn_tensor_f64_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -17300,7 +17328,7 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %call4 = call ptr @axm_fn_tensor_f64_unary(ptr %ld2, i64 %call3)
   ret ptr %call4
 }
@@ -17564,7 +17592,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_311)
+  call void @axm_trap(ptr @axm_str_322)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -17656,7 +17684,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_312)
+  call void @axm_trap(ptr @axm_str_323)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -17761,7 +17789,7 @@ entry:
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %when_then14, label %when_end15
 when_then14:
-  call void @axm_trap(ptr @axm_str_313)
+  call void @axm_trap(ptr @axm_str_324)
   unreachable
 when_end15:
   %call16 = call i1 @axm_fn_tensor_cuda_selected()
@@ -17903,7 +17931,7 @@ entry:
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %when_then20, label %when_end21
 when_then20:
-  call void @axm_trap(ptr @axm_str_314)
+  call void @axm_trap(ptr @axm_str_325)
   unreachable
 when_end21:
   %ld22 = load i64, ptr %a2
@@ -17956,7 +17984,7 @@ when_then49:
   %call58 = call ptr @axm_sb_finish(ptr %call57)
   %cast59 = ptrtoint ptr %call58 to i64
   call void @axm_vec_push(ptr %call53, i64 %cast59)
-  %call60 = call ptr @axm_fmt(ptr @axm_str_315, ptr %call53)
+  %call60 = call ptr @axm_fmt(ptr @axm_str_326, ptr %call53)
   call void @axm_trap(ptr %call60)
   unreachable
 when_end50:
@@ -18092,7 +18120,7 @@ logic_short160:
   store i1 false, ptr %a156
   br label %logic_end157
 when_then166:
-  call void @axm_trap(ptr @axm_str_316)
+  call void @axm_trap(ptr @axm_str_327)
   unreachable
 when_end167:
   %ld170 = load i64, ptr %a155
@@ -18316,7 +18344,7 @@ entry:
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %when_then20, label %when_end21
 when_then20:
-  call void @axm_trap(ptr @axm_str_314)
+  call void @axm_trap(ptr @axm_str_325)
   unreachable
 when_end21:
   %ld22 = load i64, ptr %a2
@@ -18369,7 +18397,7 @@ when_then49:
   %call58 = call ptr @axm_sb_finish(ptr %call57)
   %cast59 = ptrtoint ptr %call58 to i64
   call void @axm_vec_push(ptr %call53, i64 %cast59)
-  %call60 = call ptr @axm_fmt(ptr @axm_str_315, ptr %call53)
+  %call60 = call ptr @axm_fmt(ptr @axm_str_326, ptr %call53)
   call void @axm_trap(ptr %call60)
   unreachable
 when_end50:
@@ -18495,7 +18523,7 @@ loop_exit148:
   %cmp159 = icmp ne i64 %call158, 0
   br i1 %cmp159, label %when_then160, label %when_end161
 when_then160:
-  call void @axm_trap(ptr @axm_str_317)
+  call void @axm_trap(ptr @axm_str_328)
   unreachable
 when_end161:
   %call162 = call i1 @axm_fn_tensor_cuda_selected()
@@ -18727,7 +18755,7 @@ entry:
   %cmp23 = icmp ne i64 %call22, 0
   br i1 %cmp23, label %when_then24, label %when_end25
 when_then24:
-  call void @axm_trap(ptr @axm_str_318)
+  call void @axm_trap(ptr @axm_str_329)
   unreachable
 when_end25:
   %ld26 = load i64, ptr %a19
@@ -18736,7 +18764,7 @@ when_end25:
   %cmp29 = icmp ne i64 %call28, 0
   br i1 %cmp29, label %when_then30, label %when_end31
 when_then30:
-  call void @axm_trap(ptr @axm_str_319)
+  call void @axm_trap(ptr @axm_str_330)
   unreachable
 when_end31:
   %ld32 = load ptr, ptr %a5
@@ -18761,7 +18789,7 @@ when_end31:
   %cmp51 = icmp ne i64 %call50, 0
   br i1 %cmp51, label %when_then52, label %when_end53
 when_then52:
-  call void @axm_trap(ptr @axm_str_320)
+  call void @axm_trap(ptr @axm_str_331)
   unreachable
 when_end53:
   %call54 = call i1 @axm_fn_tensor_cuda_selected()
@@ -19013,7 +19041,7 @@ ifend16:
   store i64 %ld35, ptr %a36
   br label %loop_exit37
 when_then27:
-  call void @axm_trap(ptr @axm_str_321)
+  call void @axm_trap(ptr @axm_str_332)
   unreachable
 when_end28:
   %ld29 = load i64, ptr %a3
@@ -19356,7 +19384,7 @@ then109:
   call void @axm_vec_push(ptr %ld112, i64 %ld113)
   br label %ifend111
 else110:
-  call void @axm_trap(ptr @axm_str_322)
+  call void @axm_trap(ptr @axm_str_333)
   unreachable
 ifend111:
   br label %ifend102
@@ -19474,7 +19502,7 @@ then72:
   call void @axm_vec_push(ptr %ld75, i64 %call79)
   br label %ifend74
 else73:
-  call void @axm_trap(ptr @axm_str_322)
+  call void @axm_trap(ptr @axm_str_333)
   unreachable
 ifend74:
   br label %ifend65
@@ -19851,9 +19879,9 @@ entry:
   %a1 = alloca i64
   store i64 %p0, ptr %a1
   %ld2 = load i64, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_323)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_204)
   %call4 = call i64 @axm_int_add(i64 %ld2, i64 %call3)
-  %call5 = call i64 @axm_int_from_str(ptr @axm_str_324)
+  %call5 = call i64 @axm_int_from_str(ptr @axm_str_206)
   %call6 = call i64 @axm_int_div(i64 %call4, i64 %call5)
   ret i64 %call6
 }
@@ -20085,7 +20113,7 @@ logic_short52:
   store i1 true, ptr %a39
   br label %logic_end40
 when_then58:
-  call void @axm_trap(ptr @axm_str_325)
+  call void @axm_trap(ptr @axm_str_334)
   unreachable
 when_end59:
   %ld60 = load i64, ptr %a11
@@ -20123,7 +20151,7 @@ logic_short84:
   store i1 true, ptr %a77
   br label %logic_end78
 when_then90:
-  call void @axm_trap(ptr @axm_str_326)
+  call void @axm_trap(ptr @axm_str_335)
   unreachable
 when_end91:
   br label %ifend23
@@ -20162,7 +20190,7 @@ when_then13:
   %call18 = call i64 @axm_fn_cuda_grid(i64 %ld17)
   %call19 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call20 = call i64 @axm_int_from_str(ptr @axm_str_5)
-  %call21 = call i64 @axm_int_from_str(ptr @axm_str_324)
+  %call21 = call i64 @axm_int_from_str(ptr @axm_str_206)
   %call22 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call23 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call24 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -20211,7 +20239,7 @@ when_then13:
   %call18 = call i64 @axm_fn_cuda_grid(i64 %ld17)
   %call19 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call20 = call i64 @axm_int_from_str(ptr @axm_str_5)
-  %call21 = call i64 @axm_int_from_str(ptr @axm_str_324)
+  %call21 = call i64 @axm_int_from_str(ptr @axm_str_206)
   %call22 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call23 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call24 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -20316,7 +20344,7 @@ entry:
 define internal i1 @axm_fn_cuda_available_x003F() {
 entry:
   %call1 = call ptr @axm_cuda_probe()
-  %call2 = call i64 @axm_str_starts_with(ptr %call1, ptr @axm_str_12)
+  %call2 = call i64 @axm_str_starts_with(ptr %call1, ptr @axm_str_10)
   %cmp3 = icmp ne i64 %call2, 0
   ret i1 %cmp3
 }
@@ -20344,7 +20372,7 @@ when_then7:
   %call10 = call ptr @axm_vec_new(i64 0)
   %cast11 = ptrtoint ptr %call9 to i64
   call void @axm_vec_push(ptr %call10, i64 %cast11)
-  %call12 = call ptr @axm_fmt(ptr @axm_str_327, ptr %call10)
+  %call12 = call ptr @axm_fmt(ptr @axm_str_336, ptr %call10)
   call void @axm_trap(ptr %call12)
   unreachable
 when_end8:
@@ -20372,7 +20400,7 @@ then10:
   br label %ifend12
 else11:
   %call14 = call ptr @axm_resource_text(ptr @axm_res_1, i64 20333)
-  %call15 = call i64 @axm_cuda_compile(ptr @axm_str_328, ptr %call14)
+  %call15 = call i64 @axm_cuda_compile(ptr @axm_str_337, ptr %call14)
   store i64 %call15, ptr %a16
   %ld17 = load i64, ptr %a16
   %call18 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -20387,7 +20415,7 @@ when_then21:
   %call24 = call ptr @axm_vec_new(i64 0)
   %cast25 = ptrtoint ptr %call23 to i64
   call void @axm_vec_push(ptr %call24, i64 %cast25)
-  %call26 = call ptr @axm_fmt(ptr @axm_str_327, ptr %call24)
+  %call26 = call ptr @axm_fmt(ptr @axm_str_336, ptr %call24)
   call void @axm_trap(ptr %call26)
   unreachable
 when_end22:
@@ -20496,7 +20524,7 @@ when_then13:
   %call18 = call i64 @axm_fn_cuda_grid(i64 %ld17)
   %call19 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call20 = call i64 @axm_int_from_str(ptr @axm_str_5)
-  %call21 = call i64 @axm_int_from_str(ptr @axm_str_324)
+  %call21 = call i64 @axm_int_from_str(ptr @axm_str_206)
   %call22 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call23 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call24 = call i64 @axm_int_from_str(ptr @axm_str_4)
@@ -20617,7 +20645,7 @@ when_then16:
   %ld50 = load ptr, ptr %a32
   %ld51 = load ptr, ptr %a22
   %ld52 = load ptr, ptr %a37
-  call void @axm_fn_cuda_f16_launch(ptr @axm_str_329, i64 %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52)
+  call void @axm_fn_cuda_f16_launch(ptr @axm_str_338, i64 %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52)
   br label %when_end17
 when_end17:
   %ld53 = load ptr, ptr %a11
@@ -20659,12 +20687,12 @@ entry:
   %call12 = call i64 @axm_fn_cuda_shape_size(ptr %ld11)
   store i64 %call12, ptr %a13
   %ld14 = load i64, ptr %a10
-  %call15 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call15 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call16 = call i32 @axm_int_cmp(i64 %ld14, i64 %call15)
   %cmp17 = icmp eq i32 %call16, 2
   br i1 %cmp17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_330)
+  call void @axm_trap(ptr @axm_str_339)
   unreachable
 when_end19:
   %ld22 = load ptr, ptr %a5
@@ -20692,7 +20720,7 @@ logic_short30:
   store i1 true, ptr %a20
   br label %logic_end21
 when_then39:
-  call void @axm_trap(ptr @axm_str_331)
+  call void @axm_trap(ptr @axm_str_340)
   unreachable
 when_end40:
   %ld41 = load i64, ptr %a13
@@ -20794,7 +20822,7 @@ iter_body112:
   %call127 = call i64 @axm_vec_at(ptr %ld124, i64 %call126)
   call void @axm_vec_set(ptr %ld119, i64 %call123, i64 %call127)
   %ld128 = load ptr, ptr %a71
-  %call129 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call129 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %ld130 = load i64, ptr %a118
   %call131 = call i64 @axm_int_add(i64 %call129, i64 %ld130)
   %call132 = call i64 @axm_int_to_index(i64 %call131)
@@ -20804,7 +20832,7 @@ iter_body112:
   %call136 = call i64 @axm_vec_at(ptr %ld133, i64 %call135)
   call void @axm_vec_set(ptr %ld128, i64 %call132, i64 %call136)
   %ld137 = load ptr, ptr %a71
-  %call138 = call i64 @axm_int_from_str(ptr @axm_str_332)
+  %call138 = call i64 @axm_int_from_str(ptr @axm_str_341)
   %ld139 = load i64, ptr %a118
   %call140 = call i64 @axm_int_add(i64 %call138, i64 %ld139)
   %call141 = call i64 @axm_int_to_index(i64 %call140)
@@ -20839,7 +20867,7 @@ iter_exit113:
   %ld164 = load ptr, ptr %a81
   %ld165 = load ptr, ptr %a71
   %ld166 = load ptr, ptr %a86
-  call void @axm_fn_cuda_f16_launch(ptr @axm_str_333, i64 %ld160, ptr %ld161, ptr %ld162, ptr %ld163, ptr %ld164, ptr %ld165, ptr %ld166)
+  call void @axm_fn_cuda_f16_launch(ptr @axm_str_342, i64 %ld160, ptr %ld161, ptr %ld162, ptr %ld163, ptr %ld164, ptr %ld165, ptr %ld166)
   br label %when_end66
 }
 
@@ -20892,7 +20920,7 @@ logic_short19:
   store i1 true, ptr %a6
   br label %logic_end7
 when_then25:
-  call void @axm_trap(ptr @axm_str_334)
+  call void @axm_trap(ptr @axm_str_343)
   unreachable
 when_end26:
   %ld29 = load ptr, ptr %a1
@@ -20924,7 +20952,7 @@ logic_short39:
   store i1 true, ptr %a27
   br label %logic_end28
 when_then50:
-  call void @axm_trap(ptr @axm_str_335)
+  call void @axm_trap(ptr @axm_str_344)
   unreachable
 when_end51:
   %ld52 = load i64, ptr %a3
@@ -20998,7 +21026,7 @@ when_end51:
   %ld115 = load ptr, ptr %a75
   %ld116 = load ptr, ptr %a63
   %ld117 = load ptr, ptr %a80
-  call void @axm_fn_cuda_f16_launch(ptr @axm_str_336, i64 %call111, ptr %ld112, ptr %ld113, ptr %ld114, ptr %ld115, ptr %ld116, ptr %ld117)
+  call void @axm_fn_cuda_f16_launch(ptr @axm_str_345, i64 %call111, ptr %ld112, ptr %ld113, ptr %ld114, ptr %ld115, ptr %ld116, ptr %ld117)
   %ld118 = load ptr, ptr %a58
   ret ptr %ld118
 }
@@ -21044,7 +21072,7 @@ logic_short14:
   store i1 true, ptr %a7
   br label %logic_end8
 when_then23:
-  call void @axm_trap(ptr @axm_str_337)
+  call void @axm_trap(ptr @axm_str_346)
   unreachable
 when_end24:
   %call25 = call i64 @axm_int_from_str(ptr @axm_str_5)
@@ -21082,7 +21110,7 @@ when_end24:
   %ld57 = load ptr, ptr %a44
   %ld58 = load ptr, ptr %a34
   %ld59 = load ptr, ptr %a49
-  call void @axm_fn_cuda_f16_launch1(ptr @axm_str_338, ptr %ld54, ptr %ld55, ptr %ld56, ptr %ld57, ptr %ld58, ptr %ld59)
+  call void @axm_fn_cuda_f16_launch1(ptr @axm_str_347, ptr %ld54, ptr %ld55, ptr %ld56, ptr %ld57, ptr %ld58, ptr %ld59)
   %ld60 = load ptr, ptr %a29
   ret ptr %ld60
 }
@@ -21110,7 +21138,7 @@ entry:
   %cmp10 = icmp ne i32 %call9, 2
   br i1 %cmp10, label %when_then11, label %when_end12
 when_then11:
-  call void @axm_trap(ptr @axm_str_339)
+  call void @axm_trap(ptr @axm_str_348)
   unreachable
 when_end12:
   %call13 = call i64 @axm_int_from_str(ptr @axm_str_5)
@@ -21154,7 +21182,7 @@ when_end12:
   %ld49 = load ptr, ptr %a32
   %ld50 = load ptr, ptr %a22
   %ld51 = load ptr, ptr %a37
-  call void @axm_fn_cuda_f16_launch1(ptr @axm_str_340, ptr %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51)
+  call void @axm_fn_cuda_f16_launch1(ptr @axm_str_349, ptr %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51)
   %ld52 = load ptr, ptr %a17
   ret ptr %ld52
 }
@@ -21207,7 +21235,7 @@ logic_short19:
   store i1 true, ptr %a6
   br label %logic_end7
 when_then25:
-  call void @axm_trap(ptr @axm_str_341)
+  call void @axm_trap(ptr @axm_str_350)
   unreachable
 when_end26:
   %ld27 = load i64, ptr %a3
@@ -21225,7 +21253,7 @@ when_end26:
   %bin39 = xor i1 %cmp38, true
   br i1 %bin39, label %when_then40, label %when_end41
 when_then40:
-  call void @axm_trap(ptr @axm_str_342)
+  call void @axm_trap(ptr @axm_str_351)
   unreachable
 when_end41:
   %ld42 = load i64, ptr %a30
@@ -21287,7 +21315,7 @@ when_end41:
   %ld93 = load ptr, ptr %a63
   %ld94 = load ptr, ptr %a51
   %ld95 = load ptr, ptr %a68
-  call void @axm_fn_cuda_f16_launch(ptr @axm_str_343, i64 %ld89, ptr %ld90, ptr %ld91, ptr %ld92, ptr %ld93, ptr %ld94, ptr %ld95)
+  call void @axm_fn_cuda_f16_launch(ptr @axm_str_352, i64 %ld89, ptr %ld90, ptr %ld91, ptr %ld92, ptr %ld93, ptr %ld94, ptr %ld95)
   %ld96 = load ptr, ptr %a46
   ret ptr %ld96
 }
@@ -21326,7 +21354,7 @@ logic_short11:
   store i1 true, ptr %a4
   br label %logic_end5
 when_then17:
-  call void @axm_trap(ptr @axm_str_344)
+  call void @axm_trap(ptr @axm_str_353)
   unreachable
 when_end18:
   %ld19 = load ptr, ptr %a1
@@ -21340,7 +21368,7 @@ when_end18:
   %bin27 = xor i1 %cmp26, true
   br i1 %bin27, label %when_then28, label %when_end29
 when_then28:
-  call void @axm_trap(ptr @axm_str_345)
+  call void @axm_trap(ptr @axm_str_354)
   unreachable
 when_end29:
   %ld30 = load ptr, ptr %a1
@@ -21391,7 +21419,7 @@ when_end29:
   %ld73 = load ptr, ptr %a55
   %ld74 = load ptr, ptr %a41
   %ld75 = load ptr, ptr %a60
-  call void @axm_fn_cuda_f16_launch(ptr @axm_str_346, i64 %ld69, ptr %ld70, ptr %ld71, ptr %ld72, ptr %ld73, ptr %ld74, ptr %ld75)
+  call void @axm_fn_cuda_f16_launch(ptr @axm_str_355, i64 %ld69, ptr %ld70, ptr %ld71, ptr %ld72, ptr %ld73, ptr %ld74, ptr %ld75)
   %ld76 = load ptr, ptr %a36
   ret ptr %ld76
 }
@@ -21462,7 +21490,7 @@ when_then17:
   %ld51 = load ptr, ptr %a33
   %ld52 = load ptr, ptr %a23
   %ld53 = load ptr, ptr %a38
-  call void @axm_fn_cuda_f32_launch(ptr @axm_str_347, i64 %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52, ptr %ld53)
+  call void @axm_fn_cuda_f32_launch(ptr @axm_str_356, i64 %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52, ptr %ld53)
   br label %when_end18
 when_end18:
   %ld54 = load ptr, ptr %a12
@@ -21504,12 +21532,12 @@ entry:
   %call12 = call i64 @axm_fn_cuda_shape_size(ptr %ld11)
   store i64 %call12, ptr %a13
   %ld14 = load i64, ptr %a10
-  %call15 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call15 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call16 = call i32 @axm_int_cmp(i64 %ld14, i64 %call15)
   %cmp17 = icmp eq i32 %call16, 2
   br i1 %cmp17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_330)
+  call void @axm_trap(ptr @axm_str_339)
   unreachable
 when_end19:
   %ld22 = load ptr, ptr %a5
@@ -21537,7 +21565,7 @@ logic_short30:
   store i1 true, ptr %a20
   br label %logic_end21
 when_then39:
-  call void @axm_trap(ptr @axm_str_331)
+  call void @axm_trap(ptr @axm_str_340)
   unreachable
 when_end40:
   %ld41 = load i64, ptr %a13
@@ -21640,7 +21668,7 @@ iter_body113:
   %call128 = call i64 @axm_vec_at(ptr %ld125, i64 %call127)
   call void @axm_vec_set(ptr %ld120, i64 %call124, i64 %call128)
   %ld129 = load ptr, ptr %a72
-  %call130 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call130 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %ld131 = load i64, ptr %a119
   %call132 = call i64 @axm_int_add(i64 %call130, i64 %ld131)
   %call133 = call i64 @axm_int_to_index(i64 %call132)
@@ -21650,7 +21678,7 @@ iter_body113:
   %call137 = call i64 @axm_vec_at(ptr %ld134, i64 %call136)
   call void @axm_vec_set(ptr %ld129, i64 %call133, i64 %call137)
   %ld138 = load ptr, ptr %a72
-  %call139 = call i64 @axm_int_from_str(ptr @axm_str_332)
+  %call139 = call i64 @axm_int_from_str(ptr @axm_str_341)
   %ld140 = load i64, ptr %a119
   %call141 = call i64 @axm_int_add(i64 %call139, i64 %ld140)
   %call142 = call i64 @axm_int_to_index(i64 %call141)
@@ -21685,7 +21713,7 @@ iter_exit114:
   %ld165 = load ptr, ptr %a82
   %ld166 = load ptr, ptr %a72
   %ld167 = load ptr, ptr %a87
-  call void @axm_fn_cuda_f32_launch(ptr @axm_str_348, i64 %ld161, ptr %ld162, ptr %ld163, ptr %ld164, ptr %ld165, ptr %ld166, ptr %ld167)
+  call void @axm_fn_cuda_f32_launch(ptr @axm_str_357, i64 %ld161, ptr %ld162, ptr %ld163, ptr %ld164, ptr %ld165, ptr %ld166, ptr %ld167)
   br label %when_end67
 }
 
@@ -21738,7 +21766,7 @@ logic_short19:
   store i1 true, ptr %a6
   br label %logic_end7
 when_then25:
-  call void @axm_trap(ptr @axm_str_334)
+  call void @axm_trap(ptr @axm_str_343)
   unreachable
 when_end26:
   %ld29 = load ptr, ptr %a1
@@ -21770,7 +21798,7 @@ logic_short39:
   store i1 true, ptr %a27
   br label %logic_end28
 when_then50:
-  call void @axm_trap(ptr @axm_str_335)
+  call void @axm_trap(ptr @axm_str_344)
   unreachable
 when_end51:
   %ld52 = load i64, ptr %a3
@@ -21845,7 +21873,7 @@ when_end51:
   %ld116 = load ptr, ptr %a76
   %ld117 = load ptr, ptr %a64
   %ld118 = load ptr, ptr %a81
-  call void @axm_fn_cuda_f32_launch(ptr @axm_str_349, i64 %call112, ptr %ld113, ptr %ld114, ptr %ld115, ptr %ld116, ptr %ld117, ptr %ld118)
+  call void @axm_fn_cuda_f32_launch(ptr @axm_str_358, i64 %call112, ptr %ld113, ptr %ld114, ptr %ld115, ptr %ld116, ptr %ld117, ptr %ld118)
   %ld119 = load ptr, ptr %a59
   ret ptr %ld119
 }
@@ -21891,7 +21919,7 @@ logic_short14:
   store i1 true, ptr %a7
   br label %logic_end8
 when_then23:
-  call void @axm_trap(ptr @axm_str_337)
+  call void @axm_trap(ptr @axm_str_346)
   unreachable
 when_end24:
   %call25 = call i64 @axm_int_from_str(ptr @axm_str_5)
@@ -21930,7 +21958,7 @@ when_end24:
   %ld58 = load ptr, ptr %a45
   %ld59 = load ptr, ptr %a35
   %ld60 = load ptr, ptr %a50
-  call void @axm_fn_cuda_f32_launch1(ptr @axm_str_350, ptr %ld55, ptr %ld56, ptr %ld57, ptr %ld58, ptr %ld59, ptr %ld60)
+  call void @axm_fn_cuda_f32_launch1(ptr @axm_str_359, ptr %ld55, ptr %ld56, ptr %ld57, ptr %ld58, ptr %ld59, ptr %ld60)
   %ld61 = load ptr, ptr %a30
   ret ptr %ld61
 }
@@ -21958,7 +21986,7 @@ entry:
   %cmp10 = icmp ne i32 %call9, 2
   br i1 %cmp10, label %when_then11, label %when_end12
 when_then11:
-  call void @axm_trap(ptr @axm_str_339)
+  call void @axm_trap(ptr @axm_str_348)
   unreachable
 when_end12:
   %call13 = call i64 @axm_int_from_str(ptr @axm_str_5)
@@ -22003,7 +22031,7 @@ when_end12:
   %ld50 = load ptr, ptr %a33
   %ld51 = load ptr, ptr %a23
   %ld52 = load ptr, ptr %a38
-  call void @axm_fn_cuda_f32_launch1(ptr @axm_str_351, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52)
+  call void @axm_fn_cuda_f32_launch1(ptr @axm_str_360, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52)
   %ld53 = load ptr, ptr %a18
   ret ptr %ld53
 }
@@ -22056,7 +22084,7 @@ logic_short19:
   store i1 true, ptr %a6
   br label %logic_end7
 when_then25:
-  call void @axm_trap(ptr @axm_str_341)
+  call void @axm_trap(ptr @axm_str_350)
   unreachable
 when_end26:
   %ld27 = load i64, ptr %a3
@@ -22074,7 +22102,7 @@ when_end26:
   %bin39 = xor i1 %cmp38, true
   br i1 %bin39, label %when_then40, label %when_end41
 when_then40:
-  call void @axm_trap(ptr @axm_str_342)
+  call void @axm_trap(ptr @axm_str_351)
   unreachable
 when_end41:
   %ld42 = load i64, ptr %a30
@@ -22137,7 +22165,7 @@ when_end41:
   %ld94 = load ptr, ptr %a64
   %ld95 = load ptr, ptr %a52
   %ld96 = load ptr, ptr %a69
-  call void @axm_fn_cuda_f32_launch(ptr @axm_str_352, i64 %ld90, ptr %ld91, ptr %ld92, ptr %ld93, ptr %ld94, ptr %ld95, ptr %ld96)
+  call void @axm_fn_cuda_f32_launch(ptr @axm_str_361, i64 %ld90, ptr %ld91, ptr %ld92, ptr %ld93, ptr %ld94, ptr %ld95, ptr %ld96)
   %ld97 = load ptr, ptr %a47
   ret ptr %ld97
 }
@@ -22176,7 +22204,7 @@ logic_short11:
   store i1 true, ptr %a4
   br label %logic_end5
 when_then17:
-  call void @axm_trap(ptr @axm_str_344)
+  call void @axm_trap(ptr @axm_str_353)
   unreachable
 when_end18:
   %ld19 = load ptr, ptr %a1
@@ -22190,7 +22218,7 @@ when_end18:
   %bin27 = xor i1 %cmp26, true
   br i1 %bin27, label %when_then28, label %when_end29
 when_then28:
-  call void @axm_trap(ptr @axm_str_345)
+  call void @axm_trap(ptr @axm_str_354)
   unreachable
 when_end29:
   %ld30 = load ptr, ptr %a1
@@ -22242,7 +22270,7 @@ when_end29:
   %ld74 = load ptr, ptr %a56
   %ld75 = load ptr, ptr %a42
   %ld76 = load ptr, ptr %a61
-  call void @axm_fn_cuda_f32_launch(ptr @axm_str_353, i64 %ld70, ptr %ld71, ptr %ld72, ptr %ld73, ptr %ld74, ptr %ld75, ptr %ld76)
+  call void @axm_fn_cuda_f32_launch(ptr @axm_str_362, i64 %ld70, ptr %ld71, ptr %ld72, ptr %ld73, ptr %ld74, ptr %ld75, ptr %ld76)
   %ld77 = load ptr, ptr %a37
   ret ptr %ld77
 }
@@ -22312,7 +22340,7 @@ when_then16:
   %ld50 = load ptr, ptr %a32
   %ld51 = load ptr, ptr %a22
   %ld52 = load ptr, ptr %a37
-  call void @axm_fn_cuda_f64_launch(ptr @axm_str_354, i64 %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52)
+  call void @axm_fn_cuda_f64_launch(ptr @axm_str_363, i64 %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51, ptr %ld52)
   br label %when_end17
 when_end17:
   %ld53 = load ptr, ptr %a11
@@ -22354,12 +22382,12 @@ entry:
   %call12 = call i64 @axm_fn_cuda_shape_size(ptr %ld11)
   store i64 %call12, ptr %a13
   %ld14 = load i64, ptr %a10
-  %call15 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call15 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call16 = call i32 @axm_int_cmp(i64 %ld14, i64 %call15)
   %cmp17 = icmp eq i32 %call16, 2
   br i1 %cmp17, label %when_then18, label %when_end19
 when_then18:
-  call void @axm_trap(ptr @axm_str_330)
+  call void @axm_trap(ptr @axm_str_339)
   unreachable
 when_end19:
   %ld22 = load ptr, ptr %a5
@@ -22387,7 +22415,7 @@ logic_short30:
   store i1 true, ptr %a20
   br label %logic_end21
 when_then39:
-  call void @axm_trap(ptr @axm_str_331)
+  call void @axm_trap(ptr @axm_str_340)
   unreachable
 when_end40:
   %ld41 = load i64, ptr %a13
@@ -22489,7 +22517,7 @@ iter_body112:
   %call127 = call i64 @axm_vec_at(ptr %ld124, i64 %call126)
   call void @axm_vec_set(ptr %ld119, i64 %call123, i64 %call127)
   %ld128 = load ptr, ptr %a71
-  %call129 = call i64 @axm_int_from_str(ptr @axm_str_236)
+  %call129 = call i64 @axm_int_from_str(ptr @axm_str_247)
   %ld130 = load i64, ptr %a118
   %call131 = call i64 @axm_int_add(i64 %call129, i64 %ld130)
   %call132 = call i64 @axm_int_to_index(i64 %call131)
@@ -22499,7 +22527,7 @@ iter_body112:
   %call136 = call i64 @axm_vec_at(ptr %ld133, i64 %call135)
   call void @axm_vec_set(ptr %ld128, i64 %call132, i64 %call136)
   %ld137 = load ptr, ptr %a71
-  %call138 = call i64 @axm_int_from_str(ptr @axm_str_332)
+  %call138 = call i64 @axm_int_from_str(ptr @axm_str_341)
   %ld139 = load i64, ptr %a118
   %call140 = call i64 @axm_int_add(i64 %call138, i64 %ld139)
   %call141 = call i64 @axm_int_to_index(i64 %call140)
@@ -22534,7 +22562,7 @@ iter_exit113:
   %ld164 = load ptr, ptr %a81
   %ld165 = load ptr, ptr %a71
   %ld166 = load ptr, ptr %a86
-  call void @axm_fn_cuda_f64_launch(ptr @axm_str_355, i64 %ld160, ptr %ld161, ptr %ld162, ptr %ld163, ptr %ld164, ptr %ld165, ptr %ld166)
+  call void @axm_fn_cuda_f64_launch(ptr @axm_str_364, i64 %ld160, ptr %ld161, ptr %ld162, ptr %ld163, ptr %ld164, ptr %ld165, ptr %ld166)
   br label %when_end66
 }
 
@@ -22587,7 +22615,7 @@ logic_short19:
   store i1 true, ptr %a6
   br label %logic_end7
 when_then25:
-  call void @axm_trap(ptr @axm_str_334)
+  call void @axm_trap(ptr @axm_str_343)
   unreachable
 when_end26:
   %ld29 = load ptr, ptr %a1
@@ -22619,7 +22647,7 @@ logic_short39:
   store i1 true, ptr %a27
   br label %logic_end28
 when_then50:
-  call void @axm_trap(ptr @axm_str_335)
+  call void @axm_trap(ptr @axm_str_344)
   unreachable
 when_end51:
   %ld52 = load i64, ptr %a3
@@ -22693,7 +22721,7 @@ when_end51:
   %ld115 = load ptr, ptr %a75
   %ld116 = load ptr, ptr %a63
   %ld117 = load ptr, ptr %a80
-  call void @axm_fn_cuda_f64_launch(ptr @axm_str_356, i64 %call111, ptr %ld112, ptr %ld113, ptr %ld114, ptr %ld115, ptr %ld116, ptr %ld117)
+  call void @axm_fn_cuda_f64_launch(ptr @axm_str_365, i64 %call111, ptr %ld112, ptr %ld113, ptr %ld114, ptr %ld115, ptr %ld116, ptr %ld117)
   %ld118 = load ptr, ptr %a58
   ret ptr %ld118
 }
@@ -22739,7 +22767,7 @@ logic_short14:
   store i1 true, ptr %a7
   br label %logic_end8
 when_then23:
-  call void @axm_trap(ptr @axm_str_337)
+  call void @axm_trap(ptr @axm_str_346)
   unreachable
 when_end24:
   %call25 = call i64 @axm_int_from_str(ptr @axm_str_5)
@@ -22777,7 +22805,7 @@ when_end24:
   %ld57 = load ptr, ptr %a44
   %ld58 = load ptr, ptr %a34
   %ld59 = load ptr, ptr %a49
-  call void @axm_fn_cuda_f64_launch1(ptr @axm_str_357, ptr %ld54, ptr %ld55, ptr %ld56, ptr %ld57, ptr %ld58, ptr %ld59)
+  call void @axm_fn_cuda_f64_launch1(ptr @axm_str_366, ptr %ld54, ptr %ld55, ptr %ld56, ptr %ld57, ptr %ld58, ptr %ld59)
   %ld60 = load ptr, ptr %a29
   ret ptr %ld60
 }
@@ -22805,7 +22833,7 @@ entry:
   %cmp10 = icmp ne i32 %call9, 2
   br i1 %cmp10, label %when_then11, label %when_end12
 when_then11:
-  call void @axm_trap(ptr @axm_str_339)
+  call void @axm_trap(ptr @axm_str_348)
   unreachable
 when_end12:
   %call13 = call i64 @axm_int_from_str(ptr @axm_str_5)
@@ -22849,7 +22877,7 @@ when_end12:
   %ld49 = load ptr, ptr %a32
   %ld50 = load ptr, ptr %a22
   %ld51 = load ptr, ptr %a37
-  call void @axm_fn_cuda_f64_launch1(ptr @axm_str_358, ptr %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51)
+  call void @axm_fn_cuda_f64_launch1(ptr @axm_str_367, ptr %ld46, ptr %ld47, ptr %ld48, ptr %ld49, ptr %ld50, ptr %ld51)
   %ld52 = load ptr, ptr %a17
   ret ptr %ld52
 }
@@ -22902,7 +22930,7 @@ logic_short19:
   store i1 true, ptr %a6
   br label %logic_end7
 when_then25:
-  call void @axm_trap(ptr @axm_str_341)
+  call void @axm_trap(ptr @axm_str_350)
   unreachable
 when_end26:
   %ld27 = load i64, ptr %a3
@@ -22920,7 +22948,7 @@ when_end26:
   %bin39 = xor i1 %cmp38, true
   br i1 %bin39, label %when_then40, label %when_end41
 when_then40:
-  call void @axm_trap(ptr @axm_str_342)
+  call void @axm_trap(ptr @axm_str_351)
   unreachable
 when_end41:
   %ld42 = load i64, ptr %a30
@@ -22982,7 +23010,7 @@ when_end41:
   %ld93 = load ptr, ptr %a63
   %ld94 = load ptr, ptr %a51
   %ld95 = load ptr, ptr %a68
-  call void @axm_fn_cuda_f64_launch(ptr @axm_str_359, i64 %ld89, ptr %ld90, ptr %ld91, ptr %ld92, ptr %ld93, ptr %ld94, ptr %ld95)
+  call void @axm_fn_cuda_f64_launch(ptr @axm_str_368, i64 %ld89, ptr %ld90, ptr %ld91, ptr %ld92, ptr %ld93, ptr %ld94, ptr %ld95)
   %ld96 = load ptr, ptr %a46
   ret ptr %ld96
 }
@@ -23021,7 +23049,7 @@ logic_short11:
   store i1 true, ptr %a4
   br label %logic_end5
 when_then17:
-  call void @axm_trap(ptr @axm_str_344)
+  call void @axm_trap(ptr @axm_str_353)
   unreachable
 when_end18:
   %ld19 = load ptr, ptr %a1
@@ -23035,7 +23063,7 @@ when_end18:
   %bin27 = xor i1 %cmp26, true
   br i1 %bin27, label %when_then28, label %when_end29
 when_then28:
-  call void @axm_trap(ptr @axm_str_345)
+  call void @axm_trap(ptr @axm_str_354)
   unreachable
 when_end29:
   %ld30 = load ptr, ptr %a1
@@ -23086,7 +23114,7 @@ when_end29:
   %ld73 = load ptr, ptr %a55
   %ld74 = load ptr, ptr %a41
   %ld75 = load ptr, ptr %a60
-  call void @axm_fn_cuda_f64_launch(ptr @axm_str_360, i64 %ld69, ptr %ld70, ptr %ld71, ptr %ld72, ptr %ld73, ptr %ld74, ptr %ld75)
+  call void @axm_fn_cuda_f64_launch(ptr @axm_str_369, i64 %ld69, ptr %ld70, ptr %ld71, ptr %ld72, ptr %ld73, ptr %ld74, ptr %ld75)
   %ld76 = load ptr, ptr %a36
   ret ptr %ld76
 }
@@ -23149,7 +23177,7 @@ then11:
   store i64 %call17, ptr %a18
   br label %loop_header19
 else12:
-  call void @axm_trap(ptr @axm_str_366)
+  call void @axm_trap(ptr @axm_str_375)
   unreachable
 ifend13:
   ret void
@@ -23175,9 +23203,9 @@ then26:
   %call37 = call ptr @axm_sb_finish(ptr %call36)
   %cast38 = ptrtoint ptr %call37 to i64
   call void @axm_vec_push(ptr %call35, i64 %cast38)
-  %call39 = call ptr @axm_fmt(ptr @axm_str_364, ptr %call35)
-  %call40 = call i64 @axm_int_from_str(ptr @axm_str_216)
-  call void @axm_fn_audit_add_record(ptr @axm_str_361, ptr @axm_str_362, ptr @axm_str_363, ptr %call39, ptr @axm_str_365, i64 %call40, ptr @axm_str_365, double 0.0, i1 true)
+  %call39 = call ptr @axm_fmt(ptr @axm_str_373, ptr %call35)
+  %call40 = call i64 @axm_int_from_str(ptr @axm_str_227)
+  call void @axm_fn_audit_add_record(ptr @axm_str_370, ptr @axm_str_371, ptr @axm_str_372, ptr %call39, ptr @axm_str_374, i64 %call40, ptr @axm_str_374, double 0.0, i1 true)
   br label %ifend28
 else27:
   %ld41 = load ptr, ptr %a16
@@ -23227,7 +23255,7 @@ then8:
   %ld12 = load ptr, ptr %a3
   %ld13 = load i64, ptr %a4
   %ld14 = load ptr, ptr %a5
-  %call15 = call i1 @axm_fn_audit_report_failure(ptr %ld11, ptr @axm_str_363, ptr %ld12, i64 %ld13, ptr %ld14, i1 false)
+  %call15 = call i1 @axm_fn_audit_report_failure(ptr %ld11, ptr @axm_str_372, ptr %ld12, i64 %ld13, ptr %ld14, i1 false)
   store i1 %call15, ptr %a16
   br label %ifend10
 else9:
@@ -23294,7 +23322,7 @@ else9:
   %ld12 = load ptr, ptr %a3
   %ld13 = load i64, ptr %a4
   %ld14 = load ptr, ptr %a5
-  %call15 = call i1 @axm_fn_audit_report_failure(ptr %ld11, ptr @axm_str_363, ptr %ld12, i64 %ld13, ptr %ld14, i1 false)
+  %call15 = call i1 @axm_fn_audit_report_failure(ptr %ld11, ptr @axm_str_372, ptr %ld12, i64 %ld13, ptr %ld14, i1 false)
   store i1 %call15, ptr %a7
   br label %ifend10
 ifend10:
@@ -23326,7 +23354,7 @@ else9:
   %ld12 = load ptr, ptr %a3
   %ld13 = load i64, ptr %a4
   %ld14 = load ptr, ptr %a5
-  %call15 = call i1 @axm_fn_audit_report_failure(ptr %ld11, ptr @axm_str_363, ptr %ld12, i64 %ld13, ptr %ld14, i1 true)
+  %call15 = call i1 @axm_fn_audit_report_failure(ptr %ld11, ptr @axm_str_372, ptr %ld12, i64 %ld13, ptr %ld14, i1 true)
   store i1 %call15, ptr %a7
   br label %ifend10
 ifend10:
@@ -23371,7 +23399,7 @@ else17:
   call void @axm_vec_push(ptr %call22, i64 %cast23)
   %cast24 = ptrtoint ptr %ld21 to i64
   call void @axm_vec_push(ptr %call22, i64 %cast24)
-  %call25 = call ptr @axm_fmt(ptr @axm_str_367, ptr %call22)
+  %call25 = call ptr @axm_fmt(ptr @axm_str_376, ptr %call22)
   %ld26 = load ptr, ptr %a4
   %ld27 = load i64, ptr %a5
   %ld28 = load ptr, ptr %a6
@@ -23516,11 +23544,11 @@ loop_exit73:
   %call79 = call ptr @axm_vec_new(i64 0)
   %cast80 = ptrtoint ptr %cast78 to i64
   call void @axm_vec_push(ptr %call79, i64 %cast80)
-  %call81 = call ptr @axm_fmt(ptr @axm_str_369, ptr %call79)
-  %call82 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call81 = call ptr @axm_fmt(ptr @axm_str_378, ptr %call79)
+  %call82 = call i64 @axm_int_from_str(ptr @axm_str_227)
   %ld83 = load i64, ptr %a30
   %call84 = call double @axm_int_to_f64(i64 %ld83)
-  call void @axm_fn_audit_add_record(ptr @axm_str_368, ptr @axm_str_362, ptr @axm_str_363, ptr %call81, ptr @axm_str_365, i64 %call82, ptr @axm_str_365, double %call84, i1 true)
+  call void @axm_fn_audit_add_record(ptr @axm_str_377, ptr @axm_str_371, ptr @axm_str_372, ptr %call81, ptr @axm_str_374, i64 %call82, ptr @axm_str_374, double %call84, i1 true)
   %ld85 = load ptr, ptr @axm_g_audit_scope_captures
   %call86 = call ptr @axm_vec_new(i64 0)
   store ptr %call86, ptr %a87
@@ -23560,7 +23588,7 @@ entry:
   store ptr %p4, ptr %a5
   %ld6 = load ptr, ptr %a2
   %cast7 = ptrtoint ptr %ld6 to i64
-  %cast8 = ptrtoint ptr @axm_str_363 to i64
+  %cast8 = ptrtoint ptr @axm_str_372 to i64
   %cast9 = inttoptr i64 %cast7 to ptr
   %cast10 = inttoptr i64 %cast8 to ptr
   %call11 = call i64 @axm_str_eq(ptr %cast9, ptr %cast10)
@@ -23578,7 +23606,7 @@ else15:
   call void @axm_vec_push(ptr %call20, i64 %cast21)
   %cast22 = ptrtoint ptr %ld19 to i64
   call void @axm_vec_push(ptr %call20, i64 %cast22)
-  %call23 = call ptr @axm_fmt(ptr @axm_str_370, ptr %call20)
+  %call23 = call ptr @axm_fmt(ptr @axm_str_379, ptr %call20)
   store ptr %call23, ptr %a13
   br label %ifend16
 ifend16:
@@ -23589,7 +23617,7 @@ ifend16:
   %ld28 = load ptr, ptr %a3
   %ld29 = load i64, ptr %a4
   %ld30 = load ptr, ptr %a5
-  call void @axm_fn_audit_add_record(ptr @axm_str_371, ptr @axm_str_372, ptr %ld26, ptr %ld27, ptr %ld28, i64 %ld29, ptr %ld30, double 0.0, i1 true)
+  call void @axm_fn_audit_add_record(ptr @axm_str_380, ptr @axm_str_381, ptr %ld26, ptr %ld27, ptr %ld28, i64 %ld29, ptr %ld30, double 0.0, i1 true)
   ret void
 }
 
@@ -23704,7 +23732,7 @@ entry:
   %call13 = call i64 @axm_int_from_str(ptr @axm_str_4)
   call void @axm_ref_set(ptr %ld12, i64 %call13)
   %ld14 = load ptr, ptr @axm_g_audit_last_failure
-  %cast15 = ptrtoint ptr @axm_str_363 to i64
+  %cast15 = ptrtoint ptr @axm_str_372 to i64
   call void @axm_ref_set(ptr %ld14, i64 %cast15)
   %ld16 = load ptr, ptr @axm_g_audit_watch_stack
   %call17 = call ptr @axm_vec_new(i64 0)
@@ -23741,7 +23769,7 @@ then9:
   %call15 = call i64 @axm_int_to_index(i64 %call13)
   %call16 = call i64 @axm_int_to_index(i64 %ld14)
   %call17 = call ptr @axm_str_slice(ptr %ld12, i64 %call15, i64 %call16)
-  %call18 = call ptr @axm_str_concat(ptr %call17, ptr @axm_str_373)
+  %call18 = call ptr @axm_str_concat(ptr %call17, ptr @axm_str_382)
   store ptr %call18, ptr %a8
   br label %ifend11
 else10:
@@ -23788,14 +23816,14 @@ entry:
   store ptr %call10, ptr %a11
   %ld12 = load ptr, ptr %a3
   %cast13 = ptrtoint ptr %ld12 to i64
-  %cast14 = ptrtoint ptr @axm_str_363 to i64
+  %cast14 = ptrtoint ptr @axm_str_372 to i64
   %cast15 = inttoptr i64 %cast13 to ptr
   %cast16 = inttoptr i64 %cast14 to ptr
   %call17 = call i64 @axm_str_eq(ptr %cast15, ptr %cast16)
   %cmp18 = icmp ne i64 %call17, 0
   br i1 %cmp18, label %then20, label %else21
 then20:
-  store ptr @axm_str_365, ptr %a19
+  store ptr @axm_str_374, ptr %a19
   br label %ifend22
 else21:
   %ld23 = load ptr, ptr %a3
@@ -23806,14 +23834,14 @@ ifend22:
   store ptr %ld24, ptr %a25
   %ld26 = load ptr, ptr %a5
   %cast27 = ptrtoint ptr %ld26 to i64
-  %cast28 = ptrtoint ptr @axm_str_363 to i64
+  %cast28 = ptrtoint ptr @axm_str_372 to i64
   %cast29 = inttoptr i64 %cast27 to ptr
   %cast30 = inttoptr i64 %cast28 to ptr
   %call31 = call i64 @axm_str_eq(ptr %cast29, ptr %cast30)
   %cmp32 = icmp ne i64 %call31, 0
   br i1 %cmp32, label %then34, label %else35
 then34:
-  store ptr @axm_str_365, ptr %a33
+  store ptr @axm_str_374, ptr %a33
   br label %ifend36
 else35:
   %ld37 = load ptr, ptr %a5
@@ -23824,14 +23852,14 @@ ifend36:
   store ptr %ld38, ptr %a39
   %ld40 = load ptr, ptr %a7
   %cast41 = ptrtoint ptr %ld40 to i64
-  %cast42 = ptrtoint ptr @axm_str_363 to i64
+  %cast42 = ptrtoint ptr @axm_str_372 to i64
   %cast43 = inttoptr i64 %cast41 to ptr
   %cast44 = inttoptr i64 %cast42 to ptr
   %call45 = call i64 @axm_str_eq(ptr %cast43, ptr %cast44)
   %cmp46 = icmp ne i64 %call45, 0
   br i1 %cmp46, label %then48, label %else49
 then48:
-  store ptr @axm_str_365, ptr %a47
+  store ptr @axm_str_374, ptr %a47
   br label %ifend50
 else49:
   %ld51 = load ptr, ptr %a7
@@ -23846,7 +23874,7 @@ ifend50:
   %cmp57 = icmp eq i32 %call56, 0
   br i1 %cmp57, label %then59, label %else60
 then59:
-  %call62 = call i64 @axm_int_from_str(ptr @axm_str_216)
+  %call62 = call i64 @axm_int_from_str(ptr @axm_str_227)
   store i64 %call62, ptr %a58
   br label %ifend61
 else60:
@@ -23863,7 +23891,7 @@ ifend61:
   %call69 = call ptr @axm_sb_finish(ptr %call68)
   %call70 = call ptr @axm_fn_json_string(ptr %call69)
   %call71 = call ptr @axm_tuple_new(i64 2)
-  %cast72 = ptrtoint ptr @axm_str_374 to i64
+  %cast72 = ptrtoint ptr @axm_str_383 to i64
   call void @axm_tuple_set(ptr %call71, i64 0, i64 %cast72)
   %cast73 = ptrtoint ptr %call70 to i64
   call void @axm_tuple_set(ptr %call71, i64 1, i64 %cast73)
@@ -23873,7 +23901,7 @@ ifend61:
   %ld76 = load ptr, ptr %a1
   %call77 = call ptr @axm_fn_json_string(ptr %ld76)
   %call78 = call ptr @axm_tuple_new(i64 2)
-  %cast79 = ptrtoint ptr @axm_str_375 to i64
+  %cast79 = ptrtoint ptr @axm_str_384 to i64
   call void @axm_tuple_set(ptr %call78, i64 0, i64 %cast79)
   %cast80 = ptrtoint ptr %call77 to i64
   call void @axm_tuple_set(ptr %call78, i64 1, i64 %cast80)
@@ -23883,7 +23911,7 @@ ifend61:
   %ld83 = load ptr, ptr %a2
   %call84 = call ptr @axm_fn_json_string(ptr %ld83)
   %call85 = call ptr @axm_tuple_new(i64 2)
-  %cast86 = ptrtoint ptr @axm_str_376 to i64
+  %cast86 = ptrtoint ptr @axm_str_385 to i64
   call void @axm_tuple_set(ptr %call85, i64 0, i64 %cast86)
   %cast87 = ptrtoint ptr %call84 to i64
   call void @axm_tuple_set(ptr %call85, i64 1, i64 %cast87)
@@ -23893,7 +23921,7 @@ ifend61:
   %ld90 = load ptr, ptr %a25
   %call91 = call ptr @axm_fn_json_string(ptr %ld90)
   %call92 = call ptr @axm_tuple_new(i64 2)
-  %cast93 = ptrtoint ptr @axm_str_377 to i64
+  %cast93 = ptrtoint ptr @axm_str_386 to i64
   call void @axm_tuple_set(ptr %call92, i64 0, i64 %cast93)
   %cast94 = ptrtoint ptr %call91 to i64
   call void @axm_tuple_set(ptr %call92, i64 1, i64 %cast94)
@@ -23903,7 +23931,7 @@ ifend61:
   %ld97 = load ptr, ptr %a4
   %call98 = call ptr @axm_fn_json_string(ptr %ld97)
   %call99 = call ptr @axm_tuple_new(i64 2)
-  %cast100 = ptrtoint ptr @axm_str_378 to i64
+  %cast100 = ptrtoint ptr @axm_str_387 to i64
   call void @axm_tuple_set(ptr %call99, i64 0, i64 %cast100)
   %cast101 = ptrtoint ptr %call98 to i64
   call void @axm_tuple_set(ptr %call99, i64 1, i64 %cast101)
@@ -23913,7 +23941,7 @@ ifend61:
   %ld104 = load ptr, ptr %a39
   %call105 = call ptr @axm_fn_json_string(ptr %ld104)
   %call106 = call ptr @axm_tuple_new(i64 2)
-  %cast107 = ptrtoint ptr @axm_str_379 to i64
+  %cast107 = ptrtoint ptr @axm_str_388 to i64
   call void @axm_tuple_set(ptr %call106, i64 0, i64 %cast107)
   %cast108 = ptrtoint ptr %call105 to i64
   call void @axm_tuple_set(ptr %call106, i64 1, i64 %cast108)
@@ -23923,7 +23951,7 @@ ifend61:
   %ld111 = load i64, ptr %a65
   %call112 = call ptr @axm_fn_json_int(i64 %ld111)
   %call113 = call ptr @axm_tuple_new(i64 2)
-  %cast114 = ptrtoint ptr @axm_str_380 to i64
+  %cast114 = ptrtoint ptr @axm_str_389 to i64
   call void @axm_tuple_set(ptr %call113, i64 0, i64 %cast114)
   %cast115 = ptrtoint ptr %call112 to i64
   call void @axm_tuple_set(ptr %call113, i64 1, i64 %cast115)
@@ -23933,7 +23961,7 @@ ifend61:
   %ld118 = load ptr, ptr %a53
   %call119 = call ptr @axm_fn_json_string(ptr %ld118)
   %call120 = call ptr @axm_tuple_new(i64 2)
-  %cast121 = ptrtoint ptr @axm_str_381 to i64
+  %cast121 = ptrtoint ptr @axm_str_390 to i64
   call void @axm_tuple_set(ptr %call120, i64 0, i64 %cast121)
   %cast122 = ptrtoint ptr %call119 to i64
   call void @axm_tuple_set(ptr %call120, i64 1, i64 %cast122)
@@ -23943,7 +23971,7 @@ ifend61:
   %call125 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call126 = call ptr @axm_fn_json_int(i64 %call125)
   %call127 = call ptr @axm_tuple_new(i64 2)
-  %cast128 = ptrtoint ptr @axm_str_382 to i64
+  %cast128 = ptrtoint ptr @axm_str_391 to i64
   call void @axm_tuple_set(ptr %call127, i64 0, i64 %cast128)
   %cast129 = ptrtoint ptr %call126 to i64
   call void @axm_tuple_set(ptr %call127, i64 1, i64 %cast129)
@@ -23953,7 +23981,7 @@ ifend61:
   %ld132 = load double, ptr %a8
   %call133 = call ptr @axm_fn_json_f64(double %ld132)
   %call134 = call ptr @axm_tuple_new(i64 2)
-  %cast135 = ptrtoint ptr @axm_str_383 to i64
+  %cast135 = ptrtoint ptr @axm_str_392 to i64
   call void @axm_tuple_set(ptr %call134, i64 0, i64 %cast135)
   %cast136 = ptrtoint ptr %call133 to i64
   call void @axm_tuple_set(ptr %call134, i64 1, i64 %cast136)
@@ -23963,7 +23991,7 @@ ifend61:
   %ld139 = load i1, ptr %a9
   %call140 = call ptr @axm_fn_json_bool(i1 %ld139)
   %call141 = call ptr @axm_tuple_new(i64 2)
-  %cast142 = ptrtoint ptr @axm_str_384 to i64
+  %cast142 = ptrtoint ptr @axm_str_393 to i64
   call void @axm_tuple_set(ptr %call141, i64 0, i64 %cast142)
   %cast143 = ptrtoint ptr %call140 to i64
   call void @axm_tuple_set(ptr %call141, i64 1, i64 %cast143)
@@ -24017,7 +24045,7 @@ else163:
 ifend164:
   %ld186 = load ptr, ptr %a1
   %cast187 = ptrtoint ptr %ld186 to i64
-  %cast188 = ptrtoint ptr @axm_str_385 to i64
+  %cast188 = ptrtoint ptr @axm_str_394 to i64
   %cast189 = inttoptr i64 %cast187 to ptr
   %cast190 = inttoptr i64 %cast188 to ptr
   %call191 = call i64 @axm_str_eq(ptr %cast189, ptr %cast190)
@@ -24038,9 +24066,9 @@ then193:
   %call205 = call ptr @axm_vec_new(i64 0)
   %cast206 = ptrtoint ptr %ld204 to i64
   call void @axm_vec_push(ptr %call205, i64 %cast206)
-  %call207 = call ptr @axm_fmt(ptr @axm_str_386, ptr %call205)
+  %call207 = call ptr @axm_fmt(ptr @axm_str_395, ptr %call205)
   call void @axm_eprint_str(ptr %call207)
-  call void @axm_eprint_str(ptr @axm_str_11)
+  call void @axm_eprint_str(ptr @axm_str_96)
   br label %ifend195
 else194:
   br label %ifend195
@@ -24060,14 +24088,14 @@ entry:
   store ptr %p1, ptr %a2
   %ld3 = load ptr, ptr %a1
   %cast4 = ptrtoint ptr %ld3 to i64
-  %cast5 = ptrtoint ptr @axm_str_363 to i64
+  %cast5 = ptrtoint ptr @axm_str_372 to i64
   %cast6 = inttoptr i64 %cast4 to ptr
   %cast7 = inttoptr i64 %cast5 to ptr
   %call8 = call i64 @axm_str_eq(ptr %cast6, ptr %cast7)
   %cmp9 = icmp ne i64 %call8, 0
   br i1 %cmp9, label %then11, label %else12
 then11:
-  store ptr @axm_str_365, ptr %a10
+  store ptr @axm_str_374, ptr %a10
   br label %ifend13
 else12:
   %ld14 = load ptr, ptr %a1
@@ -24078,7 +24106,7 @@ ifend13:
   store ptr %ld15, ptr %a16
   %ld17 = load ptr, ptr %a2
   %cast18 = ptrtoint ptr %ld17 to i64
-  %cast19 = ptrtoint ptr @axm_str_363 to i64
+  %cast19 = ptrtoint ptr @axm_str_372 to i64
   %cast20 = inttoptr i64 %cast18 to ptr
   %cast21 = inttoptr i64 %cast19 to ptr
   %call22 = call i64 @axm_str_eq(ptr %cast20, ptr %cast21)
@@ -24089,7 +24117,7 @@ then25:
   %call29 = call ptr @axm_vec_new(i64 0)
   %cast30 = ptrtoint ptr %ld28 to i64
   call void @axm_vec_push(ptr %call29, i64 %cast30)
-  %call31 = call ptr @axm_fmt(ptr @axm_str_387, ptr %call29)
+  %call31 = call ptr @axm_fmt(ptr @axm_str_396, ptr %call29)
   store ptr %call31, ptr %a24
   br label %ifend27
 else26:
@@ -24100,7 +24128,7 @@ else26:
   call void @axm_vec_push(ptr %call34, i64 %cast35)
   %cast36 = ptrtoint ptr %ld33 to i64
   call void @axm_vec_push(ptr %call34, i64 %cast36)
-  %call37 = call ptr @axm_fmt(ptr @axm_str_388, ptr %call34)
+  %call37 = call ptr @axm_fmt(ptr @axm_str_397, ptr %call34)
   store ptr %call37, ptr %a24
   br label %ifend27
 ifend27:
@@ -24135,7 +24163,7 @@ entry:
   %ld13 = load ptr, ptr %a3
   %ld14 = load i64, ptr %a4
   %ld15 = load ptr, ptr %a5
-  call void @axm_fn_audit_add_record(ptr @axm_str_385, ptr @axm_str_389, ptr %ld11, ptr %ld12, ptr %ld13, i64 %ld14, ptr %ld15, double 0.0, i1 false)
+  call void @axm_fn_audit_add_record(ptr @axm_str_394, ptr @axm_str_398, ptr %ld11, ptr %ld12, ptr %ld13, i64 %ld14, ptr %ld15, double 0.0, i1 false)
   %ld18 = load i1, ptr %a6
   br i1 %ld18, label %logic_short20, label %logic_next19
 logic_end17:
@@ -24172,7 +24200,7 @@ entry:
   store ptr %p1, ptr %a2
   %ld3 = load ptr, ptr %a1
   %cast4 = ptrtoint ptr %ld3 to i64
-  %cast5 = ptrtoint ptr @axm_str_363 to i64
+  %cast5 = ptrtoint ptr @axm_str_372 to i64
   %cast6 = inttoptr i64 %cast4 to ptr
   %cast7 = inttoptr i64 %cast5 to ptr
   %call8 = call i64 @axm_str_eq(ptr %cast6, ptr %cast7)
@@ -24236,10 +24264,10 @@ match_next15:
   %cmp23 = icmp eq i64 %call22, 0
   br i1 %cmp23, label %match_case24, label %match_next25
 match_case24:
-  store ptr @axm_str_363, ptr %a9
+  store ptr @axm_str_372, ptr %a9
   br label %match_end10
 match_next25:
-  call void @axm_trap(ptr @axm_str_390)
+  call void @axm_trap(ptr @axm_str_399)
   unreachable
 }
 
@@ -24262,35 +24290,35 @@ entry:
   store ptr %call3, ptr %a4
   %ld5 = load ptr, ptr %a4
   %call6 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call7 = call ptr @axm_fn_audit_field(ptr %ld5, i64 %call6, ptr @axm_str_375)
+  %call7 = call ptr @axm_fn_audit_field(ptr %ld5, i64 %call6, ptr @axm_str_384)
   store ptr %call7, ptr %a8
   %ld9 = load ptr, ptr %a4
   %call10 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call11 = call ptr @axm_fn_audit_field(ptr %ld9, i64 %call10, ptr @axm_str_376)
+  %call11 = call ptr @axm_fn_audit_field(ptr %ld9, i64 %call10, ptr @axm_str_385)
   store ptr %call11, ptr %a12
   %ld13 = load ptr, ptr %a4
   %call14 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call15 = call ptr @axm_fn_audit_field(ptr %ld13, i64 %call14, ptr @axm_str_378)
+  %call15 = call ptr @axm_fn_audit_field(ptr %ld13, i64 %call14, ptr @axm_str_387)
   store ptr %call15, ptr %a16
   %ld17 = load ptr, ptr %a4
   %call18 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call19 = call ptr @axm_fn_audit_field(ptr %ld17, i64 %call18, ptr @axm_str_379)
+  %call19 = call ptr @axm_fn_audit_field(ptr %ld17, i64 %call18, ptr @axm_str_388)
   store ptr %call19, ptr %a20
   %ld21 = load ptr, ptr %a4
   %call22 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call23 = call ptr @axm_fn_audit_field(ptr %ld21, i64 %call22, ptr @axm_str_380)
+  %call23 = call ptr @axm_fn_audit_field(ptr %ld21, i64 %call22, ptr @axm_str_389)
   store ptr %call23, ptr %a24
   %ld25 = load ptr, ptr %a4
   %call26 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call27 = call ptr @axm_fn_audit_field(ptr %ld25, i64 %call26, ptr @axm_str_381)
+  %call27 = call ptr @axm_fn_audit_field(ptr %ld25, i64 %call26, ptr @axm_str_390)
   store ptr %call27, ptr %a28
   %ld29 = load ptr, ptr %a4
   %call30 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call31 = call ptr @axm_fn_audit_field(ptr %ld29, i64 %call30, ptr @axm_str_383)
+  %call31 = call ptr @axm_fn_audit_field(ptr %ld29, i64 %call30, ptr @axm_str_392)
   store ptr %call31, ptr %a32
   %ld33 = load ptr, ptr %a4
   %call34 = call i64 @axm_int_from_str(ptr @axm_str_4)
-  %call35 = call ptr @axm_fn_audit_field(ptr %ld33, i64 %call34, ptr @axm_str_384)
+  %call35 = call ptr @axm_fn_audit_field(ptr %ld33, i64 %call34, ptr @axm_str_393)
   store ptr %call35, ptr %a36
   %ld37 = load ptr, ptr %a8
   %ld38 = load ptr, ptr %a12
@@ -24317,7 +24345,7 @@ entry:
   call void @axm_vec_push(ptr %call45, i64 %cast52)
   %cast53 = ptrtoint ptr %ld44 to i64
   call void @axm_vec_push(ptr %call45, i64 %cast53)
-  %call54 = call ptr @axm_fmt(ptr @axm_str_391, ptr %call45)
+  %call54 = call ptr @axm_fmt(ptr @axm_str_400, ptr %call45)
   ret ptr %call54
 }
 
@@ -24373,11 +24401,11 @@ entry:
   %call32 = call ptr @axm_sb_finish(ptr %call31)
   %cast33 = ptrtoint ptr %call32 to i64
   call void @axm_vec_push(ptr %call24, i64 %cast33)
-  %call34 = call ptr @axm_fmt(ptr @axm_str_392, ptr %call24)
+  %call34 = call ptr @axm_fmt(ptr @axm_str_401, ptr %call24)
   %cast35 = ptrtoint ptr %call34 to i64
   call void @axm_vec_push(ptr %ld13, i64 %cast35)
   %ld36 = load ptr, ptr %a12
-  %cast37 = ptrtoint ptr @axm_str_393 to i64
+  %cast37 = ptrtoint ptr @axm_str_402 to i64
   call void @axm_vec_push(ptr %ld36, i64 %cast37)
   %ld38 = load ptr, ptr %a10
   store ptr %ld38, ptr %a39
@@ -24405,7 +24433,7 @@ iter_body43:
   call void @axm_vec_push(ptr %call58, i64 %cast59)
   %cast60 = ptrtoint ptr %cast57 to i64
   call void @axm_vec_push(ptr %call58, i64 %cast60)
-  %call61 = call ptr @axm_fmt(ptr @axm_str_394, ptr %call58)
+  %call61 = call ptr @axm_fmt(ptr @axm_str_403, ptr %call58)
   %cast62 = ptrtoint ptr %call61 to i64
   call void @axm_vec_push(ptr %ld51, i64 %cast62)
   %ld63 = load i64, ptr %a41
@@ -24422,7 +24450,7 @@ iter_exit44:
   br i1 %cmp70, label %then71, label %else72
 then71:
   %ld74 = load ptr, ptr %a12
-  %cast75 = ptrtoint ptr @axm_str_395 to i64
+  %cast75 = ptrtoint ptr @axm_str_404 to i64
   call void @axm_vec_push(ptr %ld74, i64 %cast75)
   br label %ifend73
 else72:
@@ -24432,7 +24460,7 @@ ifend73:
   br i1 %ld76, label %then77, label %else78
 then77:
   %ld80 = load ptr, ptr %a12
-  %cast81 = ptrtoint ptr @axm_str_396 to i64
+  %cast81 = ptrtoint ptr @axm_str_405 to i64
   call void @axm_vec_push(ptr %ld80, i64 %cast81)
   %ld82 = load ptr, ptr @axm_g_audit_records
   %call83 = call i64 @axm_ref_get(ptr %ld82)
@@ -24445,7 +24473,7 @@ else78:
   br label %ifend79
 ifend79:
   %ld119 = load ptr, ptr %a12
-  %call120 = call ptr @axm_str_join(ptr @axm_str_11, ptr %ld119)
+  %call120 = call ptr @axm_str_join(ptr @axm_str_96, ptr %ld119)
   ret ptr %call120
 iter_hdr88:
   %ld91 = load i64, ptr %a87
@@ -24462,7 +24490,7 @@ iter_body89:
   %call100 = call ptr @axm_vec_new(i64 0)
   %cast101 = ptrtoint ptr %call99 to i64
   call void @axm_vec_push(ptr %call100, i64 %cast101)
-  %call102 = call ptr @axm_fmt(ptr @axm_str_397, ptr %call100)
+  %call102 = call ptr @axm_fmt(ptr @axm_str_406, ptr %call100)
   %cast103 = ptrtoint ptr %call102 to i64
   call void @axm_vec_push(ptr %ld97, i64 %cast103)
   %ld104 = load i64, ptr %a87
@@ -24481,7 +24509,7 @@ iter_exit90:
   br i1 %cmp113, label %then114, label %else115
 then114:
   %ld117 = load ptr, ptr %a12
-  %cast118 = ptrtoint ptr @axm_str_398 to i64
+  %cast118 = ptrtoint ptr @axm_str_407 to i64
   call void @axm_vec_push(ptr %ld117, i64 %cast118)
   br label %ifend116
 else115:
@@ -24552,7 +24580,7 @@ entry:
   %ld3 = load ptr, ptr %a2
   %call4 = call ptr @axm_fn_audit_captures_json()
   %call5 = call ptr @axm_tuple_new(i64 2)
-  %cast6 = ptrtoint ptr @axm_str_399 to i64
+  %cast6 = ptrtoint ptr @axm_str_408 to i64
   call void @axm_tuple_set(ptr %call5, i64 0, i64 %cast6)
   %cast7 = ptrtoint ptr %call4 to i64
   call void @axm_tuple_set(ptr %call5, i64 1, i64 %cast7)
@@ -24563,7 +24591,7 @@ entry:
   %call11 = call i64 @axm_ref_get(ptr %ld10)
   %call12 = call ptr @axm_fn_json_int(i64 %call11)
   %call13 = call ptr @axm_tuple_new(i64 2)
-  %cast14 = ptrtoint ptr @axm_str_400 to i64
+  %cast14 = ptrtoint ptr @axm_str_409 to i64
   call void @axm_tuple_set(ptr %call13, i64 0, i64 %cast14)
   %cast15 = ptrtoint ptr %call12 to i64
   call void @axm_tuple_set(ptr %call13, i64 1, i64 %cast15)
@@ -24575,7 +24603,7 @@ entry:
   %cast20 = inttoptr i64 %call19 to ptr
   %call21 = call ptr @axm_fn_json_array(ptr %cast20)
   %call22 = call ptr @axm_tuple_new(i64 2)
-  %cast23 = ptrtoint ptr @axm_str_401 to i64
+  %cast23 = ptrtoint ptr @axm_str_410 to i64
   call void @axm_tuple_set(ptr %call22, i64 0, i64 %cast23)
   %cast24 = ptrtoint ptr %call21 to i64
   call void @axm_tuple_set(ptr %call22, i64 1, i64 %cast24)
@@ -24593,7 +24621,7 @@ entry:
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
   %cast3 = ptrtoint ptr %ld2 to i64
-  %cast4 = ptrtoint ptr @axm_str_363 to i64
+  %cast4 = ptrtoint ptr @axm_str_372 to i64
   %cast5 = inttoptr i64 %cast3 to ptr
   %cast6 = inttoptr i64 %cast4 to ptr
   %call7 = call i64 @axm_str_eq(ptr %cast5, ptr %cast6)
@@ -24667,7 +24695,7 @@ ifend6:
 
 define internal ptr @axm_fn_json_null() {
 entry:
-  ret ptr @axm_str_402
+  ret ptr @axm_str_411
 }
 
 
@@ -24676,9 +24704,9 @@ entry:
   %a1 = alloca ptr
   store ptr %p0, ptr %a1
   %ld2 = load ptr, ptr %a1
-  %call3 = call ptr @axm_str_join(ptr @axm_str_404, ptr %ld2)
-  %call4 = call ptr @axm_str_concat(ptr @axm_str_403, ptr %call3)
-  %call5 = call ptr @axm_str_concat(ptr %call4, ptr @axm_str_405)
+  %call3 = call ptr @axm_str_join(ptr @axm_str_413, ptr %ld2)
+  %call4 = call ptr @axm_str_concat(ptr @axm_str_412, ptr %call3)
+  %call5 = call ptr @axm_str_concat(ptr %call4, ptr @axm_str_414)
   ret ptr %call5
 }
 
@@ -24710,7 +24738,7 @@ then12:
   store i64 %call17, ptr %a18
   br label %loop_header19
 else13:
-  call void @axm_trap(ptr @axm_str_409)
+  call void @axm_trap(ptr @axm_str_418)
   unreachable
 ifend14:
   %ld56 = load ptr, ptr %a11
@@ -24725,9 +24753,9 @@ loop_header19:
   br i1 %cmp25, label %then27, label %else28
 then27:
   %ld30 = load ptr, ptr %a16
-  %call31 = call ptr @axm_str_join(ptr @axm_str_404, ptr %ld30)
-  %call32 = call ptr @axm_str_concat(ptr @axm_str_406, ptr %call31)
-  %call33 = call ptr @axm_str_concat(ptr %call32, ptr @axm_str_407)
+  %call31 = call ptr @axm_str_join(ptr @axm_str_413, ptr %ld30)
+  %call32 = call ptr @axm_str_concat(ptr @axm_str_415, ptr %call31)
+  %call33 = call ptr @axm_str_concat(ptr %call32, ptr @axm_str_416)
   store ptr %call33, ptr %a26
   br label %ifend29
 else28:
@@ -24743,7 +24771,7 @@ else28:
   %call43 = call i64 @axm_int_to_index(i64 %ld42)
   %call44 = call i64 @axm_vec_at(ptr %ld41, i64 %call43)
   %cast45 = inttoptr i64 %call44 to ptr
-  %call46 = call ptr @axm_str_concat(ptr @axm_str_408, ptr %cast45)
+  %call46 = call ptr @axm_str_concat(ptr @axm_str_417, ptr %cast45)
   %call47 = call ptr @axm_str_concat(ptr %call40, ptr %call46)
   %cast48 = ptrtoint ptr %call47 to i64
   call void @axm_vec_push(ptr %ld34, i64 %cast48)
@@ -25106,7 +25134,7 @@ entry:
   %ld4 = load i64, ptr %a2
   %call5 = call ptr @axm_fn_json_kind(ptr %ld3, i64 %ld4)
   %cast6 = ptrtoint ptr %call5 to i64
-  %cast7 = ptrtoint ptr @axm_str_410 to i64
+  %cast7 = ptrtoint ptr @axm_str_419 to i64
   %cast8 = inttoptr i64 %cast6 to ptr
   %cast9 = inttoptr i64 %cast7 to ptr
   %call10 = call i64 @axm_str_eq(ptr %cast8, ptr %cast9)
@@ -25141,7 +25169,7 @@ entry:
   %ld4 = load i64, ptr %a2
   %call5 = call ptr @axm_fn_json_kind(ptr %ld3, i64 %ld4)
   %cast6 = ptrtoint ptr %call5 to i64
-  %cast7 = ptrtoint ptr @axm_str_411 to i64
+  %cast7 = ptrtoint ptr @axm_str_420 to i64
   %cast8 = inttoptr i64 %cast6 to ptr
   %cast9 = inttoptr i64 %cast7 to ptr
   %call10 = call i64 @axm_str_eq(ptr %cast8, ptr %cast9)
@@ -25175,7 +25203,7 @@ entry:
   %ld4 = load i64, ptr %a2
   %call5 = call ptr @axm_fn_json_kind(ptr %ld3, i64 %ld4)
   %cast6 = ptrtoint ptr %call5 to i64
-  %cast7 = ptrtoint ptr @axm_str_411 to i64
+  %cast7 = ptrtoint ptr @axm_str_420 to i64
   %cast8 = inttoptr i64 %cast6 to ptr
   %cast9 = inttoptr i64 %cast7 to ptr
   %call10 = call i64 @axm_str_eq(ptr %cast8, ptr %cast9)
@@ -25209,7 +25237,7 @@ entry:
   %ld4 = load i64, ptr %a2
   %call5 = call ptr @axm_fn_json_kind(ptr %ld3, i64 %ld4)
   %cast6 = ptrtoint ptr %call5 to i64
-  %cast7 = ptrtoint ptr @axm_str_412 to i64
+  %cast7 = ptrtoint ptr @axm_str_421 to i64
   %cast8 = inttoptr i64 %cast6 to ptr
   %cast9 = inttoptr i64 %cast7 to ptr
   %call10 = call i64 @axm_str_eq(ptr %cast8, ptr %cast9)
@@ -25291,7 +25319,7 @@ logic_next17:
   %call22 = call i64 @axm_int_to_index(i64 %call21)
   %call23 = call i64 @axm_vec_at(ptr %ld19, i64 %call22)
   %cast24 = trunc i64 %call23 to i32
-  %call25 = call i64 @axm_int_from_str(ptr @axm_str_413)
+  %call25 = call i64 @axm_int_from_str(ptr @axm_str_422)
   %call26 = call i64 @axm_int_to_index(i64 %call25)
   %call27 = call i32 @axm_chr(i64 %call26)
   %cast28 = zext i32 %cast24 to i64
@@ -25353,7 +25381,7 @@ then61:
   br label %loop_header42
 else62:
   %ld73 = load i64, ptr %a58
-  %call74 = call i64 @axm_int_from_str(ptr @axm_str_414)
+  %call74 = call i64 @axm_int_from_str(ptr @axm_str_423)
   %call75 = call i64 @axm_int_eq(i64 %ld73, i64 %call74)
   %cmp76 = icmp ne i64 %call75, 0
   br i1 %cmp76, label %logic_next77, label %logic_short78
@@ -25390,7 +25418,7 @@ then86:
   br label %loop_header42
 else87:
   %ld99 = load i64, ptr %a58
-  %call100 = call i64 @axm_int_from_str(ptr @axm_str_415)
+  %call100 = call i64 @axm_int_from_str(ptr @axm_str_424)
   %call101 = call i64 @axm_int_eq(i64 %ld99, i64 %call100)
   %cmp102 = icmp ne i64 %call101, 0
   br i1 %cmp102, label %logic_short104, label %logic_next103
@@ -25404,7 +25432,7 @@ logic_end98:
   br i1 %ld109, label %logic_next110, label %logic_short111
 logic_next103:
   %ld105 = load i64, ptr %a58
-  %call106 = call i64 @axm_int_from_str(ptr @axm_str_416)
+  %call106 = call i64 @axm_int_from_str(ptr @axm_str_425)
   %call107 = call i64 @axm_int_eq(i64 %ld105, i64 %call106)
   %cmp108 = icmp ne i64 %call107, 0
   store i1 %cmp108, ptr %a97
@@ -25447,7 +25475,7 @@ logic_next130:
   %call137 = call i64 @axm_int_to_index(i64 %call136)
   %call138 = call i64 @axm_vec_at(ptr %ld134, i64 %call137)
   %cast139 = trunc i64 %call138 to i32
-  %call140 = call i64 @axm_int_from_str(ptr @axm_str_417)
+  %call140 = call i64 @axm_int_from_str(ptr @axm_str_426)
   %call141 = call i64 @axm_int_to_index(i64 %call140)
   %call142 = call i32 @axm_chr(i64 %call141)
   %cast143 = zext i32 %cast139 to i64
@@ -25468,7 +25496,7 @@ logic_next146:
   %call151 = call i64 @axm_int_to_index(i64 %call150)
   %call152 = call i64 @axm_vec_at(ptr %ld148, i64 %call151)
   %cast153 = trunc i64 %call152 to i32
-  %call154 = call i64 @axm_int_from_str(ptr @axm_str_413)
+  %call154 = call i64 @axm_int_from_str(ptr @axm_str_422)
   %call155 = call i64 @axm_int_to_index(i64 %call154)
   %call156 = call i32 @axm_chr(i64 %call155)
   %cast157 = zext i32 %cast153 to i64
@@ -25560,7 +25588,7 @@ logic_next221:
   %call227 = call i64 @axm_int_to_index(i64 %call226)
   %call228 = call i64 @axm_vec_at(ptr %ld225, i64 %call227)
   %cast229 = trunc i64 %call228 to i32
-  %call230 = call i64 @axm_int_from_str(ptr @axm_str_413)
+  %call230 = call i64 @axm_int_from_str(ptr @axm_str_422)
   %call231 = call i64 @axm_int_to_index(i64 %call230)
   %call232 = call i32 @axm_chr(i64 %call231)
   %cast233 = zext i32 %cast229 to i64
@@ -25607,7 +25635,7 @@ then257:
   %cmp267 = icmp ne i64 %call266, 0
   br i1 %cmp267, label %match_case268, label %match_next269
 else258:
-  call void @axm_trap(ptr @axm_str_418)
+  call void @axm_trap(ptr @axm_str_427)
   unreachable
 ifend259:
   %ld284 = load i64, ptr %a256
@@ -25624,7 +25652,7 @@ match_case268:
   %ld274 = load ptr, ptr %a188
   %ld275 = load ptr, ptr %a6
   %ld276 = load i64, ptr %a5
-  %call277 = call i64 @axm_fn_json_append(ptr %ld273, ptr @axm_str_411, ptr %ld274, ptr %ld275, i64 %ld276)
+  %call277 = call i64 @axm_fn_json_append(ptr %ld273, ptr @axm_str_420, ptr %ld274, ptr %ld275, i64 %ld276)
   store i64 %call277, ptr %a263
   br label %match_end264
 match_next269:
@@ -25633,10 +25661,10 @@ match_next269:
   %cmp280 = icmp eq i64 %call279, 0
   br i1 %cmp280, label %match_case281, label %match_next282
 match_case281:
-  call void @axm_trap(ptr @axm_str_418)
+  call void @axm_trap(ptr @axm_str_427)
   unreachable
 match_next282:
-  call void @axm_trap(ptr @axm_str_390)
+  call void @axm_trap(ptr @axm_str_399)
   unreachable
 }
 
@@ -25666,14 +25694,14 @@ entry:
   %ld7 = load ptr, ptr %a1
   %ld8 = load i64, ptr %a2
   %ld9 = load ptr, ptr %a3
-  %call10 = call i64 @axm_int_from_str(ptr @axm_str_67)
+  %call10 = call i64 @axm_int_from_str(ptr @axm_str_68)
   %call11 = call i64 @axm_int_to_index(i64 %call10)
   %call12 = call i32 @axm_chr(i64 %call11)
   call void @axm_fn_json_expect(ptr %ld7, i64 %ld8, ptr %ld9, i32 %call12)
   %ld13 = load ptr, ptr %a4
   %ld14 = load ptr, ptr %a6
   %ld15 = load i64, ptr %a5
-  %call16 = call i64 @axm_fn_json_append(ptr %ld13, ptr @axm_str_419, ptr @axm_str_363, ptr %ld14, i64 %ld15)
+  %call16 = call i64 @axm_fn_json_append(ptr %ld13, ptr @axm_str_428, ptr @axm_str_372, ptr %ld14, i64 %ld15)
   store i64 %call16, ptr %a17
   %ld18 = load ptr, ptr %a1
   %ld19 = load i64, ptr %a2
@@ -25695,7 +25723,7 @@ logic_next28:
   %call33 = call i64 @axm_int_to_index(i64 %call32)
   %call34 = call i64 @axm_vec_at(ptr %ld30, i64 %call33)
   %cast35 = trunc i64 %call34 to i32
-  %call36 = call i64 @axm_int_from_str(ptr @axm_str_71)
+  %call36 = call i64 @axm_int_from_str(ptr @axm_str_70)
   %call37 = call i64 @axm_int_to_index(i64 %call36)
   %call38 = call i32 @axm_chr(i64 %call37)
   %cast39 = zext i32 %cast35 to i64
@@ -25727,7 +25755,7 @@ loop_header53:
   %ld56 = load ptr, ptr %a3
   %ld57 = load ptr, ptr %a4
   %ld58 = load i64, ptr %a17
-  %call59 = call i64 @axm_fn_json_parse_value(ptr %ld54, i64 %ld55, ptr %ld56, ptr %ld57, i64 %ld58, ptr @axm_str_363)
+  %call59 = call i64 @axm_fn_json_parse_value(ptr %ld54, i64 %ld55, ptr %ld56, ptr %ld57, i64 %ld58, ptr @axm_str_372)
   store i64 %call59, ptr %a60
   %ld61 = load ptr, ptr %a1
   %ld62 = load i64, ptr %a2
@@ -25740,7 +25768,7 @@ loop_header53:
   %cmp68 = icmp ne i32 %call67, 0
   br i1 %cmp68, label %then70, label %else71
 then70:
-  call void @axm_trap(ptr @axm_str_420)
+  call void @axm_trap(ptr @axm_str_429)
   unreachable
 else71:
   %ld73 = load ptr, ptr %a1
@@ -25749,7 +25777,7 @@ else71:
   %call76 = call i64 @axm_int_to_index(i64 %call75)
   %call77 = call i64 @axm_vec_at(ptr %ld73, i64 %call76)
   %cast78 = trunc i64 %call77 to i32
-  %call79 = call i64 @axm_int_from_str(ptr @axm_str_421)
+  %call79 = call i64 @axm_int_from_str(ptr @axm_str_430)
   %call80 = call i64 @axm_int_to_index(i64 %call79)
   %call81 = call i32 @axm_chr(i64 %call80)
   %cast82 = zext i32 %cast78 to i64
@@ -25775,7 +25803,7 @@ else87:
   %call97 = call i64 @axm_int_to_index(i64 %call96)
   %call98 = call i64 @axm_vec_at(ptr %ld94, i64 %call97)
   %cast99 = trunc i64 %call98 to i32
-  %call100 = call i64 @axm_int_from_str(ptr @axm_str_71)
+  %call100 = call i64 @axm_int_from_str(ptr @axm_str_70)
   %call101 = call i64 @axm_int_to_index(i64 %call100)
   %call102 = call i32 @axm_chr(i64 %call101)
   %cast103 = zext i32 %cast99 to i64
@@ -25797,7 +25825,7 @@ then107:
   store i64 %ld115, ptr %a106
   br label %ifend109
 else108:
-  call void @axm_trap(ptr @axm_str_422)
+  call void @axm_trap(ptr @axm_str_431)
   unreachable
 ifend109:
   %ld116 = load i64, ptr %a106
@@ -25836,14 +25864,14 @@ entry:
   %ld7 = load ptr, ptr %a1
   %ld8 = load i64, ptr %a2
   %ld9 = load ptr, ptr %a3
-  %call10 = call i64 @axm_int_from_str(ptr @axm_str_423)
+  %call10 = call i64 @axm_int_from_str(ptr @axm_str_432)
   %call11 = call i64 @axm_int_to_index(i64 %call10)
   %call12 = call i32 @axm_chr(i64 %call11)
   call void @axm_fn_json_expect(ptr %ld7, i64 %ld8, ptr %ld9, i32 %call12)
   %ld13 = load ptr, ptr %a4
   %ld14 = load ptr, ptr %a6
   %ld15 = load i64, ptr %a5
-  %call16 = call i64 @axm_fn_json_append(ptr %ld13, ptr @axm_str_424, ptr @axm_str_363, ptr %ld14, i64 %ld15)
+  %call16 = call i64 @axm_fn_json_append(ptr %ld13, ptr @axm_str_433, ptr @axm_str_372, ptr %ld14, i64 %ld15)
   store i64 %call16, ptr %a17
   %ld18 = load ptr, ptr %a1
   %ld19 = load i64, ptr %a2
@@ -25865,7 +25893,7 @@ logic_next28:
   %call33 = call i64 @axm_int_to_index(i64 %call32)
   %call34 = call i64 @axm_vec_at(ptr %ld30, i64 %call33)
   %cast35 = trunc i64 %call34 to i32
-  %call36 = call i64 @axm_int_from_str(ptr @axm_str_425)
+  %call36 = call i64 @axm_int_from_str(ptr @axm_str_434)
   %call37 = call i64 @axm_int_to_index(i64 %call36)
   %call38 = call i32 @axm_chr(i64 %call37)
   %cast39 = zext i32 %cast35 to i64
@@ -25900,7 +25928,7 @@ loop_header53:
   %ld59 = load ptr, ptr %a1
   %ld60 = load i64, ptr %a2
   %ld61 = load ptr, ptr %a3
-  %call62 = call i64 @axm_int_from_str(ptr @axm_str_426)
+  %call62 = call i64 @axm_int_from_str(ptr @axm_str_435)
   %call63 = call i64 @axm_int_to_index(i64 %call62)
   %call64 = call i32 @axm_chr(i64 %call63)
   call void @axm_fn_json_expect(ptr %ld59, i64 %ld60, ptr %ld61, i32 %call64)
@@ -25923,7 +25951,7 @@ loop_header53:
   %cmp80 = icmp ne i32 %call79, 0
   br i1 %cmp80, label %then82, label %else83
 then82:
-  call void @axm_trap(ptr @axm_str_427)
+  call void @axm_trap(ptr @axm_str_436)
   unreachable
 else83:
   %ld85 = load ptr, ptr %a1
@@ -25932,7 +25960,7 @@ else83:
   %call88 = call i64 @axm_int_to_index(i64 %call87)
   %call89 = call i64 @axm_vec_at(ptr %ld85, i64 %call88)
   %cast90 = trunc i64 %call89 to i32
-  %call91 = call i64 @axm_int_from_str(ptr @axm_str_421)
+  %call91 = call i64 @axm_int_from_str(ptr @axm_str_430)
   %call92 = call i64 @axm_int_to_index(i64 %call91)
   %call93 = call i32 @axm_chr(i64 %call92)
   %cast94 = zext i32 %cast90 to i64
@@ -25958,7 +25986,7 @@ else99:
   %call109 = call i64 @axm_int_to_index(i64 %call108)
   %call110 = call i64 @axm_vec_at(ptr %ld106, i64 %call109)
   %cast111 = trunc i64 %call110 to i32
-  %call112 = call i64 @axm_int_from_str(ptr @axm_str_425)
+  %call112 = call i64 @axm_int_from_str(ptr @axm_str_434)
   %call113 = call i64 @axm_int_to_index(i64 %call112)
   %call114 = call i32 @axm_chr(i64 %call113)
   %cast115 = zext i32 %cast111 to i64
@@ -25980,7 +26008,7 @@ then119:
   store i64 %ld127, ptr %a118
   br label %ifend121
 else120:
-  call void @axm_trap(ptr @axm_str_428)
+  call void @axm_trap(ptr @axm_str_437)
   unreachable
 ifend121:
   %ld128 = load i64, ptr %a118
@@ -26097,7 +26125,7 @@ else67:
   %call73 = call ptr @axm_vec_new(i64 0)
   %cast74 = ptrtoint ptr %ld72 to i64
   call void @axm_vec_push(ptr %call73, i64 %cast74)
-  %call75 = call ptr @axm_fmt(ptr @axm_str_429, ptr %call73)
+  %call75 = call ptr @axm_fmt(ptr @axm_str_438, ptr %call73)
   call void @axm_trap(ptr %call75)
   unreachable
 ifend68:
@@ -26143,7 +26171,7 @@ entry:
   %cmp14 = icmp ne i32 %call13, 0
   br i1 %cmp14, label %then16, label %else17
 then16:
-  call void @axm_trap(ptr @axm_str_430)
+  call void @axm_trap(ptr @axm_str_439)
   unreachable
 else17:
   %ld19 = load ptr, ptr %a1
@@ -26155,7 +26183,7 @@ else17:
   %call25 = call i64 @axm_ord(i32 %cast24)
   store i64 %call25, ptr %a26
   %ld27 = load i64, ptr %a26
-  %call28 = call i64 @axm_int_from_str(ptr @axm_str_423)
+  %call28 = call i64 @axm_int_from_str(ptr @axm_str_432)
   %call29 = call i64 @axm_int_eq(i64 %ld27, i64 %call28)
   %cmp30 = icmp ne i64 %call29, 0
   br i1 %cmp30, label %then32, label %else33
@@ -26174,7 +26202,7 @@ then32:
   br label %ifend34
 else33:
   %ld42 = load i64, ptr %a26
-  %call43 = call i64 @axm_int_from_str(ptr @axm_str_67)
+  %call43 = call i64 @axm_int_from_str(ptr @axm_str_68)
   %call44 = call i64 @axm_int_eq(i64 %ld42, i64 %call43)
   %cmp45 = icmp ne i64 %call44, 0
   br i1 %cmp45, label %then47, label %else48
@@ -26194,7 +26222,7 @@ then47:
   br label %ifend49
 else48:
   %ld57 = load i64, ptr %a26
-  %call58 = call i64 @axm_int_from_str(ptr @axm_str_431)
+  %call58 = call i64 @axm_int_from_str(ptr @axm_str_440)
   %call59 = call i64 @axm_int_eq(i64 %ld57, i64 %call58)
   %cmp60 = icmp ne i64 %call59, 0
   br i1 %cmp60, label %then62, label %else63
@@ -26210,12 +26238,12 @@ then62:
   %call69 = call ptr @axm_fn_json_parse_string(ptr %ld66, i64 %ld67, ptr %ld68)
   %ld70 = load ptr, ptr %a6
   %ld71 = load i64, ptr %a5
-  %call72 = call i64 @axm_fn_json_append(ptr %ld65, ptr @axm_str_410, ptr %call69, ptr %ld70, i64 %ld71)
+  %call72 = call i64 @axm_fn_json_append(ptr %ld65, ptr @axm_str_419, ptr %call69, ptr %ld70, i64 %ld71)
   store i64 %call72, ptr %a61
   br label %ifend64
 else63:
   %ld73 = load i64, ptr %a26
-  %call74 = call i64 @axm_int_from_str(ptr @axm_str_81)
+  %call74 = call i64 @axm_int_from_str(ptr @axm_str_83)
   %call75 = call i64 @axm_int_eq(i64 %ld73, i64 %call74)
   %cmp76 = icmp ne i64 %call75, 0
   br i1 %cmp76, label %then78, label %else79
@@ -26230,12 +26258,12 @@ then78:
   %ld84 = load ptr, ptr %a4
   %ld85 = load i64, ptr %a5
   %ld86 = load ptr, ptr %a6
-  %call87 = call i64 @axm_fn_json_parse_literal(ptr %ld81, i64 %ld82, ptr %ld83, ptr %ld84, i64 %ld85, ptr %ld86, ptr @axm_str_1, ptr @axm_str_412)
+  %call87 = call i64 @axm_fn_json_parse_literal(ptr %ld81, i64 %ld82, ptr %ld83, ptr %ld84, i64 %ld85, ptr %ld86, ptr @axm_str_1, ptr @axm_str_421)
   store i64 %call87, ptr %a77
   br label %ifend80
 else79:
   %ld88 = load i64, ptr %a26
-  %call89 = call i64 @axm_int_from_str(ptr @axm_str_432)
+  %call89 = call i64 @axm_int_from_str(ptr @axm_str_441)
   %call90 = call i64 @axm_int_eq(i64 %ld88, i64 %call89)
   %cmp91 = icmp ne i64 %call90, 0
   br i1 %cmp91, label %then93, label %else94
@@ -26250,12 +26278,12 @@ then93:
   %ld99 = load ptr, ptr %a4
   %ld100 = load i64, ptr %a5
   %ld101 = load ptr, ptr %a6
-  %call102 = call i64 @axm_fn_json_parse_literal(ptr %ld96, i64 %ld97, ptr %ld98, ptr %ld99, i64 %ld100, ptr %ld101, ptr @axm_str_2, ptr @axm_str_412)
+  %call102 = call i64 @axm_fn_json_parse_literal(ptr %ld96, i64 %ld97, ptr %ld98, ptr %ld99, i64 %ld100, ptr %ld101, ptr @axm_str_2, ptr @axm_str_421)
   store i64 %call102, ptr %a92
   br label %ifend95
 else94:
   %ld103 = load i64, ptr %a26
-  %call104 = call i64 @axm_int_from_str(ptr @axm_str_433)
+  %call104 = call i64 @axm_int_from_str(ptr @axm_str_442)
   %call105 = call i64 @axm_int_eq(i64 %ld103, i64 %call104)
   %cmp106 = icmp ne i64 %call105, 0
   br i1 %cmp106, label %then108, label %else109
@@ -26270,12 +26298,12 @@ then108:
   %ld114 = load ptr, ptr %a4
   %ld115 = load i64, ptr %a5
   %ld116 = load ptr, ptr %a6
-  %call117 = call i64 @axm_fn_json_parse_literal(ptr %ld111, i64 %ld112, ptr %ld113, ptr %ld114, i64 %ld115, ptr %ld116, ptr @axm_str_402, ptr @axm_str_402)
+  %call117 = call i64 @axm_fn_json_parse_literal(ptr %ld111, i64 %ld112, ptr %ld113, ptr %ld114, i64 %ld115, ptr %ld116, ptr @axm_str_411, ptr @axm_str_411)
   store i64 %call117, ptr %a107
   br label %ifend110
 else109:
   %ld120 = load i64, ptr %a26
-  %call121 = call i64 @axm_int_from_str(ptr @axm_str_413)
+  %call121 = call i64 @axm_int_from_str(ptr @axm_str_422)
   %call122 = call i64 @axm_int_eq(i64 %ld120, i64 %call121)
   %cmp123 = icmp ne i64 %call122, 0
   br i1 %cmp123, label %logic_short125, label %logic_next124
@@ -26305,7 +26333,7 @@ then130:
   store i64 %call139, ptr %a129
   br label %ifend132
 else131:
-  call void @axm_trap(ptr @axm_str_434)
+  call void @axm_trap(ptr @axm_str_443)
   unreachable
 ifend132:
   %ld140 = load i64, ptr %a129
@@ -26340,8 +26368,8 @@ entry:
   %ld15 = load i64, ptr %a8
   %ld16 = load ptr, ptr %a11
   %ld17 = load ptr, ptr %a13
-  %call18 = call i64 @axm_int_from_str(ptr @axm_str_216)
-  %call19 = call i64 @axm_fn_json_parse_value(ptr %ld14, i64 %ld15, ptr %ld16, ptr %ld17, i64 %call18, ptr @axm_str_363)
+  %call18 = call i64 @axm_int_from_str(ptr @axm_str_227)
+  %call19 = call i64 @axm_fn_json_parse_value(ptr %ld14, i64 %ld15, ptr %ld16, ptr %ld17, i64 %call18, ptr @axm_str_372)
   store i64 %call19, ptr %a20
   %ld21 = load ptr, ptr %a4
   %ld22 = load i64, ptr %a8
@@ -26358,7 +26386,7 @@ then30:
   store ptr %ld33, ptr %a29
   br label %ifend32
 else31:
-  call void @axm_trap(ptr @axm_str_435)
+  call void @axm_trap(ptr @axm_str_444)
   unreachable
 ifend32:
   %ld34 = load ptr, ptr %a29
@@ -26372,7 +26400,7 @@ entry:
   %a1 = alloca i64
   store i64 %p0, ptr %a1
   %ld4 = load i64, ptr %a1
-  %call5 = call i64 @axm_int_from_str(ptr @axm_str_436)
+  %call5 = call i64 @axm_int_from_str(ptr @axm_str_445)
   %call6 = call i64 @axm_int_eq(i64 %ld4, i64 %call5)
   %cmp7 = icmp ne i64 %call6, 0
   br i1 %cmp7, label %logic_short9, label %logic_next8
@@ -26381,7 +26409,7 @@ logic_end3:
   ret i1 %ld26
 logic_next8:
   %ld10 = load i64, ptr %a1
-  %call11 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call11 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call12 = call i64 @axm_int_eq(i64 %ld10, i64 %call11)
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %logic_short15, label %logic_next14
@@ -26390,7 +26418,7 @@ logic_short9:
   br label %logic_end3
 logic_next14:
   %ld16 = load i64, ptr %a1
-  %call17 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call17 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call18 = call i64 @axm_int_eq(i64 %ld16, i64 %call17)
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %logic_short21, label %logic_next20
@@ -26399,7 +26427,7 @@ logic_short15:
   br label %logic_end3
 logic_next20:
   %ld22 = load i64, ptr %a1
-  %call23 = call i64 @axm_int_from_str(ptr @axm_str_437)
+  %call23 = call i64 @axm_int_from_str(ptr @axm_str_446)
   %call24 = call i64 @axm_int_eq(i64 %ld22, i64 %call23)
   %cmp25 = icmp ne i64 %call24, 0
   store i1 %cmp25, ptr %a2
@@ -26416,7 +26444,7 @@ entry:
   %a1 = alloca i64
   store i64 %p0, ptr %a1
   %ld4 = load i64, ptr %a1
-  %call5 = call i64 @axm_int_from_str(ptr @axm_str_438)
+  %call5 = call i64 @axm_int_from_str(ptr @axm_str_447)
   %call6 = call i32 @axm_int_cmp(i64 %ld4, i64 %call5)
   %cmp7 = icmp ne i32 %call6, 0
   br i1 %cmp7, label %logic_next8, label %logic_short9
@@ -26425,7 +26453,7 @@ logic_end3:
   ret i1 %ld14
 logic_next8:
   %ld10 = load i64, ptr %a1
-  %call11 = call i64 @axm_int_from_str(ptr @axm_str_33)
+  %call11 = call i64 @axm_int_from_str(ptr @axm_str_448)
   %call12 = call i32 @axm_int_cmp(i64 %ld10, i64 %call11)
   %cmp13 = icmp ne i32 %call12, 2
   store i1 %cmp13, ptr %a2
@@ -26504,7 +26532,7 @@ entry:
   %cmp12 = icmp ne i32 %call11, 0
   br i1 %cmp12, label %then13, label %else14
 then13:
-  call void @axm_trap(ptr @axm_str_430)
+  call void @axm_trap(ptr @axm_str_439)
   unreachable
 else14:
   %ld16 = load ptr, ptr %a1
@@ -26537,7 +26565,7 @@ else27:
   %call38 = call ptr @axm_vec_new(i64 0)
   %cast39 = ptrtoint ptr %call37 to i64
   call void @axm_vec_push(ptr %call38, i64 %cast39)
-  %call40 = call ptr @axm_fmt(ptr @axm_str_439, ptr %call38)
+  %call40 = call ptr @axm_fmt(ptr @axm_str_449, ptr %call38)
   call void @axm_trap(ptr %call40)
   unreachable
 ifend28:
@@ -26556,7 +26584,7 @@ entry:
   %a1 = alloca i64
   store i64 %p0, ptr %a1
   %ld4 = load i64, ptr %a1
-  %call5 = call i64 @axm_int_from_str(ptr @axm_str_438)
+  %call5 = call i64 @axm_int_from_str(ptr @axm_str_447)
   %call6 = call i32 @axm_int_cmp(i64 %ld4, i64 %call5)
   %cmp7 = icmp ne i32 %call6, 0
   br i1 %cmp7, label %logic_next8, label %logic_short9
@@ -26565,7 +26593,7 @@ logic_end3:
   br i1 %ld14, label %then16, label %else17
 logic_next8:
   %ld10 = load i64, ptr %a1
-  %call11 = call i64 @axm_int_from_str(ptr @axm_str_33)
+  %call11 = call i64 @axm_int_from_str(ptr @axm_str_448)
   %call12 = call i32 @axm_int_cmp(i64 %ld10, i64 %call11)
   %cmp13 = icmp ne i32 %call12, 2
   store i1 %cmp13, ptr %a2
@@ -26575,13 +26603,13 @@ logic_short9:
   br label %logic_end3
 then16:
   %ld19 = load i64, ptr %a1
-  %call20 = call i64 @axm_int_from_str(ptr @axm_str_438)
+  %call20 = call i64 @axm_int_from_str(ptr @axm_str_447)
   %call21 = call i64 @axm_int_sub(i64 %ld19, i64 %call20)
   store i64 %call21, ptr %a15
   br label %ifend18
 else17:
   %ld24 = load i64, ptr %a1
-  %call25 = call i64 @axm_int_from_str(ptr @axm_str_440)
+  %call25 = call i64 @axm_int_from_str(ptr @axm_str_450)
   %call26 = call i32 @axm_int_cmp(i64 %ld24, i64 %call25)
   %cmp27 = icmp ne i32 %call26, 0
   br i1 %cmp27, label %logic_next28, label %logic_short29
@@ -26593,7 +26621,7 @@ logic_end23:
   br i1 %ld34, label %then36, label %else37
 logic_next28:
   %ld30 = load i64, ptr %a1
-  %call31 = call i64 @axm_int_from_str(ptr @axm_str_441)
+  %call31 = call i64 @axm_int_from_str(ptr @axm_str_451)
   %call32 = call i32 @axm_int_cmp(i64 %ld30, i64 %call31)
   %cmp33 = icmp ne i32 %call32, 2
   store i1 %cmp33, ptr %a22
@@ -26603,13 +26631,13 @@ logic_short29:
   br label %logic_end23
 then36:
   %ld39 = load i64, ptr %a1
-  %call40 = call i64 @axm_int_from_str(ptr @axm_str_442)
+  %call40 = call i64 @axm_int_from_str(ptr @axm_str_30)
   %call41 = call i64 @axm_int_sub(i64 %ld39, i64 %call40)
   store i64 %call41, ptr %a35
   br label %ifend38
 else37:
   %ld44 = load i64, ptr %a1
-  %call45 = call i64 @axm_int_from_str(ptr @axm_str_443)
+  %call45 = call i64 @axm_int_from_str(ptr @axm_str_452)
   %call46 = call i32 @axm_int_cmp(i64 %ld44, i64 %call45)
   %cmp47 = icmp ne i32 %call46, 0
   br i1 %cmp47, label %logic_next48, label %logic_short49
@@ -26622,7 +26650,7 @@ logic_end43:
   br i1 %ld54, label %then56, label %else57
 logic_next48:
   %ld50 = load i64, ptr %a1
-  %call51 = call i64 @axm_int_from_str(ptr @axm_str_432)
+  %call51 = call i64 @axm_int_from_str(ptr @axm_str_441)
   %call52 = call i32 @axm_int_cmp(i64 %ld50, i64 %call51)
   %cmp53 = icmp ne i32 %call52, 2
   store i1 %cmp53, ptr %a42
@@ -26632,12 +26660,12 @@ logic_short49:
   br label %logic_end43
 then56:
   %ld59 = load i64, ptr %a1
-  %call60 = call i64 @axm_int_from_str(ptr @axm_str_59)
+  %call60 = call i64 @axm_int_from_str(ptr @axm_str_60)
   %call61 = call i64 @axm_int_sub(i64 %ld59, i64 %call60)
   store i64 %call61, ptr %a55
   br label %ifend58
 else57:
-  call void @axm_trap(ptr @axm_str_444)
+  call void @axm_trap(ptr @axm_str_453)
   unreachable
 ifend58:
   %ld62 = load i64, ptr %a55
@@ -26686,7 +26714,7 @@ ifend16:
   store i64 %ld48, ptr %a49
   br label %loop_exit50
 then23:
-  call void @axm_trap(ptr @axm_str_445)
+  call void @axm_trap(ptr @axm_str_454)
   unreachable
 else24:
   %ld26 = load ptr, ptr %a1
@@ -26704,7 +26732,7 @@ else24:
   %call38 = call i64 @axm_int_add(i64 %call36, i64 %call37)
   call void @axm_ref_set(ptr %ld34, i64 %call38)
   %ld39 = load i64, ptr %a5
-  %call40 = call i64 @axm_int_from_str(ptr @axm_str_446)
+  %call40 = call i64 @axm_int_from_str(ptr @axm_str_455)
   %call41 = call i64 @axm_int_mul(i64 %ld39, i64 %call40)
   %ld42 = load i64, ptr %a33
   %call43 = call i64 @axm_fn_json_hex_digit(i64 %ld42)
@@ -26772,16 +26800,16 @@ entry:
   %a1 = alloca i64
   store i64 %p0, ptr %a1
   %ld2 = load i64, ptr %a1
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_431)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_440)
   %call4 = call i64 @axm_int_eq(i64 %ld2, i64 %call3)
   %cmp5 = icmp ne i64 %call4, 0
   br i1 %cmp5, label %then7, label %else8
 then7:
-  store ptr @axm_str_447, ptr %a6
+  store ptr @axm_str_456, ptr %a6
   br label %ifend9
 else8:
   %ld10 = load i64, ptr %a1
-  %call11 = call i64 @axm_int_from_str(ptr @axm_str_69)
+  %call11 = call i64 @axm_int_from_str(ptr @axm_str_457)
   %call12 = call i64 @axm_int_eq(i64 %ld10, i64 %call11)
   %cmp13 = icmp ne i64 %call12, 0
   br i1 %cmp13, label %then15, label %else16
@@ -26789,11 +26817,11 @@ ifend9:
   %ld103 = load ptr, ptr %a6
   ret ptr %ld103
 then15:
-  store ptr @axm_str_448, ptr %a14
+  store ptr @axm_str_458, ptr %a14
   br label %ifend17
 else16:
   %ld18 = load i64, ptr %a1
-  %call19 = call i64 @axm_int_from_str(ptr @axm_str_449)
+  %call19 = call i64 @axm_int_from_str(ptr @axm_str_459)
   %call20 = call i64 @axm_int_eq(i64 %ld18, i64 %call19)
   %cmp21 = icmp ne i64 %call20, 0
   br i1 %cmp21, label %then23, label %else24
@@ -26802,11 +26830,11 @@ ifend17:
   store ptr %ld102, ptr %a6
   br label %ifend9
 then23:
-  store ptr @axm_str_450, ptr %a22
+  store ptr @axm_str_460, ptr %a22
   br label %ifend25
 else24:
   %ld26 = load i64, ptr %a1
-  %call27 = call i64 @axm_int_from_str(ptr @axm_str_451)
+  %call27 = call i64 @axm_int_from_str(ptr @axm_str_461)
   %call28 = call i64 @axm_int_eq(i64 %ld26, i64 %call27)
   %cmp29 = icmp ne i64 %call28, 0
   br i1 %cmp29, label %then31, label %else32
@@ -26815,7 +26843,7 @@ ifend25:
   store ptr %ld101, ptr %a14
   br label %ifend17
 then31:
-  %call34 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call34 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call35 = call i64 @axm_int_to_index(i64 %call34)
   %call36 = call i32 @axm_chr(i64 %call35)
   %call37 = call ptr @axm_sb_new()
@@ -26826,7 +26854,7 @@ then31:
   br label %ifend33
 else32:
   %ld40 = load i64, ptr %a1
-  %call41 = call i64 @axm_int_from_str(ptr @axm_str_432)
+  %call41 = call i64 @axm_int_from_str(ptr @axm_str_441)
   %call42 = call i64 @axm_int_eq(i64 %ld40, i64 %call41)
   %cmp43 = icmp ne i64 %call42, 0
   br i1 %cmp43, label %then45, label %else46
@@ -26835,7 +26863,7 @@ ifend33:
   store ptr %ld100, ptr %a22
   br label %ifend25
 then45:
-  %call48 = call i64 @axm_int_from_str(ptr @axm_str_452)
+  %call48 = call i64 @axm_int_from_str(ptr @axm_str_462)
   %call49 = call i64 @axm_int_to_index(i64 %call48)
   %call50 = call i32 @axm_chr(i64 %call49)
   %call51 = call ptr @axm_sb_new()
@@ -26846,7 +26874,7 @@ then45:
   br label %ifend47
 else46:
   %ld54 = load i64, ptr %a1
-  %call55 = call i64 @axm_int_from_str(ptr @axm_str_433)
+  %call55 = call i64 @axm_int_from_str(ptr @axm_str_442)
   %call56 = call i64 @axm_int_eq(i64 %ld54, i64 %call55)
   %cmp57 = icmp ne i64 %call56, 0
   br i1 %cmp57, label %then59, label %else60
@@ -26855,7 +26883,7 @@ ifend47:
   store ptr %ld99, ptr %a30
   br label %ifend33
 then59:
-  %call62 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call62 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call63 = call i64 @axm_int_to_index(i64 %call62)
   %call64 = call i32 @axm_chr(i64 %call63)
   %call65 = call ptr @axm_sb_new()
@@ -26866,7 +26894,7 @@ then59:
   br label %ifend61
 else60:
   %ld68 = load i64, ptr %a1
-  %call69 = call i64 @axm_int_from_str(ptr @axm_str_453)
+  %call69 = call i64 @axm_int_from_str(ptr @axm_str_79)
   %call70 = call i64 @axm_int_eq(i64 %ld68, i64 %call69)
   %cmp71 = icmp ne i64 %call70, 0
   br i1 %cmp71, label %then73, label %else74
@@ -26875,7 +26903,7 @@ ifend61:
   store ptr %ld98, ptr %a44
   br label %ifend47
 then73:
-  %call76 = call i64 @axm_int_from_str(ptr @axm_str_437)
+  %call76 = call i64 @axm_int_from_str(ptr @axm_str_446)
   %call77 = call i64 @axm_int_to_index(i64 %call76)
   %call78 = call i32 @axm_chr(i64 %call77)
   %call79 = call ptr @axm_sb_new()
@@ -26886,7 +26914,7 @@ then73:
   br label %ifend75
 else74:
   %ld82 = load i64, ptr %a1
-  %call83 = call i64 @axm_int_from_str(ptr @axm_str_81)
+  %call83 = call i64 @axm_int_from_str(ptr @axm_str_83)
   %call84 = call i64 @axm_int_eq(i64 %ld82, i64 %call83)
   %cmp85 = icmp ne i64 %call84, 0
   br i1 %cmp85, label %then87, label %else88
@@ -26895,7 +26923,7 @@ ifend75:
   store ptr %ld97, ptr %a58
   br label %ifend61
 then87:
-  %call90 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call90 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call91 = call i64 @axm_int_to_index(i64 %call90)
   %call92 = call i32 @axm_chr(i64 %call91)
   %call93 = call ptr @axm_sb_new()
@@ -26905,7 +26933,7 @@ then87:
   store ptr %call95, ptr %a86
   br label %ifend89
 else88:
-  store ptr @axm_str_363, ptr %a86
+  store ptr @axm_str_372, ptr %a86
   br label %ifend89
 ifend89:
   %ld96 = load ptr, ptr %a86
@@ -26942,7 +26970,7 @@ entry:
   %cmp8 = icmp ne i32 %call7, 0
   br i1 %cmp8, label %then10, label %else11
 then10:
-  call void @axm_trap(ptr @axm_str_454)
+  call void @axm_trap(ptr @axm_str_463)
   unreachable
 else11:
   %ld13 = load ptr, ptr %a1
@@ -26960,7 +26988,7 @@ else11:
   %call25 = call i64 @axm_int_add(i64 %call23, i64 %call24)
   call void @axm_ref_set(ptr %ld21, i64 %call25)
   %ld26 = load i64, ptr %a20
-  %call27 = call i64 @axm_int_from_str(ptr @axm_str_83)
+  %call27 = call i64 @axm_int_from_str(ptr @axm_str_85)
   %call28 = call i64 @axm_int_eq(i64 %ld26, i64 %call27)
   %cmp29 = icmp ne i64 %call28, 0
   br i1 %cmp29, label %then31, label %else32
@@ -26974,7 +27002,7 @@ then31:
   %call37 = call i64 @axm_fn_json_hex4(ptr %ld34, i64 %ld35, ptr %ld36)
   store i64 %call37, ptr %a38
   %ld41 = load i64, ptr %a38
-  %call42 = call i64 @axm_int_from_str(ptr @axm_str_455)
+  %call42 = call i64 @axm_int_from_str(ptr @axm_str_464)
   %call43 = call i32 @axm_int_cmp(i64 %ld41, i64 %call42)
   %cmp44 = icmp ne i32 %call43, 0
   br i1 %cmp44, label %logic_next45, label %logic_short46
@@ -26984,7 +27012,7 @@ else32:
   store ptr %call133, ptr %a134
   %ld135 = load ptr, ptr %a134
   %cast136 = ptrtoint ptr %ld135 to i64
-  %cast137 = ptrtoint ptr @axm_str_363 to i64
+  %cast137 = ptrtoint ptr @axm_str_372 to i64
   %cast138 = inttoptr i64 %cast136 to ptr
   %cast139 = inttoptr i64 %cast137 to ptr
   %call140 = call i64 @axm_str_eq(ptr %cast138, ptr %cast139)
@@ -26999,7 +27027,7 @@ logic_end40:
   br i1 %ld51, label %then53, label %else54
 logic_next45:
   %ld47 = load i64, ptr %a38
-  %call48 = call i64 @axm_int_from_str(ptr @axm_str_456)
+  %call48 = call i64 @axm_int_from_str(ptr @axm_str_465)
   %call49 = call i32 @axm_int_cmp(i64 %ld47, i64 %call48)
   %cmp50 = icmp ne i32 %call49, 2
   store i1 %cmp50, ptr %a39
@@ -27011,14 +27039,14 @@ then53:
   %ld56 = load ptr, ptr %a1
   %ld57 = load i64, ptr %a2
   %ld58 = load ptr, ptr %a3
-  %call59 = call i64 @axm_int_from_str(ptr @axm_str_69)
+  %call59 = call i64 @axm_int_from_str(ptr @axm_str_457)
   %call60 = call i64 @axm_int_to_index(i64 %call59)
   %call61 = call i32 @axm_chr(i64 %call60)
   call void @axm_fn_json_expect(ptr %ld56, i64 %ld57, ptr %ld58, i32 %call61)
   %ld62 = load ptr, ptr %a1
   %ld63 = load i64, ptr %a2
   %ld64 = load ptr, ptr %a3
-  %call65 = call i64 @axm_int_from_str(ptr @axm_str_83)
+  %call65 = call i64 @axm_int_from_str(ptr @axm_str_85)
   %call66 = call i64 @axm_int_to_index(i64 %call65)
   %call67 = call i32 @axm_chr(i64 %call66)
   call void @axm_fn_json_expect(ptr %ld62, i64 %ld63, ptr %ld64, i32 %call67)
@@ -27028,13 +27056,13 @@ then53:
   %call71 = call i64 @axm_fn_json_hex4(ptr %ld68, i64 %ld69, ptr %ld70)
   store i64 %call71, ptr %a72
   %ld75 = load i64, ptr %a72
-  %call76 = call i64 @axm_int_from_str(ptr @axm_str_457)
+  %call76 = call i64 @axm_int_from_str(ptr @axm_str_466)
   %call77 = call i32 @axm_int_cmp(i64 %ld75, i64 %call76)
   %cmp78 = icmp ne i32 %call77, 0
   br i1 %cmp78, label %logic_next79, label %logic_short80
 else54:
   %ld109 = load i64, ptr %a38
-  %call110 = call i64 @axm_int_from_str(ptr @axm_str_457)
+  %call110 = call i64 @axm_int_from_str(ptr @axm_str_466)
   %call111 = call i32 @axm_int_cmp(i64 %ld109, i64 %call110)
   %cmp112 = icmp ne i32 %call111, 0
   br i1 %cmp112, label %logic_next113, label %logic_short114
@@ -27047,7 +27075,7 @@ logic_end74:
   br i1 %ld85, label %then87, label %else88
 logic_next79:
   %ld81 = load i64, ptr %a72
-  %call82 = call i64 @axm_int_from_str(ptr @axm_str_458)
+  %call82 = call i64 @axm_int_from_str(ptr @axm_str_467)
   %call83 = call i32 @axm_int_cmp(i64 %ld81, i64 %call82)
   %cmp84 = icmp ne i32 %call83, 2
   store i1 %cmp84, ptr %a73
@@ -27056,14 +27084,14 @@ logic_short80:
   store i1 false, ptr %a73
   br label %logic_end74
 then87:
-  %call90 = call i64 @axm_int_from_str(ptr @axm_str_200)
+  %call90 = call i64 @axm_int_from_str(ptr @axm_str_210)
   %ld91 = load i64, ptr %a38
-  %call92 = call i64 @axm_int_from_str(ptr @axm_str_455)
+  %call92 = call i64 @axm_int_from_str(ptr @axm_str_464)
   %call93 = call i64 @axm_int_sub(i64 %ld91, i64 %call92)
-  %call94 = call i64 @axm_int_from_str(ptr @axm_str_202)
+  %call94 = call i64 @axm_int_from_str(ptr @axm_str_212)
   %call95 = call i64 @axm_int_mul(i64 %call93, i64 %call94)
   %ld96 = load i64, ptr %a72
-  %call97 = call i64 @axm_int_from_str(ptr @axm_str_457)
+  %call97 = call i64 @axm_int_from_str(ptr @axm_str_466)
   %call98 = call i64 @axm_int_sub(i64 %ld96, i64 %call97)
   %call99 = call i64 @axm_int_add(i64 %call90, i64 %call95)
   %call100 = call i64 @axm_int_add(i64 %call99, i64 %call98)
@@ -27076,7 +27104,7 @@ then87:
   store ptr %call105, ptr %a86
   br label %ifend89
 else88:
-  call void @axm_trap(ptr @axm_str_459)
+  call void @axm_trap(ptr @axm_str_468)
   unreachable
 ifend89:
   %ld106 = load ptr, ptr %a86
@@ -27087,7 +27115,7 @@ logic_end108:
   br i1 %ld119, label %then121, label %else122
 logic_next113:
   %ld115 = load i64, ptr %a38
-  %call116 = call i64 @axm_int_from_str(ptr @axm_str_458)
+  %call116 = call i64 @axm_int_from_str(ptr @axm_str_467)
   %call117 = call i32 @axm_int_cmp(i64 %ld115, i64 %call116)
   %cmp118 = icmp ne i32 %call117, 2
   store i1 %cmp118, ptr %a107
@@ -27096,7 +27124,7 @@ logic_short114:
   store i1 false, ptr %a107
   br label %logic_end108
 then121:
-  call void @axm_trap(ptr @axm_str_460)
+  call void @axm_trap(ptr @axm_str_469)
   unreachable
 else122:
   %ld124 = load i64, ptr %a38
@@ -27113,7 +27141,7 @@ ifend123:
   store ptr %ld130, ptr %a52
   br label %ifend55
 then143:
-  call void @axm_trap(ptr @axm_str_461)
+  call void @axm_trap(ptr @axm_str_470)
   unreachable
 else144:
   %ld146 = load ptr, ptr %a134
@@ -27143,11 +27171,11 @@ entry:
   %ld4 = load ptr, ptr %a1
   %ld5 = load i64, ptr %a2
   %ld6 = load ptr, ptr %a3
-  %call7 = call i64 @axm_int_from_str(ptr @axm_str_431)
+  %call7 = call i64 @axm_int_from_str(ptr @axm_str_440)
   %call8 = call i64 @axm_int_to_index(i64 %call7)
   %call9 = call i32 @axm_chr(i64 %call8)
   call void @axm_fn_json_expect(ptr %ld4, i64 %ld5, ptr %ld6, i32 %call9)
-  store ptr @axm_str_363, ptr %a10
+  store ptr @axm_str_372, ptr %a10
   br label %loop_header11
 loop_header11:
   %ld12 = load ptr, ptr %a3
@@ -27157,7 +27185,7 @@ loop_header11:
   %cmp16 = icmp ne i32 %call15, 0
   br i1 %cmp16, label %then18, label %else19
 then18:
-  call void @axm_trap(ptr @axm_str_462)
+  call void @axm_trap(ptr @axm_str_471)
   unreachable
 else19:
   %ld21 = load ptr, ptr %a1
@@ -27177,7 +27205,7 @@ else19:
   %call35 = call i64 @axm_int_add(i64 %call33, i64 %call34)
   call void @axm_ref_set(ptr %ld31, i64 %call35)
   %ld36 = load i64, ptr %a30
-  %call37 = call i64 @axm_int_from_str(ptr @axm_str_431)
+  %call37 = call i64 @axm_int_from_str(ptr @axm_str_440)
   %call38 = call i64 @axm_int_eq(i64 %ld36, i64 %call37)
   %cmp39 = icmp ne i64 %call38, 0
   br i1 %cmp39, label %then41, label %else42
@@ -27191,7 +27219,7 @@ then41:
   br label %ifend43
 else42:
   %ld45 = load i64, ptr %a30
-  %call46 = call i64 @axm_int_from_str(ptr @axm_str_436)
+  %call46 = call i64 @axm_int_from_str(ptr @axm_str_445)
   %call47 = call i32 @axm_int_cmp(i64 %ld45, i64 %call46)
   %cmp48 = icmp eq i32 %call47, 0
   br i1 %cmp48, label %then49, label %else50
@@ -27200,11 +27228,11 @@ ifend43:
   store ptr %ld71, ptr %a17
   br label %ifend20
 then49:
-  call void @axm_trap(ptr @axm_str_463)
+  call void @axm_trap(ptr @axm_str_472)
   unreachable
 else50:
   %ld52 = load i64, ptr %a30
-  %call53 = call i64 @axm_int_from_str(ptr @axm_str_69)
+  %call53 = call i64 @axm_int_from_str(ptr @axm_str_457)
   %call54 = call i64 @axm_int_eq(i64 %ld52, i64 %call53)
   %cmp55 = icmp ne i64 %call54, 0
   br i1 %cmp55, label %then56, label %else57
@@ -27243,7 +27271,7 @@ entry:
   store i64 %p0, ptr %a1
   %ld2 = load ptr, ptr @axm_g_json_hex_digits
   %ld3 = load i64, ptr %a1
-  %call4 = call i64 @axm_int_from_str(ptr @axm_str_446)
+  %call4 = call i64 @axm_int_from_str(ptr @axm_str_455)
   %call5 = call i64 @axm_int_div(i64 %ld3, i64 %call4)
   %call6 = call i64 @axm_int_to_index(i64 %call5)
   %call7 = call i32 @axm_str_at(ptr %ld2, i64 %call6)
@@ -27253,7 +27281,7 @@ entry:
   %call10 = call ptr @axm_sb_finish(ptr %call8)
   %ld11 = load ptr, ptr @axm_g_json_hex_digits
   %ld12 = load i64, ptr %a1
-  %call13 = call i64 @axm_int_from_str(ptr @axm_str_446)
+  %call13 = call i64 @axm_int_from_str(ptr @axm_str_455)
   %call14 = call i64 @axm_int_mod(i64 %ld12, i64 %call13)
   %call15 = call i64 @axm_int_to_index(i64 %call14)
   %call16 = call i32 @axm_str_at(ptr %ld11, i64 %call15)
@@ -27287,7 +27315,7 @@ entry:
   store i64 %call7, ptr %a8
   %call9 = call i64 @axm_int_from_str(ptr @axm_str_4)
   store i64 %call9, ptr %a10
-  store ptr @axm_str_447, ptr %a11
+  store ptr @axm_str_456, ptr %a11
   br label %loop_header12
 loop_header12:
   %ld13 = load i64, ptr %a10
@@ -27297,7 +27325,7 @@ loop_header12:
   br i1 %cmp16, label %then18, label %else19
 then18:
   %ld21 = load ptr, ptr %a11
-  %call22 = call ptr @axm_str_concat(ptr %ld21, ptr @axm_str_447)
+  %call22 = call ptr @axm_str_concat(ptr %ld21, ptr @axm_str_456)
   store ptr %call22, ptr %a17
   br label %ifend20
 else19:
@@ -27311,7 +27339,7 @@ else19:
   %call30 = call i64 @axm_ord(i32 %ld29)
   store i64 %call30, ptr %a31
   %ld32 = load i64, ptr %a31
-  %call33 = call i64 @axm_int_from_str(ptr @axm_str_431)
+  %call33 = call i64 @axm_int_from_str(ptr @axm_str_440)
   %call34 = call i64 @axm_int_eq(i64 %ld32, i64 %call33)
   %cmp35 = icmp ne i64 %call34, 0
   br i1 %cmp35, label %then36, label %else37
@@ -27324,13 +27352,13 @@ then36:
   %call40 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call41 = call i64 @axm_int_add(i64 %ld39, i64 %call40)
   %ld42 = load ptr, ptr %a11
-  %call43 = call ptr @axm_str_concat(ptr %ld42, ptr @axm_str_464)
+  %call43 = call ptr @axm_str_concat(ptr %ld42, ptr @axm_str_473)
   store i64 %call41, ptr %a10
   store ptr %call43, ptr %a11
   br label %loop_header12
 else37:
   %ld44 = load i64, ptr %a31
-  %call45 = call i64 @axm_int_from_str(ptr @axm_str_69)
+  %call45 = call i64 @axm_int_from_str(ptr @axm_str_457)
   %call46 = call i64 @axm_int_eq(i64 %ld44, i64 %call45)
   %cmp47 = icmp ne i64 %call46, 0
   br i1 %cmp47, label %then48, label %else49
@@ -27341,13 +27369,13 @@ then48:
   %call52 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call53 = call i64 @axm_int_add(i64 %ld51, i64 %call52)
   %ld54 = load ptr, ptr %a11
-  %call55 = call ptr @axm_str_concat(ptr %ld54, ptr @axm_str_465)
+  %call55 = call ptr @axm_str_concat(ptr %ld54, ptr @axm_str_474)
   store i64 %call53, ptr %a10
   store ptr %call55, ptr %a11
   br label %loop_header12
 else49:
   %ld56 = load i64, ptr %a31
-  %call57 = call i64 @axm_int_from_str(ptr @axm_str_199)
+  %call57 = call i64 @axm_int_from_str(ptr @axm_str_209)
   %call58 = call i64 @axm_int_eq(i64 %ld56, i64 %call57)
   %cmp59 = icmp ne i64 %call58, 0
   br i1 %cmp59, label %then60, label %else61
@@ -27358,13 +27386,13 @@ then60:
   %call64 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call65 = call i64 @axm_int_add(i64 %ld63, i64 %call64)
   %ld66 = load ptr, ptr %a11
-  %call67 = call ptr @axm_str_concat(ptr %ld66, ptr @axm_str_466)
+  %call67 = call ptr @axm_str_concat(ptr %ld66, ptr @axm_str_475)
   store i64 %call65, ptr %a10
   store ptr %call67, ptr %a11
   br label %loop_header12
 else61:
   %ld68 = load i64, ptr %a31
-  %call69 = call i64 @axm_int_from_str(ptr @axm_str_452)
+  %call69 = call i64 @axm_int_from_str(ptr @axm_str_462)
   %call70 = call i64 @axm_int_eq(i64 %ld68, i64 %call69)
   %cmp71 = icmp ne i64 %call70, 0
   br i1 %cmp71, label %then72, label %else73
@@ -27375,13 +27403,13 @@ then72:
   %call76 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call77 = call i64 @axm_int_add(i64 %ld75, i64 %call76)
   %ld78 = load ptr, ptr %a11
-  %call79 = call ptr @axm_str_concat(ptr %ld78, ptr @axm_str_467)
+  %call79 = call ptr @axm_str_concat(ptr %ld78, ptr @axm_str_476)
   store i64 %call77, ptr %a10
   store ptr %call79, ptr %a11
   br label %loop_header12
 else73:
   %ld80 = load i64, ptr %a31
-  %call81 = call i64 @axm_int_from_str(ptr @axm_str_235)
+  %call81 = call i64 @axm_int_from_str(ptr @axm_str_246)
   %call82 = call i64 @axm_int_eq(i64 %ld80, i64 %call81)
   %cmp83 = icmp ne i64 %call82, 0
   br i1 %cmp83, label %then84, label %else85
@@ -27392,13 +27420,13 @@ then84:
   %call88 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call89 = call i64 @axm_int_add(i64 %ld87, i64 %call88)
   %ld90 = load ptr, ptr %a11
-  %call91 = call ptr @axm_str_concat(ptr %ld90, ptr @axm_str_468)
+  %call91 = call ptr @axm_str_concat(ptr %ld90, ptr @axm_str_477)
   store i64 %call89, ptr %a10
   store ptr %call91, ptr %a11
   br label %loop_header12
 else85:
   %ld92 = load i64, ptr %a31
-  %call93 = call i64 @axm_int_from_str(ptr @axm_str_437)
+  %call93 = call i64 @axm_int_from_str(ptr @axm_str_446)
   %call94 = call i64 @axm_int_eq(i64 %ld92, i64 %call93)
   %cmp95 = icmp ne i64 %call94, 0
   br i1 %cmp95, label %then96, label %else97
@@ -27409,13 +27437,13 @@ then96:
   %call100 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call101 = call i64 @axm_int_add(i64 %ld99, i64 %call100)
   %ld102 = load ptr, ptr %a11
-  %call103 = call ptr @axm_str_concat(ptr %ld102, ptr @axm_str_469)
+  %call103 = call ptr @axm_str_concat(ptr %ld102, ptr @axm_str_478)
   store i64 %call101, ptr %a10
   store ptr %call103, ptr %a11
   br label %loop_header12
 else97:
   %ld104 = load i64, ptr %a31
-  %call105 = call i64 @axm_int_from_str(ptr @axm_str_234)
+  %call105 = call i64 @axm_int_from_str(ptr @axm_str_245)
   %call106 = call i64 @axm_int_eq(i64 %ld104, i64 %call105)
   %cmp107 = icmp ne i64 %call106, 0
   br i1 %cmp107, label %then108, label %else109
@@ -27426,13 +27454,13 @@ then108:
   %call112 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call113 = call i64 @axm_int_add(i64 %ld111, i64 %call112)
   %ld114 = load ptr, ptr %a11
-  %call115 = call ptr @axm_str_concat(ptr %ld114, ptr @axm_str_470)
+  %call115 = call ptr @axm_str_concat(ptr %ld114, ptr @axm_str_479)
   store i64 %call113, ptr %a10
   store ptr %call115, ptr %a11
   br label %loop_header12
 else109:
   %ld116 = load i64, ptr %a31
-  %call117 = call i64 @axm_int_from_str(ptr @axm_str_436)
+  %call117 = call i64 @axm_int_from_str(ptr @axm_str_445)
   %call118 = call i32 @axm_int_cmp(i64 %ld116, i64 %call117)
   %cmp119 = icmp eq i32 %call118, 0
   br i1 %cmp119, label %then120, label %else121
@@ -27445,7 +27473,7 @@ then120:
   %ld126 = load ptr, ptr %a11
   %ld127 = load i64, ptr %a31
   %call128 = call ptr @axm_fn_json_hex_byte(i64 %ld127)
-  %call129 = call ptr @axm_str_concat(ptr @axm_str_471, ptr %call128)
+  %call129 = call ptr @axm_str_concat(ptr @axm_str_480, ptr %call128)
   %call130 = call ptr @axm_str_concat(ptr %ld126, ptr %call129)
   store i64 %call125, ptr %a10
   store ptr %call130, ptr %a11
@@ -27482,7 +27510,7 @@ entry:
   store ptr %p0, ptr %a1
   %call2 = call i64 @axm_int_from_str(ptr @axm_str_4)
   store i64 %call2, ptr %a3
-  store ptr @axm_str_363, ptr %a4
+  store ptr @axm_str_372, ptr %a4
   br label %loop_header5
 loop_header5:
   %ld6 = load i64, ptr %a3
@@ -27570,7 +27598,7 @@ entry:
   %ld12 = load i64, ptr %a2
   %call13 = call ptr @axm_fn_json_kind(ptr %ld11, i64 %ld12)
   %cast14 = ptrtoint ptr %call13 to i64
-  %cast15 = ptrtoint ptr @axm_str_424 to i64
+  %cast15 = ptrtoint ptr @axm_str_433 to i64
   %cast16 = inttoptr i64 %cast14 to ptr
   %cast17 = inttoptr i64 %cast15 to ptr
   %call18 = call i64 @axm_str_eq(ptr %cast16, ptr %cast17)
@@ -27593,7 +27621,7 @@ then23:
   store i64 0, ptr %a37
   br label %iter_hdr38
 else24:
-  store ptr @axm_str_363, ptr %a22
+  store ptr @axm_str_372, ptr %a22
   br label %ifend25
 ifend25:
   %ld52 = load ptr, ptr %a22
@@ -27609,7 +27637,7 @@ iter_body39:
   %ld43 = load ptr, ptr %a35
   %call44 = call i64 @axm_vec_at(ptr %ld43, i64 %ld41)
   store i64 %call44, ptr %a45
-  %cast46 = ptrtoint ptr @axm_str_472 to i64
+  %cast46 = ptrtoint ptr @axm_str_481 to i64
   %ld47 = load ptr, ptr %a27
   call void @axm_vec_push(ptr %ld47, i64 %cast46)
   %ld48 = load i64, ptr %a37
@@ -27618,7 +27646,7 @@ iter_body39:
   br label %iter_hdr38
 iter_exit40:
   %ld50 = load ptr, ptr %a27
-  %call51 = call ptr @axm_str_join(ptr @axm_str_363, ptr %ld50)
+  %call51 = call ptr @axm_str_join(ptr @axm_str_372, ptr %ld50)
   store ptr %call51, ptr %a22
   br label %ifend25
 loop_header56:
@@ -27662,10 +27690,10 @@ ifend76:
   store ptr %ld147, ptr %a63
   br label %ifend66
 then79:
-  store ptr @axm_str_473, ptr %a78
+  store ptr @axm_str_482, ptr %a78
   br label %ifend81
 else80:
-  store ptr @axm_str_474, ptr %a78
+  store ptr @axm_str_483, ptr %a78
   br label %ifend81
 ifend81:
   %ld82 = load ptr, ptr %a78
@@ -27682,15 +27710,15 @@ ifend87:
   store ptr %ld146, ptr %a73
   br label %ifend76
 then90:
-  store ptr @axm_str_475, ptr %a89
+  store ptr @axm_str_484, ptr %a89
   br label %ifend92
 else91:
-  store ptr @axm_str_476, ptr %a89
+  store ptr @axm_str_485, ptr %a89
   br label %ifend92
 ifend92:
   %ld93 = load ptr, ptr %a89
   %ld94 = load ptr, ptr %a10
-  %call95 = call ptr @axm_str_join(ptr @axm_str_477, ptr %ld94)
+  %call95 = call ptr @axm_str_join(ptr @axm_str_486, ptr %ld94)
   %call96 = call ptr @axm_str_concat(ptr %ld93, ptr %call95)
   %call97 = call ptr @axm_vec_new(i64 0)
   store ptr %call97, ptr %a98
@@ -27711,7 +27739,7 @@ iter_body108:
   %ld112 = load ptr, ptr %a104
   %call113 = call i64 @axm_vec_at(ptr %ld112, i64 %ld110)
   store i64 %call113, ptr %a114
-  %cast115 = ptrtoint ptr @axm_str_472 to i64
+  %cast115 = ptrtoint ptr @axm_str_481 to i64
   %ld116 = load ptr, ptr %a98
   call void @axm_vec_push(ptr %ld116, i64 %cast115)
   %ld117 = load i64, ptr %a106
@@ -27720,40 +27748,40 @@ iter_body108:
   br label %iter_hdr107
 iter_exit109:
   %ld119 = load ptr, ptr %a98
-  %call120 = call ptr @axm_str_join(ptr @axm_str_363, ptr %ld119)
+  %call120 = call ptr @axm_str_join(ptr @axm_str_372, ptr %ld119)
   %ld121 = load i1, ptr %a20
   br i1 %ld121, label %then123, label %else124
 then123:
-  store ptr @axm_str_407, ptr %a122
+  store ptr @axm_str_416, ptr %a122
   br label %ifend125
 else124:
-  store ptr @axm_str_405, ptr %a122
+  store ptr @axm_str_414, ptr %a122
   br label %ifend125
 ifend125:
   %ld126 = load ptr, ptr %a122
   %call127 = call ptr @axm_str_concat(ptr %call120, ptr %ld126)
-  %call128 = call ptr @axm_str_concat(ptr @axm_str_11, ptr %call127)
+  %call128 = call ptr @axm_str_concat(ptr @axm_str_96, ptr %call127)
   %call129 = call ptr @axm_str_concat(ptr %call96, ptr %call128)
   store ptr %call129, ptr %a84
   br label %ifend87
 then132:
-  store ptr @axm_str_406, ptr %a131
+  store ptr @axm_str_415, ptr %a131
   br label %ifend134
 else133:
-  store ptr @axm_str_403, ptr %a131
+  store ptr @axm_str_412, ptr %a131
   br label %ifend134
 ifend134:
   %ld135 = load ptr, ptr %a131
   %ld136 = load ptr, ptr %a10
-  %call137 = call ptr @axm_str_join(ptr @axm_str_404, ptr %ld136)
+  %call137 = call ptr @axm_str_join(ptr @axm_str_413, ptr %ld136)
   %call138 = call ptr @axm_str_concat(ptr %ld135, ptr %call137)
   %ld139 = load i1, ptr %a20
   br i1 %ld139, label %then141, label %else142
 then141:
-  store ptr @axm_str_407, ptr %a140
+  store ptr @axm_str_416, ptr %a140
   br label %ifend143
 else142:
-  store ptr @axm_str_405, ptr %a140
+  store ptr @axm_str_414, ptr %a140
   br label %ifend143
 ifend143:
   %ld144 = load ptr, ptr %a140
@@ -27788,10 +27816,10 @@ ifend159:
   store i64 %call191, ptr %a55
   br label %loop_header56
 then166:
-  store ptr @axm_str_478, ptr %a165
+  store ptr @axm_str_487, ptr %a165
   br label %ifend168
 else167:
-  store ptr @axm_str_408, ptr %a165
+  store ptr @axm_str_417, ptr %a165
   br label %ifend168
 ifend168:
   %ld169 = load ptr, ptr %a165
@@ -27838,19 +27866,19 @@ entry:
   store ptr %call11, ptr %a12
   %ld13 = load ptr, ptr %a8
   %cast14 = ptrtoint ptr %ld13 to i64
-  %cast15 = ptrtoint ptr @axm_str_402 to i64
+  %cast15 = ptrtoint ptr @axm_str_411 to i64
   %cast16 = inttoptr i64 %cast14 to ptr
   %cast17 = inttoptr i64 %cast15 to ptr
   %call18 = call i64 @axm_str_eq(ptr %cast16, ptr %cast17)
   %cmp19 = icmp ne i64 %call18, 0
   br i1 %cmp19, label %then21, label %else22
 then21:
-  store ptr @axm_str_402, ptr %a20
+  store ptr @axm_str_411, ptr %a20
   br label %ifend23
 else22:
   %ld24 = load ptr, ptr %a8
   %cast25 = ptrtoint ptr %ld24 to i64
-  %cast26 = ptrtoint ptr @axm_str_412 to i64
+  %cast26 = ptrtoint ptr @axm_str_421 to i64
   %cast27 = inttoptr i64 %cast25 to ptr
   %cast28 = inttoptr i64 %cast26 to ptr
   %call29 = call i64 @axm_str_eq(ptr %cast27, ptr %cast28)
@@ -27866,7 +27894,7 @@ then32:
 else33:
   %ld36 = load ptr, ptr %a8
   %cast37 = ptrtoint ptr %ld36 to i64
-  %cast38 = ptrtoint ptr @axm_str_411 to i64
+  %cast38 = ptrtoint ptr @axm_str_420 to i64
   %cast39 = inttoptr i64 %cast37 to ptr
   %cast40 = inttoptr i64 %cast38 to ptr
   %call41 = call i64 @axm_str_eq(ptr %cast39, ptr %cast40)
@@ -27883,7 +27911,7 @@ then44:
 else45:
   %ld48 = load ptr, ptr %a8
   %cast49 = ptrtoint ptr %ld48 to i64
-  %cast50 = ptrtoint ptr @axm_str_410 to i64
+  %cast50 = ptrtoint ptr @axm_str_419 to i64
   %cast51 = inttoptr i64 %cast49 to ptr
   %cast52 = inttoptr i64 %cast50 to ptr
   %call53 = call i64 @axm_str_eq(ptr %cast51, ptr %cast52)
@@ -27942,57 +27970,57 @@ entry:
   %a36 = alloca i64
   call void @axm_fn_debug_audit_reset()
   %call1 = call i64 @axm_int_from_str(ptr @axm_str_8)
-  %call2 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_479, ptr @axm_str_480, i64 %call1, ptr @axm_str_481)
+  %call2 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_488, ptr @axm_str_489, i64 %call1, ptr @axm_str_490)
   %call3 = call i64 @axm_int_from_str(ptr @axm_str_9)
-  call void @axm_fn_debug_audit_mark(ptr @axm_str_482, ptr @axm_str_479, ptr @axm_str_480, i64 %call3, ptr @axm_str_481)
+  call void @axm_fn_debug_audit_mark(ptr @axm_str_491, ptr @axm_str_488, ptr @axm_str_489, i64 %call3, ptr @axm_str_490)
   %call4 = call i1 @axm_fn_test_cuda_runtime_and_kernel()
   %call5 = call i64 @axm_int_from_str(ptr @axm_str_3)
-  call void @axm_fn_debug_audit_check_always(i1 %call4, ptr @axm_str_479, ptr @axm_str_483, ptr @axm_str_480, i64 %call5, ptr @axm_str_481)
+  call void @axm_fn_debug_audit_check_always(i1 %call4, ptr @axm_str_488, ptr @axm_str_492, ptr @axm_str_489, i64 %call5, ptr @axm_str_490)
   call void @axm_fn_debug_audit_watch_end()
-  %call6 = call i64 @axm_int_from_str(ptr @axm_str_199)
-  %call7 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_484, ptr @axm_str_480, i64 %call6, ptr @axm_str_481)
-  %call8 = call i64 @axm_int_from_str(ptr @axm_str_234)
-  call void @axm_fn_debug_audit_mark(ptr @axm_str_482, ptr @axm_str_484, ptr @axm_str_480, i64 %call8, ptr @axm_str_481)
+  %call6 = call i64 @axm_int_from_str(ptr @axm_str_209)
+  %call7 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_493, ptr @axm_str_489, i64 %call6, ptr @axm_str_490)
+  %call8 = call i64 @axm_int_from_str(ptr @axm_str_245)
+  call void @axm_fn_debug_audit_mark(ptr @axm_str_491, ptr @axm_str_493, ptr @axm_str_489, i64 %call8, ptr @axm_str_490)
   %call9 = call i1 @axm_fn_test_tensor_f64_backend()
-  %call10 = call i64 @axm_int_from_str(ptr @axm_str_235)
-  call void @axm_fn_debug_audit_check_always(i1 %call9, ptr @axm_str_484, ptr @axm_str_485, ptr @axm_str_480, i64 %call10, ptr @axm_str_481)
+  %call10 = call i64 @axm_int_from_str(ptr @axm_str_246)
+  call void @axm_fn_debug_audit_check_always(i1 %call9, ptr @axm_str_493, ptr @axm_str_494, ptr @axm_str_489, i64 %call10, ptr @axm_str_490)
   call void @axm_fn_debug_audit_watch_end()
-  %call11 = call i64 @axm_int_from_str(ptr @axm_str_452)
-  %call12 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_486, ptr @axm_str_480, i64 %call11, ptr @axm_str_481)
-  %call13 = call i64 @axm_int_from_str(ptr @axm_str_437)
-  call void @axm_fn_debug_audit_mark(ptr @axm_str_482, ptr @axm_str_486, ptr @axm_str_480, i64 %call13, ptr @axm_str_481)
+  %call11 = call i64 @axm_int_from_str(ptr @axm_str_462)
+  %call12 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_495, ptr @axm_str_489, i64 %call11, ptr @axm_str_490)
+  %call13 = call i64 @axm_int_from_str(ptr @axm_str_446)
+  call void @axm_fn_debug_audit_mark(ptr @axm_str_491, ptr @axm_str_495, ptr @axm_str_489, i64 %call13, ptr @axm_str_490)
   %call14 = call i1 @axm_fn_test_tensor_f32_backend()
-  %call15 = call i64 @axm_int_from_str(ptr @axm_str_488)
-  call void @axm_fn_debug_audit_check_always(i1 %call14, ptr @axm_str_486, ptr @axm_str_487, ptr @axm_str_480, i64 %call15, ptr @axm_str_481)
+  %call15 = call i64 @axm_int_from_str(ptr @axm_str_497)
+  call void @axm_fn_debug_audit_check_always(i1 %call14, ptr @axm_str_495, ptr @axm_str_496, ptr @axm_str_489, i64 %call15, ptr @axm_str_490)
   call void @axm_fn_debug_audit_watch_end()
-  %call16 = call i64 @axm_int_from_str(ptr @axm_str_446)
-  %call17 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_489, ptr @axm_str_480, i64 %call16, ptr @axm_str_481)
-  %call18 = call i64 @axm_int_from_str(ptr @axm_str_490)
-  call void @axm_fn_debug_audit_mark(ptr @axm_str_482, ptr @axm_str_489, ptr @axm_str_480, i64 %call18, ptr @axm_str_481)
+  %call16 = call i64 @axm_int_from_str(ptr @axm_str_455)
+  %call17 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_498, ptr @axm_str_489, i64 %call16, ptr @axm_str_490)
+  %call18 = call i64 @axm_int_from_str(ptr @axm_str_499)
+  call void @axm_fn_debug_audit_mark(ptr @axm_str_491, ptr @axm_str_498, ptr @axm_str_489, i64 %call18, ptr @axm_str_490)
   %call19 = call i1 @axm_fn_test_tensor_auto_mode()
-  %call20 = call i64 @axm_int_from_str(ptr @axm_str_492)
-  call void @axm_fn_debug_audit_check_always(i1 %call19, ptr @axm_str_489, ptr @axm_str_491, ptr @axm_str_480, i64 %call20, ptr @axm_str_481)
+  %call20 = call i64 @axm_int_from_str(ptr @axm_str_501)
+  call void @axm_fn_debug_audit_check_always(i1 %call19, ptr @axm_str_498, ptr @axm_str_500, ptr @axm_str_489, i64 %call20, ptr @axm_str_490)
   call void @axm_fn_debug_audit_watch_end()
-  %call21 = call i64 @axm_int_from_str(ptr @axm_str_494)
-  %call22 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_493, ptr @axm_str_480, i64 %call21, ptr @axm_str_481)
-  %call23 = call i64 @axm_int_from_str(ptr @axm_str_495)
-  call void @axm_fn_debug_audit_mark(ptr @axm_str_482, ptr @axm_str_493, ptr @axm_str_480, i64 %call23, ptr @axm_str_481)
+  %call21 = call i64 @axm_int_from_str(ptr @axm_str_503)
+  %call22 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_502, ptr @axm_str_489, i64 %call21, ptr @axm_str_490)
+  %call23 = call i64 @axm_int_from_str(ptr @axm_str_504)
+  call void @axm_fn_debug_audit_mark(ptr @axm_str_491, ptr @axm_str_502, ptr @axm_str_489, i64 %call23, ptr @axm_str_490)
   %call24 = call i1 @axm_fn_test_tensor_f16_cpu()
-  %call25 = call i64 @axm_int_from_str(ptr @axm_str_497)
-  call void @axm_fn_debug_audit_check_always(i1 %call24, ptr @axm_str_493, ptr @axm_str_496, ptr @axm_str_480, i64 %call25, ptr @axm_str_481)
+  %call25 = call i64 @axm_int_from_str(ptr @axm_str_506)
+  call void @axm_fn_debug_audit_check_always(i1 %call24, ptr @axm_str_502, ptr @axm_str_505, ptr @axm_str_489, i64 %call25, ptr @axm_str_490)
   call void @axm_fn_debug_audit_watch_end()
-  %call26 = call i64 @axm_int_from_str(ptr @axm_str_499)
-  %call27 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_498, ptr @axm_str_480, i64 %call26, ptr @axm_str_481)
-  %call28 = call i64 @axm_int_from_str(ptr @axm_str_500)
-  call void @axm_fn_debug_audit_mark(ptr @axm_str_482, ptr @axm_str_498, ptr @axm_str_480, i64 %call28, ptr @axm_str_481)
+  %call26 = call i64 @axm_int_from_str(ptr @axm_str_508)
+  %call27 = call i64 @axm_fn_debug_audit_watch_begin(ptr @axm_str_507, ptr @axm_str_489, i64 %call26, ptr @axm_str_490)
+  %call28 = call i64 @axm_int_from_str(ptr @axm_str_17)
+  call void @axm_fn_debug_audit_mark(ptr @axm_str_491, ptr @axm_str_507, ptr @axm_str_489, i64 %call28, ptr @axm_str_490)
   %call29 = call i1 @axm_fn_test_tensor_f16_cuda()
-  %call30 = call i64 @axm_int_from_str(ptr @axm_str_19)
-  call void @axm_fn_debug_audit_check_always(i1 %call29, ptr @axm_str_498, ptr @axm_str_501, ptr @axm_str_480, i64 %call30, ptr @axm_str_481)
+  %call30 = call i64 @axm_int_from_str(ptr @axm_str_20)
+  call void @axm_fn_debug_audit_check_always(i1 %call29, ptr @axm_str_507, ptr @axm_str_509, ptr @axm_str_489, i64 %call30, ptr @axm_str_490)
   call void @axm_fn_debug_audit_watch_end()
   %call31 = call ptr @axm_fn_debug_audit_dump(i1 true)
   call void @axm_print_str(ptr %call31)
-  call void @axm_print_str(ptr @axm_str_11)
-  call void @axm_fn_debug_audit_save_report(ptr @axm_str_363)
+  call void @axm_print_str(ptr @axm_str_96)
+  call void @axm_fn_debug_audit_save_report(ptr @axm_str_372)
   %call32 = call i64 @axm_fn_debug_audit_failure_count()
   %call33 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call34 = call i64 @axm_int_eq(i64 %call32, i64 %call33)
@@ -28022,8 +28050,6 @@ declare i64 @axm_int_to_index(i64)
 
 declare void @axm_vec_set(ptr, i64, i64)
 
-declare void @axm_eprint_str(ptr)
-
 declare i64 @axm_str_starts_with(ptr, ptr)
 
 declare i64 @axm_cuda_compile(ptr, ptr)
@@ -28043,6 +28069,8 @@ declare i64 @axm_int_add(i64, i64)
 declare ptr @axm_vec_new(i64)
 
 declare void @axm_vec_push(ptr, i64)
+
+declare void @axm_eprint_str(ptr)
 
 declare i64 @axm_int_to_fixed(i64, i64, i64)
 
@@ -28204,13 +28232,13 @@ entry:
   %a26 = alloca ptr
   %a13 = alloca ptr
   %a8 = alloca ptr
-  %cast1 = ptrtoint ptr @axm_str_31 to i64
+  %cast1 = ptrtoint ptr @axm_str_28 to i64
   %call2 = call ptr @axm_ref_new(i64 %cast1)
   store ptr %call2, ptr @axm_g_tensor_backend_mode
   %call3 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call4 = call ptr @axm_ref_new(i64 %call3)
   store ptr %call4, ptr @axm_g_cuda_module_handle
-  %call5 = call i64 @axm_int_from_str(ptr @axm_str_502)
+  %call5 = call i64 @axm_int_from_str(ptr @axm_str_510)
   store i64 %call5, ptr @axm_g_audit_max_value_len
   %call6 = call ptr @axm_closure_new(i64 0, ptr @axm_tc_2)
   %call7 = call ptr @axm_map_new(ptr %call6)
@@ -28228,10 +28256,10 @@ entry:
   %call17 = call i64 @axm_int_from_str(ptr @axm_str_4)
   %call18 = call ptr @axm_ref_new(i64 %call17)
   store ptr %call18, ptr @axm_g_audit_failure_count
-  %cast19 = ptrtoint ptr @axm_str_363 to i64
+  %cast19 = ptrtoint ptr @axm_str_372 to i64
   %call20 = call ptr @axm_ref_new(i64 %cast19)
   store ptr %call20, ptr @axm_g_audit_last_failure
-  %call21 = call i64 @axm_int_from_str(ptr @axm_str_324)
+  %call21 = call i64 @axm_int_from_str(ptr @axm_str_206)
   %call22 = call ptr @axm_ref_new(i64 %call21)
   store ptr %call22, ptr @axm_g_audit_max_events
   %cast23 = zext i1 false to i64
@@ -28261,7 +28289,7 @@ entry:
   store ptr null, ptr %a41
   %ld42 = load ptr, ptr %a41
   store ptr %ld42, ptr @axm_g_json_none_bool
-  store ptr @axm_str_503, ptr @axm_g_json_hex_digits
+  store ptr @axm_str_511, ptr @axm_g_json_hex_digits
   %call43 = call i64 @axm_fn_main()
   %call44 = call i64 @axm_int_to_i64(i64 %call43)
   %cast45 = trunc i64 %call44 to i32
