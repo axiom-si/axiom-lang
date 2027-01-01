@@ -66,6 +66,13 @@ Namespace CodeGen
                 parseFailed = True
                 parseDiagnostics.AddRange(annotationBag.Items)
             End If
+
+            ' Compile-time validation of self-verification annotations ([@invariant], [@shape], ...).
+            Dim verifierBag As New DiagnosticBag(firstFile)
+            CodeGen.Verification.AnnotationVerifier.Validate(parsedUnits, verifierBag)
+            parseDiagnostics.AddRange(verifierBag.Items)
+            If verifierBag.HasErrors Then parseFailed = True
+
             If parseFailed Then
                 Return New AxiomIrResult(False, firstProgram, parseDiagnostics, Nothing, Nothing, Nothing, annotations)
             End If
