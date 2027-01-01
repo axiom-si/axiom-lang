@@ -6,10 +6,11 @@ target triple = "x86_64-pc-windows-msvc"
 @axm_str_1 = internal unnamed_addr constant [5 x i8] c"true\00"
 @axm_str_2 = internal unnamed_addr constant [6 x i8] c"false\00"
 @axm_str_3 = internal unnamed_addr constant [25 x i8] c"match: no clause matched\00"
-@axm_str_4 = internal unnamed_addr constant [2 x i8] c"2\00"
-@axm_str_5 = internal unnamed_addr constant [2 x i8] c"3\00"
-@axm_str_6 = internal unnamed_addr constant [2 x i8] c"\0A\00"
-@axm_str_7 = internal unnamed_addr constant [2 x i8] c"1\00"
+@axm_str_4 = internal unnamed_addr constant [6 x i8] c"E1007\00"
+@axm_str_5 = internal unnamed_addr constant [2 x i8] c"2\00"
+@axm_str_6 = internal unnamed_addr constant [2 x i8] c"3\00"
+@axm_str_7 = internal unnamed_addr constant [2 x i8] c"\0A\00"
+@axm_str_8 = internal unnamed_addr constant [2 x i8] c"1\00"
 
 declare i32 @putchar(i32)
 
@@ -238,7 +239,7 @@ match_case56:
   store i64 %call63, ptr %a4
   br label %match_end5
 match_next57:
-  call void @axm_trap(ptr @axm_str_3)
+  call void @axm_trap_code(ptr @axm_str_4, ptr @axm_str_3)
   unreachable
 }
 
@@ -249,7 +250,7 @@ declare i64 @axm_int_add(i64, i64)
 
 declare i64 @axm_int_neg(i64)
 
-declare void @axm_trap(ptr)
+declare void @axm_trap_code(ptr, ptr)
 
 define dso_local i32 @main() {
 entry:
@@ -258,11 +259,11 @@ entry:
   %a42 = alloca i1
   %a37 = alloca i64
   %a36 = alloca ptr
-  %call1 = call i64 @axm_int_from_str(ptr @axm_str_4)
+  %call1 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call2 = call ptr @axm_tuple_new(i64 2)
   call void @axm_tuple_set(ptr %call2, i64 0, i64 0)
   call void @axm_tuple_set(ptr %call2, i64 1, i64 %call1)
-  %call3 = call i64 @axm_int_from_str(ptr @axm_str_5)
+  %call3 = call i64 @axm_int_from_str(ptr @axm_str_6)
   %call4 = call ptr @axm_tuple_new(i64 2)
   call void @axm_tuple_set(ptr %call4, i64 0, i64 0)
   call void @axm_tuple_set(ptr %call4, i64 1, i64 %call3)
@@ -281,12 +282,12 @@ entry:
   call void @axm_tf_1(ptr %call11, i64 %call10)
   %call12 = call ptr @axm_sb_finish(ptr %call11)
   call void @axm_print_str(ptr %call12)
-  call void @axm_print_str(ptr @axm_str_6)
-  %call13 = call i64 @axm_int_from_str(ptr @axm_str_4)
+  call void @axm_print_str(ptr @axm_str_7)
+  %call13 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call14 = call ptr @axm_tuple_new(i64 2)
   call void @axm_tuple_set(ptr %call14, i64 0, i64 0)
   call void @axm_tuple_set(ptr %call14, i64 1, i64 %call13)
-  %call15 = call i64 @axm_int_from_str(ptr @axm_str_4)
+  %call15 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call16 = call ptr @axm_tuple_new(i64 2)
   call void @axm_tuple_set(ptr %call16, i64 0, i64 0)
   call void @axm_tuple_set(ptr %call16, i64 1, i64 %call15)
@@ -299,12 +300,12 @@ entry:
   call void @axm_tf_3(ptr %call21, i64 %cast22)
   %call23 = call ptr @axm_sb_finish(ptr %call21)
   call void @axm_print_str(ptr %call23)
-  call void @axm_print_str(ptr @axm_str_6)
-  %call24 = call i64 @axm_int_from_str(ptr @axm_str_7)
+  call void @axm_print_str(ptr @axm_str_7)
+  %call24 = call i64 @axm_int_from_str(ptr @axm_str_8)
   %call25 = call ptr @axm_tuple_new(i64 2)
   call void @axm_tuple_set(ptr %call25, i64 0, i64 0)
   call void @axm_tuple_set(ptr %call25, i64 1, i64 %call24)
-  %call26 = call i64 @axm_int_from_str(ptr @axm_str_4)
+  %call26 = call i64 @axm_int_from_str(ptr @axm_str_5)
   %call27 = call ptr @axm_tuple_new(i64 2)
   call void @axm_tuple_set(ptr %call27, i64 0, i64 0)
   call void @axm_tuple_set(ptr %call27, i64 1, i64 %call26)
@@ -317,7 +318,7 @@ entry:
   call void @axm_tf_5(ptr %call32, i64 %cast33)
   %call34 = call ptr @axm_sb_finish(ptr %call32)
   call void @axm_print_str(ptr %call34)
-  call void @axm_print_str(ptr @axm_str_6)
+  call void @axm_print_str(ptr @axm_str_7)
   %call35 = call ptr @axm_tuple_new(i64 1)
   call void @axm_tuple_set(ptr %call35, i64 0, i64 1)
   store ptr %call35, ptr %a36
@@ -332,7 +333,7 @@ match_end38:
   call void @axm_tf_1(ptr %call70, i64 %ld69)
   %call71 = call ptr @axm_sb_finish(ptr %call70)
   call void @axm_print_str(ptr %call71)
-  call void @axm_print_str(ptr @axm_str_6)
+  call void @axm_print_str(ptr @axm_str_7)
   ret i32 0
 pcond_match43:
   store i1 true, ptr %a42
@@ -341,7 +342,7 @@ pcond_end44:
   %ld45 = load i1, ptr %a42
   br i1 %ld45, label %match_case46, label %match_next47
 match_case46:
-  %call48 = call i64 @axm_int_from_str(ptr @axm_str_7)
+  %call48 = call i64 @axm_int_from_str(ptr @axm_str_8)
   store i64 %call48, ptr %a37
   br label %match_end38
 match_next47:
@@ -357,7 +358,7 @@ pcond_end54:
   %ld55 = load i1, ptr %a52
   br i1 %ld55, label %match_case56, label %match_next57
 match_case56:
-  %call58 = call i64 @axm_int_from_str(ptr @axm_str_4)
+  %call58 = call i64 @axm_int_from_str(ptr @axm_str_5)
   store i64 %call58, ptr %a37
   br label %match_end38
 match_next57:
@@ -373,11 +374,11 @@ pcond_end64:
   %ld65 = load i1, ptr %a62
   br i1 %ld65, label %match_case66, label %match_next67
 match_case66:
-  %call68 = call i64 @axm_int_from_str(ptr @axm_str_5)
+  %call68 = call i64 @axm_int_from_str(ptr @axm_str_6)
   store i64 %call68, ptr %a37
   br label %match_end38
 match_next67:
-  call void @axm_trap(ptr @axm_str_3)
+  call void @axm_trap_code(ptr @axm_str_4, ptr @axm_str_3)
   unreachable
 }
 

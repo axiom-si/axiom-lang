@@ -1684,29 +1684,33 @@ try {
     $pcaInteropText = [System.IO.File]::ReadAllText($j.outputs.interopModule)
     Check "PCA interop pins Double arrays" ($pcaInteropText -like "*Public Sub pca_fit(*samples As Double()*" -and $pcaInteropText -like "*GCHandle.Alloc*GCHandleType.Pinned*")
 
-    if (Test-Path (Join-Path $vbDemoDir "bin")) { Remove-Item (Join-Path $vbDemoDir "bin") -Recurse -Force }
-    if (Test-Path (Join-Path $vbDemoDir "obj")) { Remove-Item (Join-Path $vbDemoDir "obj") -Recurse -Force }
+    # The plain PCA VB consumer (VbPcaDemo) was replaced by the tensor and SIMD
+    # variants (sections 12p and 15); skip the consumer when the project is absent.
+    if (Test-Path $vbDemoProj) {
+        if (Test-Path (Join-Path $vbDemoDir "bin")) { Remove-Item (Join-Path $vbDemoDir "bin") -Recurse -Force }
+        if (Test-Path (Join-Path $vbDemoDir "obj")) { Remove-Item (Join-Path $vbDemoDir "obj") -Recurse -Force }
 
-    $dotnetExe = (Get-Command dotnet).Source
-    $demoBuild = Invoke-Cmd $dotnetExe @("build", $vbDemoProj, "-v", "minimal", "--nologo", "-m:1") $here $demoTemp
-    Check "VB PCA demo builds" ($demoBuild.ExitCode -eq 0)
-    if ($demoBuild.ExitCode -ne 0) {
-        Write-Host $demoBuild.StdOut
-        Write-Host $demoBuild.StdErr
-    } else {
-        $demoExe = Join-Path $vbDemoDir "bin\Debug\net10.0\VbPcaDemo.exe"
-        Check "VB PCA demo exe exists" (Test-Path $demoExe)
-        if (Test-Path $demoExe) {
-            $demoRun = Invoke-Cmd $demoExe @() $vbDemoDir $demoTemp
-            Check "VB PCA demo exits 0" ($demoRun.ExitCode -eq 0)
-            $demoOut = $demoRun.StdOut
-            Check "VB PCA demo reads Iris 150x4" ($demoOut -like "*Rows: 150, Features (d): 4, Components (k): 4*")
-            Check "VB PCA demo means" ($demoOut -like "*D1:     5.84333333*" -and $demoOut -like "*D4:     1.19933333*")
-            Check "VB PCA demo PC1 ratio" ($demoOut -like "*PC1     4.20005343     0.92461872     0.92461872*")
-            Check "VB PCA demo PC2 ratio" ($demoOut -like "*PC2     0.24105294     0.05306648     0.97768521*")
-            Check "VB PCA demo loadings" ($demoOut -like "*PC1: 0.36138659  -0.08452251  0.85667061  0.35828920*")
-            Check "VB PCA demo scores" ($demoOut -like "*-2.68412563*0.31939725*Iris-setosa*")
-            Check "VB PCA demo self checks" ($demoOut -like "*PCA demo checks: 30, failures: 0*")
+        $dotnetExe = (Get-Command dotnet).Source
+        $demoBuild = Invoke-Cmd $dotnetExe @("build", $vbDemoProj, "-v", "minimal", "--nologo", "-m:1") $here $demoTemp
+        Check "VB PCA demo builds" ($demoBuild.ExitCode -eq 0)
+        if ($demoBuild.ExitCode -ne 0) {
+            Write-Host $demoBuild.StdOut
+            Write-Host $demoBuild.StdErr
+        } else {
+            $demoExe = Join-Path $vbDemoDir "bin\Debug\net10.0\VbPcaDemo.exe"
+            Check "VB PCA demo exe exists" (Test-Path $demoExe)
+            if (Test-Path $demoExe) {
+                $demoRun = Invoke-Cmd $demoExe @() $vbDemoDir $demoTemp
+                Check "VB PCA demo exits 0" ($demoRun.ExitCode -eq 0)
+                $demoOut = $demoRun.StdOut
+                Check "VB PCA demo reads Iris 150x4" ($demoOut -like "*Rows: 150, Features (d): 4, Components (k): 4*")
+                Check "VB PCA demo means" ($demoOut -like "*D1:     5.84333333*" -and $demoOut -like "*D4:     1.19933333*")
+                Check "VB PCA demo PC1 ratio" ($demoOut -like "*PC1     4.20005343     0.92461872     0.92461872*")
+                Check "VB PCA demo PC2 ratio" ($demoOut -like "*PC2     0.24105294     0.05306648     0.97768521*")
+                Check "VB PCA demo loadings" ($demoOut -like "*PC1: 0.36138659  -0.08452251  0.85667061  0.35828920*")
+                Check "VB PCA demo scores" ($demoOut -like "*-2.68412563*0.31939725*Iris-setosa*")
+                Check "VB PCA demo self checks" ($demoOut -like "*PCA demo checks: 30, failures: 0*")
+            }
         }
     }
 } finally {

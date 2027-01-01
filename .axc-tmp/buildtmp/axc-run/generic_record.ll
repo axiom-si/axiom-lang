@@ -11,6 +11,7 @@ target triple = "x86_64-pc-windows-msvc"
 @axm_str_6 = internal unnamed_addr constant [2 x i8] c"5\00"
 @axm_str_7 = internal unnamed_addr constant [2 x i8] c"1\00"
 @axm_str_8 = internal unnamed_addr constant [25 x i8] c"match: no clause matched\00"
+@axm_str_9 = internal unnamed_addr constant [6 x i8] c"E1007\00"
 
 declare i32 @putchar(i32)
 
@@ -203,7 +204,7 @@ match_case18:
   store i64 %call24, ptr %a13
   br label %match_end14
 match_next19:
-  call void @axm_trap(ptr @axm_str_8)
+  call void @axm_trap_code(ptr @axm_str_9, ptr @axm_str_8)
   unreachable
 }
 
@@ -231,4 +232,4 @@ declare void @axm_print_str(ptr)
 
 declare i64 @axm_int_add(i64, i64)
 
-declare void @axm_trap(ptr)
+declare void @axm_trap_code(ptr, ptr)
