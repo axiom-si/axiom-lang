@@ -98,8 +98,8 @@ Namespace CodeGen.Verification
                     Continue For
                 End If
                 Dim spec = DirectCast(arg, String)
-                Dim bracketIdx = spec.IndexOf "["c
-                If bracketIdx <= 0 OrElse Not spec.Contains "]"c Then
+                Dim bracketIdx = spec.IndexOf("[")
+                If bracketIdx <= 0 OrElse Not spec.Contains("]") Then
                     diags.AddError(DiagnosticCodes.AnnotationExpressionInvalid, ann.Span,
                                    "[@shape] spec '" & spec & "' must be 'param [dim1 dim2 ...]'",
                                    "example: [@shape ""x [n d]""]")

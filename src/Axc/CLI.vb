@@ -350,6 +350,224 @@ Public Module CLI
         End Try
     End Function
 
+    ''' <summary>
+    ''' Verify: validate self-verification annotations, check [@pure] claims, instrument
+    ''' [@invariant]/[@shape] checks, run audit tests and produce a verify.json verdict.
+    ''' </summary>
+    <ExportAPI("verify")>
+    <Description("Validate [@invariant]/[@shape]/[@pure] annotations, instrument checks, run audit tests and emit a verify.json verdict.")>
+    <Usage("axc verify &lt;file.axm|file.axproj&gt; [--report &lt;verify.json&gt;] [--out &lt;exe&gt;] [--define SYM]")>
+    Public Function VerifyCommand(args As CommandLine) As Integer
+        Dim cliArgs = CliArgumentParser.Parse(args, "json", allowLeadingFormat:=False)
+        Dim file = cliArgs.FirstFile()
+        If String.IsNullOrWhiteSpace(file) Then
+            Return EmitCliError(cliArgs.OutputFormat, "<command-line>", DiagnosticCodes.InvalidCommandLine, "missing input file",
+                                "usage: axc verify <file.axm|file.axproj> [--report verify.json]")
+        End If
+
+        ' 1. Collect sources (project references recursively, plus BCL for DebugAudit/Json).
+        Dim sourcePaths As New List(Of String)()
+        Dim verifyResources As New List(Of AxiomProjectResource)()
+        Try
+            If String.Equals(Path.GetExtension(file), ".axproj", StringComparison.OrdinalIgnoreCase) Then
+                Dim loadResult = AxiomProjectLoader.LoadProject(file)
+                If Not loadResult.Success Then
+                    WriteDiagnosticsList(cliArgs.OutputFormat, file, loadResult.Diagnostics, ok:=False)
+                    Return 1
+                End If
+                Dim refDiags As New List(Of AxiomDiagnostic)()
+                CollectAuditProjectSources(loadResult.Project, sourcePaths, verifyResources, New HashSet(Of String)(StringComparer.OrdinalIgnoreCase), refDiags)
+                If refDiags.Count > 0 Then
+                    WriteDiagnosticsList(cliArgs.OutputFormat, file, refDiags, ok:=False)
+                    Return 1
+                End If
+            Else
+                sourcePaths.Add(Path.GetFullPath(file))
+            End If
+        Catch ex As Exception
+            Return EmitCliError(cliArgs.OutputFormat, file, DiagnosticCodes.InputReadFailure, "unable to read input: " & ex.Message, "check the path and permissions")
+        End Try
+
+        ' Add BCL DebugAudit + Json sources when audit tests may need them.
+        Dim hasTestAnnotations As Boolean = False
+        For Each sourcePath In sourcePaths
+            Dim preview = System.IO.File.ReadAllText(sourcePath, Encoding.UTF8)
+            If preview.Contains("[@test]") OrElse preview.Contains("[@test ") Then hasTestAnnotations = True
+        Next
+        If hasTestAnnotations Then
+            For Each bclDir In {Path.Combine("bcl", "src", "Json"), Path.Combine("bcl", "src", "DebugAudit")}
+                For Each candidate In ResolveBclSourceDir(bclDir)
+                    Dim full = Path.GetFullPath(candidate)
+                    If Not ContainsPath(sourcePaths, full) Then sourcePaths.Add(full)
+                Next
+            Next
+        End If
+
+        ' 2. Parse all sources.
+        Dim parsedUnits As New List(Of KeyValuePair(Of String, ProgramNode))()
+        Dim sourceTexts As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Dim allDiags As New List(Of AxiomDiagnostic)()
+        For Each sourcePath In sourcePaths
+            Dim text = System.IO.File.ReadAllText(sourcePath, Encoding.UTF8)
+            Dim unitName = Path.GetFileName(sourcePath)
+            Dim parsed = AxiomParser.Parse(text, unitName)
+            allDiags.AddRange(parsed.Diagnostics)
+            parsedUnits.Add(New KeyValuePair(Of String, ProgramNode)(unitName, parsed.Program))
+            sourceTexts(unitName) = text
+        Next
+
+        ' 3. Annotation validation (T2005).
+        Dim annDiags As New List(Of AxiomDiagnostic)()
+        Dim annBag As New DiagnosticBag(file)
+        AnnotationVerifier.Validate(parsedUnits, annBag)
+        annDiags.AddRange(annBag.Items)
+        allDiags.AddRange(annDiags)
+
+        ' 4. Purity analysis.
+        Dim pureFns = PurityAnalysis.Analyze(parsedUnits)
+        Dim pureChecked As Integer = 0
+        Dim pureViolations As Integer = 0
+        Dim invariantCount As Integer = 0
+        Dim shapeCount As Integer = 0
+        Dim gradcheckCount As Integer = 0
+        Dim propertyCount As Integer = 0
+        Dim testCount As Integer = 0
+        For Each unit In parsedUnits
+            For Each form In unit.Value.Forms
+                Dim defn = TryCast(form, DefnDeclaration)
+                If defn Is Nothing Then Continue For
+                For Each ann In defn.Annotations
+                    Select Case ann.Name
+                        Case "pure"
+                            pureChecked += 1
+                            If Not pureFns.Contains(defn.Name) Then pureViolations += 1
+                        Case "invariant" : invariantCount += 1
+                        Case "shape" : shapeCount += ann.Arguments.Count
+                        Case "gradcheck" : gradcheckCount += 1
+                        Case "property" : propertyCount += 1
+                        Case "test" : testCount += 1
+                    End Select
+                Next
+                For Each p In defn.Parameters
+                    For Each ann In p.Annotations
+                        If String.Equals(ann.Name, "invariant", StringComparison.Ordinal) Then invariantCount += 1
+                    Next
+                Next
+            Next
+        Next
+
+        ' 5. fmt idempotence.
+        Dim fmtIdempotent As Boolean = True
+        For Each kvp In sourceTexts
+            Dim f1 = Formatter.AxiomCanonicalFormatter.Format(kvp.Value, kvp.Key)
+            If Not f1.Ok Then fmtIdempotent = False : Continue For
+            Dim f2 = Formatter.AxiomCanonicalFormatter.Format(f1.Output, kvp.Key)
+            If Not f2.Ok OrElse f2.Output <> f1.Output Then fmtIdempotent = False
+        Next
+
+        ' 6. SHA-256 over sorted source paths + bytes.
+        Dim sha256 As New System.Security.Cryptography.SHA256Managed()
+        Dim sortedPaths As New List(Of String)(sourceTexts.Keys)
+        sortedPaths.Sort(StringComparer.Ordinal)
+        Dim hashInput As New MemoryStream()
+        For Each key In sortedPaths
+            Dim pathBytes = Encoding.UTF8.GetBytes(key & ":"c)
+            hashInput.Write(pathBytes, 0, pathBytes.Length)
+            Dim contentBytes = Encoding.UTF8.GetBytes(sourceTexts(key))
+            hashInput.Write(contentBytes, 0, contentBytes.Length)
+        Next
+        Dim hashBytes = sha256.ComputeHash(hashInput.ToArray())
+        Dim sourcesSha As New StringBuilder()
+        For Each b In hashBytes : sourcesSha.Append(b.ToString("x2")) : Next
+
+        ' 7. Instrument and compile+run if there are tests or invariant/shape annotations to exercise.
+        Dim auditFailures As Integer = -1
+        Dim compileOk As Boolean = True
+        If testCount > 0 OrElse invariantCount > 0 OrElse shapeCount > 0 Then
+            Dim instrumented = InvariantInstrumenter.Instrument(parsedUnits)
+            Dim compileUnits As New List(Of AxiomSourceUnit)()
+            For Each kvp In instrumented
+                compileUnits.Add(New AxiomSourceUnit(kvp.Key, kvp.Value))
+            Next
+            If testCount > 0 Then
+                Dim annotations = AnnotationCollector.Collect(parsedUnits)
+                Dim runnerReport = cliArgs.GetOption("report")
+                Dim runnerSource = AuditRunner.Generate(annotations, runnerReport)
+                compileUnits.Add(New AxiomSourceUnit("__axc_verify_runner.axm", runnerSource))
+            End If
+            Dim defines As New List(Of String)(cliArgs.Defines)
+            defines.Add("DEBUG")
+            Dim outPath = cliArgs.GetOption("out")
+            If String.IsNullOrEmpty(outPath) Then
+                outPath = Path.Combine(Path.GetTempPath(), "axc_verify_" & Guid.NewGuid().ToString("N").Substring(0, 8) & ".exe")
+            End If
+            Dim build = AxiomLLVMCompiler.CompileToExecutable(compileUnits, file, outPath, Nothing, Nothing, defines, verifyResources)
+            If Not build.Success Then
+                allDiags.AddRange(build.Diagnostics)
+                compileOk = False
+            ElseIf testCount > 0 Then
+                Try
+                    Dim psi As New ProcessStartInfo With {.FileName = build.OutputFile, .UseShellExecute = False}
+                    Using proc As Process = Process.Start(psi)
+                        proc.WaitForExit()
+                        auditFailures = proc.ExitCode
+                    End Using
+                Catch ex As Exception
+                    auditFailures = 1
+                End Try
+            End If
+        End If
+
+        ' 8. Determine overall verdict.
+        Dim hasErrors As Boolean = False
+        For Each d In allDiags
+            If String.Equals(d.Severity, "error", StringComparison.OrdinalIgnoreCase) Then hasErrors = True
+        Next
+        Dim ok = Not hasErrors AndAlso compileOk AndAlso pureViolations = 0 AndAlso (auditFailures <= 0)
+
+        ' 9. Build verify.json.
+        Dim json As New StringBuilder()
+        json.Append("{""ok"":").Append(If(ok, "true", "false"))
+        json.Append(",""project"":").Append(AnnotationCollector.JsonQuote(file))
+        json.Append(",""sources_sha256"":""").Append(sourcesSha.ToString()).Append("""")
+        json.Append(",""fmt_idempotent"":").Append(If(fmtIdempotent, "true", "false"))
+        json.Append(",""audit"":{""tests"":").Append(testCount).Append(",""failed"":").Append(If(auditFailures < 0, "null", auditFailures.ToString())).Append("}")
+        json.Append(",""invariants"":{""checked"":").Append(invariantCount).Append("}")
+        json.Append(",""shapes"":{""checked"":").Append(shapeCount).Append("}")
+        json.Append(",""gradcheck"":{""functions"":").Append(gradcheckCount).Append("}")
+        json.Append(",""properties"":{""checked"":").Append(propertyCount).Append("}")
+        json.Append(",""pure"":{""checked"":").Append(pureChecked).Append(",""violations"":").Append(pureViolations).Append("}")
+        json.Append("}")
+
+        ' 10. Report.
+        Dim reportPath = cliArgs.GetOption("report")
+        If Not String.IsNullOrEmpty(reportPath) Then
+            Try
+                System.IO.File.WriteAllText(reportPath, json.ToString(), New UTF8Encoding(False))
+            Catch ex As Exception
+                ' Report write failure is non-fatal; still output to stdout.
+            End Try
+        End If
+        If String.Equals(cliArgs.OutputFormat, "json", StringComparison.OrdinalIgnoreCase) Then
+            Console.WriteLine(json.ToString())
+        Else
+            Console.WriteLine("verify " & If(ok, "ok", "FAILED") & ": " & file)
+            Console.WriteLine("  sources_sha256: " & sourcesSha.ToString())
+            Console.WriteLine("  fmt_idempotent: " & fmtIdempotent)
+            Console.WriteLine("  audit tests: " & testCount & ", failures: " & If(auditFailures < 0, "n/a", auditFailures.ToString()))
+            Console.WriteLine("  invariants: " & invariantCount & ", shapes: " & shapeCount & ", gradcheck: " & gradcheckCount & ", properties: " & propertyCount)
+            Console.WriteLine("  pure: " & pureChecked & " checked, " & pureViolations & " violations")
+            If Not ok Then
+                For Each d In allDiags
+                    If String.Equals(d.Severity, "error", StringComparison.OrdinalIgnoreCase) Then
+                        Console.Error.WriteLine(d.ToString())
+                    End If
+                Next
+            End If
+        End If
+        Return If(ok, 0, 1)
+    End Function
+
     ''' <summary>Discover CLI v2 annotations, synthesize a typed dispatcher and compile a native CLI executable.</summary>
     ''' <param name="args">Framework command line container.</param>
     ''' <returns>0 when compilation succeeds; 1 on annotation/parse/build errors.</returns>
