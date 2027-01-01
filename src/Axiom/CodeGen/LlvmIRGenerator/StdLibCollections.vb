@@ -77,7 +77,7 @@ Namespace CodeGen
                 Case "len"
                     RequireStdArgCount(name, expr, 1, 1)
                     Dim t = InferExpr(expr.Arguments(0), scope)
-                    If Not (t.IsStr OrElse t.IsVec OrElse t.IsList OrElse t.IsSet OrElse t.IsMap OrElse (t.IsHandle AndAlso (t.HandleName = "Heap" OrElse t.HandleName = "Deque"))) Then
+                    If Not (t.IsStr OrElse t.IsVec OrElse t.IsArray OrElse t.IsList OrElse t.IsSet OrElse t.IsMap OrElse (t.IsHandle AndAlso (t.HandleName = "Heap" OrElse t.HandleName = "Deque"))) Then
                         Fail(expr.Arguments(0).Span, DiagnosticCodes.IRTypeMismatch, "len is not defined for " & t.Describe(), Nothing)
                     End If
                     result = AxType.IntegerType(IRType.I64)
@@ -357,7 +357,7 @@ Namespace CodeGen
         ' Emission
         ' -----------------------------------------------------------------
 
-        Private Function ArrayElemSize(t As AxType) As Integer
+        Friend Function ArrayElemSize(t As AxType) As Integer
             If t.Kind = AxKind.Bool Then Return 1
             If t.Kind = AxKind.IntValue Then Return Math.Max(1, CInt(t.IRType.BitWidth / 8))
             If t.Kind = AxKind.Float Then Return If(t.IRType.Kind = IRTypeKind.Float32, 4, 8)
@@ -384,7 +384,7 @@ Namespace CodeGen
                     Dim elemSize = ArrayElemSize(elemT)
                     Dim n64 = EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
                     Dim byteCount = EmitBinary(ctx, IRBinaryOp.Mul, n64, IRConstant.Int(elemSize, 64), IRType.I64)
-                    Dim buf = CallRuntime(ctx, "axm_alloc", IRType.Ptr, byteCount)
+                    Dim buf = CallRuntime(ctx, "axm_arr_new", IRType.Ptr, byteCount, n64, IRConstant.Int(elemSize, 64))
                     ' Fill the allocated buffer with the initial value.
                     Dim iSlot = EmitAlloca(ctx, IRType.I64, "arridx")
                     EmitStore(ctx, iSlot, IRType.I64, IRConstant.Int(0, 64))
@@ -446,6 +446,8 @@ Namespace CodeGen
                         fnName = "axm_str_len"
                     ElseIf t.IsVec Then
                         fnName = "axm_vec_len"
+                    ElseIf t.IsArray Then
+                        fnName = "axm_arr_len"
                     ElseIf t.IsList Then
                         fnName = "axm_list_len"
                     ElseIf t.IsSet Then

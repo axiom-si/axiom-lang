@@ -1,0 +1,9 @@
+(use io [println])
+(defn find_first (xs (Vec Int)) (p Int) -> Int
+  (block search
+    (for (i (range 0 (len xs)))
+      (when (= (at xs i) p)
+        (return_from search i)))
+    -1))
+(println (find_first [5 3 9] 9))
+(println (find_first [5 3 9] 7))

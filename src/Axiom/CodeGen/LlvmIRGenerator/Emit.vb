@@ -148,6 +148,9 @@ Namespace CodeGen
                             CallRuntimeVoid(ctx, "axm_tuple_set", tup, IRConstant.Int(j, 64), word)
                         Next
                         callArgs.Add(tup)
+                    ElseIf IsBigIntType(pt) Then
+                        ' C ABI passes AXIOM Int as a plain int64_t; internal Int is a boxed bignum word.
+                        callArgs.Add(CallRuntime(ctx, "axm_int_from_i64", IRType.I64, paramReg))
                     Else
                         callArgs.Add(paramReg)
                     End If
@@ -158,6 +161,9 @@ Namespace CodeGen
                     EmitCall(ctx, IRType.Void, New IRGlobalRef(sig.IRName), callArgs)
                 Else
                     result = EmitCall(ctx, sig.ReturnType.IRType, New IRGlobalRef(sig.IRName), callArgs)
+                    If IsBigIntType(sig.ReturnType) Then
+                        result = CallRuntime(ctx, "axm_int_to_i64", IRType.I64, result)
+                    End If
                 End If
 
                 If sig.ReturnType.IsVoid Then
@@ -382,7 +388,11 @@ Namespace CodeGen
                     End If
                     If Not ctx.BlockTerminated AndAlso mainSig.ReturnType.IsInteger AndAlso result IsNot Nothing Then
                         Dim retVal As IRValue = result
-                        If mainSig.ReturnType.IRType.BitWidth > 32 Then
+                        If IsBigIntType(mainSig.ReturnType) Then
+                            ' Int is a boxed bignum word: convert to the numeric value before narrowing.
+                            Dim asI64 = CallRuntime(ctx, "axm_int_to_i64", IRType.I64, result)
+                            retVal = EmitCast(ctx, IRCastOp.Trunc, asI64, IRType.I64, IRType.I32)
+                        ElseIf mainSig.ReturnType.IRType.BitWidth > 32 Then
                             retVal = EmitCast(ctx, IRCastOp.Trunc, result, mainSig.ReturnType.IRType, IRType.I32)
                         ElseIf mainSig.ReturnType.IRType.BitWidth < 32 Then
                             retVal = EmitCast(ctx, IRCastOp.SExt, result, mainSig.ReturnType.IRType, IRType.I32)
@@ -789,6 +799,15 @@ Namespace CodeGen
             Dim whenExpr = TryCast(expr, WhenExprNode)
             If whenExpr IsNot Nothing Then Return EmitWhen(ctx, whenExpr)
 
+            Dim doExpr = TryCast(expr, DoExprNode)
+            If doExpr IsNot Nothing Then Return EmitDo(ctx, doExpr)
+
+            Dim blockExpr = TryCast(expr, BlockExprNode)
+            If blockExpr IsNot Nothing Then Return EmitBlock(ctx, blockExpr)
+
+            Dim returnFromExpr = TryCast(expr, ReturnFromExprNode)
+            If returnFromExpr IsNot Nothing Then Return EmitReturnFrom(ctx, returnFromExpr)
+
             Dim letExpr = TryCast(expr, LetExprNode)
             If letExpr IsNot Nothing Then Return EmitLet(ctx, letExpr)
 
@@ -856,6 +875,13 @@ Namespace CodeGen
         End Function
 
         Private Function EmitCallExpr(ctx As FunctionContext, callExpr As CallExprNode) As IRValue
+            Dim polyClone As FnExprNode = Nothing
+            If _polyCallClones.TryGetValue(callExpr, polyClone) Then
+                Dim closurePoly = EmitFnExpr(ctx, polyClone)
+                Dim fnTypePoly = TypeOfExpr(polyClone)
+                Dim argValsPoly = EvalArgs(ctx, callExpr)
+                Return EmitClosureCall(ctx, closurePoly, fnTypePoly, argValsPoly)
+            End If
             Dim fieldCallee = TryCast(callExpr.Callee, NameExprNode)
             If fieldCallee IsNot Nothing AndAlso fieldCallee.Kind = IdentifierKind.FieldAccessor AndAlso fieldCallee.Text.Length > 1 Then
                 Dim fieldName = fieldCallee.Text.Substring(1)
@@ -1484,9 +1510,65 @@ Namespace CodeGen
             Return Nothing
         End Function
 
+        Private Function EmitBlock(ctx As FunctionContext, expr As BlockExprNode) As IRValue
+            Dim resType = TypeOfExpr(expr)
+            Dim resultSlot As IRRegister = Nothing
+            If Not resType.IsVoid Then resultSlot = EmitAlloca(ctx, resType.IRType, "blockres")
+            Dim exitBlock = NewBlock(ctx, "block_exit")
+            Dim blockCtx As New BlockContext With {
+                .Label = expr.Label,
+                .ExitLabel = exitBlock.Label,
+                .ResultSlot = resultSlot,
+                .ResultType = resType
+            }
+            ctx.BlockStack.Push(blockCtx)
+            ctx.PushScope()
+            Dim bodyValue = EmitExprList(ctx, expr.Body)
+            ctx.PopScope()
+            ctx.BlockStack.Pop()
+            If Not ctx.BlockTerminated Then
+                If resultSlot IsNot Nothing Then EmitStore(ctx, resultSlot, resType.IRType, bodyValue)
+                EmitBr(ctx, exitBlock.Label)
+            End If
+            SwitchBlock(ctx, exitBlock)
+            If resType.IsBottom Then
+                EmitRawUnreachable(ctx)
+                Return Nothing
+            End If
+            If resultSlot IsNot Nothing Then Return EmitLoad(ctx, resultSlot, resType.IRType)
+            Return Nothing
+        End Function
+
+        Private Function EmitReturnFrom(ctx As FunctionContext, expr As ReturnFromExprNode) As IRValue
+            Dim target As BlockContext = Nothing
+            For Each bc In ctx.BlockStack
+                If String.Equals(bc.Label, expr.Label, StringComparison.Ordinal) Then
+                    target = bc
+                    Exit For
+                End If
+            Next
+            If target Is Nothing Then
+                Fail(expr.Span, DiagnosticCodes.IRUnsupported, "return-from has no active block target", "wrap it in a matching (block label ...)")
+            End If
+            Dim value = EmitExpr(ctx, expr.Value)
+            If target.ResultSlot IsNot Nothing Then
+                EmitStore(ctx, target.ResultSlot, target.ResultType.IRType, value)
+            End If
+            EmitBr(ctx, target.ExitLabel)
+            Return Nothing
+        End Function
+
+        Private Function EmitDo(ctx As FunctionContext, expr As DoExprNode) As IRValue
+            Return EmitExprList(ctx, expr.Body)
+        End Function
+
         Private Function EmitLet(ctx As FunctionContext, expr As LetExprNode) As IRValue
             ctx.PushScope()
             For Each binding In expr.Bindings
+                If Not binding.IsRebind AndAlso binding.TypeAnnotation Is Nothing AndAlso TryGetIdentityLambda(binding.Value) IsNot Nothing Then
+                    ' Polymorphic identity let binding is inlined at each call site; no runtime slot is created.
+                    Continue For
+                End If
                 Dim value = EmitExpr(ctx, binding.Value)
                 Dim bt = TypeOfExpr(binding.Value)
                 Dim slot = EmitAlloca(ctx, bt.IRType, "let")

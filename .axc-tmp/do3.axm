@@ -1,0 +1,2 @@
+(use io [println])
+(do (+ 1 2) 3)

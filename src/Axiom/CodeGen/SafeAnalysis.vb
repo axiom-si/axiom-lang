@@ -126,6 +126,21 @@ Namespace CodeGen
                 Return ok
             End If
 
+            Dim doExpr = TryCast(expr, DoExprNode)
+            If doExpr IsNot Nothing Then
+                Return CheckSafeList(doExpr.Body, facts, summaries, diags)
+            End If
+
+            Dim blockExpr = TryCast(expr, BlockExprNode)
+            If blockExpr IsNot Nothing Then
+                Return CheckSafeList(blockExpr.Body, facts, summaries, diags)
+            End If
+
+            Dim rfExpr = TryCast(expr, ReturnFromExprNode)
+            If rfExpr IsNot Nothing Then
+                Return CheckSafeExpr(rfExpr.Value, facts, summaries, diags)
+            End If
+
             Dim letExpr = TryCast(expr, LetExprNode)
             If letExpr IsNot Nothing Then
                 Dim ok = True

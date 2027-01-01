@@ -7,3 +7,6 @@
 [submodule "unet"]
 	path = unet
 	url = https://github.com/axiom-si/unet.git
+[submodule "chatgpt"]
+	path = chatgpt
+	url = https://github.com/axiom-si/chatgpt.git

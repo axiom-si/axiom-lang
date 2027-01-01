@@ -11,6 +11,7 @@ Namespace CodeGen.Models
         Public Property RegCounter As Integer
         Public ReadOnly Property Scopes As New List(Of Dictionary(Of String, VariableSlot))()
         Public ReadOnly Property LoopStack As New Stack(Of LoopContext)()
+        Public ReadOnly Property BlockStack As New Stack(Of BlockContext)()
 
         Public Sub New(fn As IRFunction, entryBlock As IRBasicBlock)
             Me.Fn = fn

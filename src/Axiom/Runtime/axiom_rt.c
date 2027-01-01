@@ -850,6 +850,47 @@ AXM_EXPORT int64_t axm_rat_from_f64(double d) {
 }
 
 
+typedef struct AxArrMeta {
+    void* ptr;
+    int64_t len;
+    int64_t elemSize;
+    struct AxArrMeta* next;
+} AxArrMeta;
+
+static AxArrMeta* g_arr_meta = NULL;
+
+AXM_EXPORT void* axm_arr_new(int64_t bytes, int64_t n, int64_t elemSize) {
+    if (n < 0 || bytes < 0) axm_trap_code("E1007", "arr: negative length");
+    void* p = calloc(1, (size_t)(bytes > 0 ? bytes : 1));
+    if (!p) axm_trap("out of memory");
+    AxArrMeta* meta = (AxArrMeta*)malloc(sizeof(AxArrMeta));
+    if (!meta) axm_trap("out of memory");
+    meta->ptr = p;
+    meta->len = n;
+    meta->elemSize = elemSize;
+    meta->next = g_arr_meta;
+    g_arr_meta = meta;
+    return p;
+}
+
+AXM_EXPORT void axm_arr_check(void* p, int64_t idx, int64_t elemSize) {
+    for (AxArrMeta* m = g_arr_meta; m != NULL; m = m->next) {
+        if (m->ptr == p) {
+            if (idx < 0 || idx >= m->len) axm_trap_code("E1005", "arr: index out of bounds");
+            return;
+        }
+    }
+    (void)elemSize; /* external caller-provided buffer: no length metadata */
+}
+
+AXM_EXPORT int64_t axm_arr_len(void* p) {
+    for (AxArrMeta* m = g_arr_meta; m != NULL; m = m->next) {
+        if (m->ptr == p) return m->len;
+    }
+    axm_trap_code("E1007", "len: external Arr buffer has no length metadata");
+    return 0;
+}
+
 AXM_EXPORT void* axm_alloc(int64_t bytes) {
     if (bytes < 0) axm_trap("negative allocation size");
     size_t n = (size_t)(bytes > 0 ? bytes : 1);

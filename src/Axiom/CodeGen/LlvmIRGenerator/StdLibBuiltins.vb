@@ -258,11 +258,13 @@ Namespace CodeGen
                         value = CallRuntime(ctx, "axm_int_pow", IRType.I64, args(0), args(1))
                     ElseIf t.IsInteger Then
                         Dim aw = EmitToWord(ctx, args(0), t)
-                        Dim w = CallRuntime(ctx, "axm_pow_i64", IRType.I64, aw, args(1))
+                        Dim expI64 = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                        Dim w = CallRuntime(ctx, "axm_pow_i64", IRType.I64, aw, expI64)
                         value = EmitFromWord(ctx, w, t)
                     Else
                         Dim d = ToDoubleValue(ctx, args(0), t)
-                        Dim r = CallRuntime(ctx, "axm_pow_f64", IRType.Double, d, args(1))
+                        Dim expI64 = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                        Dim r = CallRuntime(ctx, "axm_pow_f64", IRType.Double, d, expI64)
                         value = FromDoubleValue(ctx, r, t)
                     End If
                 Case "gcd", "lcm"

@@ -1,0 +1,16 @@
+(use io [println])
+(defn f (n Int) -> Int
+  (block b
+    (when (> n 5) (return_from b 100))
+    (+ n 1)))
+(println (f 2))
+(println (f 9))
+(defn g (n Int) -> Int
+  (block outer
+    (for (i (range 0 5))
+      (block inner
+        (when (= i n) (return_from outer (* i 10)))
+        (when (= i 3) (return_from inner 0))))
+    -1))
+(println (g 2))
+(println (g 4))

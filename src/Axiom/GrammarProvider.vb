@@ -8,7 +8,8 @@ Public Module GrammarProvider
         Dim reservedWords As String() = {
             "def", "defn", "data", "record", "use", "module", "if", "when", "guard",
             "let", "fn", "loop", "recur", "for", "for_collect", "while",
-            "match", "and", "or", "set!", "cond", "else", "_", "as", "at", "->", "true", "false"
+            "match", "and", "or", "set!", "cond", "else", "_", "as", "at", "->", "do",
+            "block", "return_from", "true", "false"
         }
 
         Dim rules As New Dictionary(Of String, String) From {
@@ -23,7 +24,7 @@ Public Module GrammarProvider
             {"field", "type | (ident type)"},
             {"type", "Uident | () | (-> type* type) | (Tuple type*) | (Uident type*) | ident"},
             {"literal", "number | string | char | true | false | ()"},
-            {"expr", "literal | ident | qualid | () | (expr expr*) | (at expr+) | (if expr expr expr) | (when expr expr+) | (let (binding*) expr+) | (fn (fparam*) [-> type] expr+) | (loop (binding*) expr+) | (recur expr*) | (for (pattern expr) expr+) | (for_collect (pattern expr) expr) | (while expr expr+) | (match expr clause+) | (cond (expr expr)* (else expr)) | (and expr*) | (or expr*) | (set! place expr) | [expr*] | {expr*} | #{expr*}"},
+            {"expr", "literal | ident | qualid | () | (expr expr*) | (do expr+) | (block ident expr+) | (return_from ident expr) | (at expr+) | (if expr expr expr) | (when expr expr+) | (let (binding*) expr+) | (fn (fparam*) [-> type] expr+) | (loop (binding*) expr+) | (recur expr*) | (for (pattern expr) expr+) | (for_collect (pattern expr) expr) | (while expr expr+) | (match expr clause+) | (cond (expr expr)* (else expr)) | (and expr*) | (or expr*) | (set! place expr) | [expr*] | {expr*} | #{expr*}"},
             {"binding", "(ident expr) | (ident type expr)"},
             {"clause", "(pattern expr+)"},
             {"pattern", "_ | ident | literal | Uident | (Uident pattern*) | (pattern+) | (as ident pattern) | (guard pattern expr)"},

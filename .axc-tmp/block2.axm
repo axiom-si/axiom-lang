@@ -1,0 +1,4 @@
+(defn f (n Int) -> Int
+  (block out
+    (loop ((i 0))
+      (if (< i n) (return_from out i) 0))))

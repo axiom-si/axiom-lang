@@ -35,6 +35,11 @@ function Check([string]$Name, [bool]$Condition) {
     }
 }
 
+function Test-OutputPath([string]$Path) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    return (Test-Path $Path)
+}
+
 function Quote-Arg([string]$Value) {
     if ($Value -match '[\s"]') {
         return '"' + ($Value -replace '"', '\"') + '"'
@@ -271,10 +276,10 @@ try {
     $r = Invoke-Axc @("run", $exit42, "--out", (Join-Path $tmpDir "exit42.exe"))
     Check "run propagates AXIOM main exit code" ($r.ExitCode -eq 42)
 
-    $r = Invoke-Axc @("build", $features, "--out", (Join-Path $tmpDir "unsupported.exe"), "--ir-out", (Join-Path $tmpDir "unsupported.ll"), "--diags=json")
-    Check "unsupported backend exit 1" ($r.ExitCode -eq 1)
+    $r = Invoke-Axc @("build", $features, "--out", (Join-Path $tmpDir "features.exe"), "--ir-out", (Join-Path $tmpDir "features.ll"), "--diags=json")
+    Check "features fixture builds" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
-    Check "unsupported backend reports G0001" ((Get-Codes $j) -contains "G0001")
+    Check "features fixture build ok" ($j.ok -eq $true)
 
     $r = Invoke-Axc @("build", $missingElse, "--out", (Join-Path $tmpDir "bad.exe"), "--ir-out", (Join-Path $tmpDir "bad.ll"), "--diags=json")
     Check "build parse error exit 1" ($r.ExitCode -eq 1)
@@ -464,11 +469,11 @@ try {
     Check "axproj build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "axproj sources recursive/excluded" ((@($j.sources) -join ",") -eq "core.axm,extra.axm,text.axm")
     Check "axproj project metadata in json" ($j.project.name -eq "MathLib" -and $j.project.version -eq "1.0.0")
-    Check "axproj dll exists" (Test-Path $j.outputs.dll)
-    Check "axproj static lib exists" (Test-Path $j.outputs.staticLibrary)
-    Check "axproj obj exists" (Test-Path $j.outputs.object)
-    Check "axproj ir exists" (Test-Path $j.outputs.ir)
-    Check "axproj interop module exists" (Test-Path $j.outputs.interopModule)
+    Check "axproj dll exists" (Test-OutputPath $j.outputs.dll)
+    Check "axproj static lib exists" (Test-OutputPath $j.outputs.staticLibrary)
+    Check "axproj obj exists" (Test-OutputPath $j.outputs.object)
+    Check "axproj ir exists" (Test-OutputPath $j.outputs.ir)
+    Check "axproj interop module exists" (Test-OutputPath $j.outputs.interopModule)
 
     $exportNames = @($j.exports | ForEach-Object { $_.name })
     Check "axproj exports filter keeps listed APIs" (($exportNames -contains "add") -and ($exportNames -contains "toggle") -and ($exportNames -contains "describe"))
@@ -547,7 +552,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "SimdLib axproj build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "SimdLib sources" ((@($j.sources) -join ",") -eq "simd.axm")
-    Check "SimdLib dll/lib/ir/interop exist" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "SimdLib dll/lib/ir/interop exist" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     $simdLibIr = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "SimdLib IR vector load/store" ($simdLibIr -like '*load <4 x double>, ptr*' -and $simdLibIr -like '*store <4 x double> %*')
     Check "SimdLib IR fma/sqrt intrinsics" ($simdLibIr -like '*@llvm.sqrt.f64*')
@@ -602,7 +607,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL CSV build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL CSV sources" ((@($j.sources) -join ",") -eq "csv_access.axm,csv_constants.axm,csv_encode.axm,csv_io.axm,csv_parse.axm")
-    Check "BCL CSV outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
+    Check "BCL CSV outputs lib/obj/ir exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir))
     Check "BCL CSV emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule) -and -not (Test-Path (Join-Path $bclCsvBin "Axiom.BCL.Csv.dll")) -and -not (Test-Path (Join-Path $bclCsvBin "Axiom.BCL.CsvInterop.vb")))
     $bclCsvIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL CSV IR exports csv APIs" ($bclCsvIrText -like '*define dso_local ptr @axm_fn_csv_parse*' -and $bclCsvIrText -like '*define dso_local ptr @axm_fn_csv_read_file*' -and $bclCsvIrText -like '*define dso_local ptr @axm_fn_csv_encode*')
@@ -612,7 +617,7 @@ try {
     Check "CsvTest AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "CsvTest AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "CsvTest AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "CsvTest AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "CsvTest exports 9 APIs" (@($j.exports).Count -eq 9)
     $csvTestIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "CsvTest IR declares referenced BCL functions" ($csvTestIrText -like '*declare ptr @axm_impl_csv_read_file*' -and $csvTestIrText -like '*declare i64 @axm_impl_csv_row_count*')
@@ -667,7 +672,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL DataFrame build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL DataFrame sources" ((@($j.sources) -join ",") -eq "df_access.axm,df_construct.axm,df_group.axm,df_helpers.axm,df_io.axm,df_summary.axm,df_transform.axm")
-    Check "BCL DataFrame outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
+    Check "BCL DataFrame outputs lib/obj/ir exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir))
     Check "BCL DataFrame emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclDfIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL DataFrame IR exports df APIs" ($bclDfIrText -like '*define dso_local ptr @axm_fn_df_from_csv*' -and $bclDfIrText -like '*define dso_local ptr @axm_fn_df_select*' -and $bclDfIrText -like '*define dso_local ptr @axm_fn_df_group_mean_f64*')
@@ -677,7 +682,7 @@ try {
     Check "DataFrame demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "DataFrame demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "DataFrame demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "DataFrame demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "DataFrame demo exports 15 APIs" (@($j.exports).Count -eq 15)
     $dfDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "DataFrame demo IR declares referenced BCL functions" ($dfDemoIrText -like '*declare ptr @axm_impl_df_from_csv*' -and $dfDemoIrText -like '*declare ptr @axm_impl_df_filter*' -and $dfDemoIrText -like '*declare ptr @axm_impl_df_from_csv_text*')
@@ -728,7 +733,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Stats build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Stats sources" ((@($j.sources) -join ",") -eq "stats_descriptive.axm,stats_df.axm,stats_dist.axm,stats_fisher.axm,stats_special.axm,stats_ttest.axm")
-    Check "BCL Stats outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
+    Check "BCL Stats outputs lib/obj/ir exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir))
     Check "BCL Stats emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclStIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Stats IR exports t-test/FDR APIs" ($bclStIrText -like '*define dso_local %AxmRec_TTestResult @axm_fn_stats_t_test_student*' -and $bclStIrText -like '*define dso_local ptr @axm_fn_stats_fdr_bh*' -and $bclStIrText -like '*define dso_local double @axm_fn_stats_t_pvalue_two_sided*')
@@ -739,7 +744,7 @@ try {
     Check "Stats demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Stats demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Stats demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Stats demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Stats demo exports 13 APIs" (@($j.exports).Count -eq 13)
     $stDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Stats demo IR declares BCL functions" ($stDemoIrText -like '*declare ptr @axm_impl_df_from_csv*' -and $stDemoIrText -like '*declare ptr @axm_impl_stats_t_test_ind*' -and $stDemoIrText -like '*declare ptr @axm_impl_stats_t_test_df_groups*')
@@ -790,7 +795,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Tensor build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Tensor sources" ((@($j.sources) -join ",") -eq "tensor_backend.axm,tensor_f16_codec.axm,tensor_f16_core.axm,tensor_f16_create.axm,tensor_f16_linalg.axm,tensor_f16_meta.axm,tensor_f16_ops.axm,tensor_f16_reduce.axm,tensor_f32_core.axm,tensor_f32_create.axm,tensor_f32_linalg.axm,tensor_f32_meta.axm,tensor_f32_ops.axm,tensor_f32_reduce.axm,tensor_f64_core.axm,tensor_f64_create.axm,tensor_f64_linalg.axm,tensor_f64_meta.axm,tensor_f64_ops.axm,tensor_f64_reduce.axm,tensor_shape.axm")
-    Check "BCL Tensor outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
+    Check "BCL Tensor outputs lib/obj/ir exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir))
     Check "BCL Tensor emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclTnIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Tensor IR exports FP64/FP32/FP16 tensor APIs" ($bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f64_matmul*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f64_softmax*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f32_add*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f32_matmul*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f16_add*' -and $bclTnIrText -like '*define dso_local ptr @axm_fn_tensor_f16_softmax*')
@@ -800,7 +805,7 @@ try {
     Check "Tensor demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Tensor demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Tensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Tensor demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Tensor demo exports 17 APIs" (@($j.exports).Count -eq 17)
     $tnDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Tensor demo IR declares referenced BCL functions" ($tnDemoIrText -like '*declare ptr @axm_impl_tensor_f64_matmul*' -and $tnDemoIrText -like '*declare ptr @axm_impl_tensor_f64_softmax*' -and $tnDemoIrText -like '*declare ptr @axm_impl_tensor_f32_add*')
@@ -851,7 +856,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL KMeans build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL KMeans sources" ((@($j.sources) -join ",") -eq "kmeans_distance.axm,kmeans_fit.axm,kmeans_predict.axm,kmeans_rng.axm")
-    Check "BCL KMeans outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
+    Check "BCL KMeans outputs lib/obj/ir exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir))
     Check "BCL KMeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclKmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL KMeans IR exports K-Means APIs" ($bclKmIrText -like '*define dso_local ptr @axm_fn_kmeans_fit*' -and $bclKmIrText -like '*define dso_local ptr @axm_fn_kmeans_predict*' -and $bclKmIrText -like '*define dso_local double @axm_fn_kmeans_inertia*')
@@ -862,7 +867,7 @@ try {
     Check "KMeans demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "KMeans demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "KMeans demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "KMeans demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "KMeans demo exports 4 APIs" (@($j.exports).Count -eq 4)
     $kmDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "KMeans demo IR declares BCL functions" ($kmDemoIrText -like '*declare ptr @axm_impl_kmeans_fit*' -and $kmDemoIrText -like '*declare ptr @axm_impl_df_from_csv*' -and $kmDemoIrText -like '*declare ptr @axm_impl_df_col_f64*')
@@ -914,7 +919,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Mlp build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Mlp sources" ((@($j.sources) -join ",") -eq "mlp_forward.axm,mlp_loss.axm,mlp_model.axm,mlp_train.axm")
-    Check "BCL Mlp outputs lib/obj/ir exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir))
+    Check "BCL Mlp outputs lib/obj/ir exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir))
     Check "BCL Mlp emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclMlIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Mlp IR exports MLP APIs" ($bclMlIrText -like '*define dso_local ptr @axm_fn_mlp_model_init*' -and $bclMlIrText -like '*define dso_local ptr @axm_fn_mlp_fit*' -and $bclMlIrText -like '*define dso_local double @axm_fn_mlp_loss*')
@@ -925,7 +930,7 @@ try {
     Check "MlpTensor demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "MlpTensor demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "MlpTensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "MlpTensor demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "MlpTensor demo exports 2 APIs" (@($j.exports).Count -eq 2)
     $mlDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "MlpTensor demo IR declares BCL functions" ($mlDemoIrText -like '*declare ptr @axm_impl_mlp_fit*' -and $mlDemoIrText -like '*declare ptr @axm_impl_mlp_model_init*' -and $mlDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1014,7 +1019,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL FuzzyCmeans build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL FuzzyCmeans sources" ((@($j.sources) -join ",") -eq "fcm_core.axm,fcm_fit.axm,fcm_predict.axm")
-    Check "BCL FuzzyCmeans outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL FuzzyCmeans outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL FuzzyCmeans emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclFcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL FuzzyCmeans IR exports FCM APIs" ($bclFcIrText -like '*define dso_local ptr @axm_fn_fcm_fit*' -and $bclFcIrText -like '*define dso_local ptr @axm_fn_fcm_predict_labels*' -and $bclFcIrText -like '*define dso_local double @axm_fn_fcm_objective*')
@@ -1025,7 +1030,7 @@ try {
     Check "FuzzyCmeans demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "FuzzyCmeans demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "FuzzyCmeans demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "FuzzyCmeans demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "FuzzyCmeans demo exports 5 APIs" (@($j.exports).Count -eq 5)
     $fcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "FuzzyCmeans demo IR declares BCL functions" ($fcDemoIrText -like '*declare ptr @axm_impl_fcm_fit*' -and $fcDemoIrText -like '*declare ptr @axm_impl_fcm_memberships_to_labels*' -and $fcDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1077,7 +1082,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Dbscan build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Dbscan sources" ((@($j.sources) -join ",") -eq "dbscan_distance.axm,dbscan_fit.axm")
-    Check "BCL Dbscan outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Dbscan outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Dbscan emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclDbIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Dbscan IR exports DBSCAN APIs" ($bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_fit*' -and $bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_region_query*' -and $bclDbIrText -like '*define dso_local ptr @axm_fn_dbscan_dist2*')
@@ -1088,7 +1093,7 @@ try {
     Check "Dbscan demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Dbscan demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Dbscan demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Dbscan demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Dbscan demo exports 3 APIs" (@($j.exports).Count -eq 3)
     $dbDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Dbscan demo IR declares BCL functions" ($dbDemoIrText -like '*declare ptr @axm_impl_dbscan_fit*' -and $dbDemoIrText -like '*declare ptr @axm_impl_dbscan_dist2*' -and $dbDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1140,7 +1145,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Hclust build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Hclust sources" ((@($j.sources) -join ",") -eq "hclust_cut.axm,hclust_distance.axm,hclust_linkage.axm")
-    Check "BCL Hclust outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Hclust outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Hclust emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclHcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Hclust IR exports hierarchical clustering APIs" ($bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_dist2*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_linkage*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_cut_k*' -and $bclHcIrText -like '*define dso_local ptr @axm_fn_hclust_cut_height*')
@@ -1151,7 +1156,7 @@ try {
     Check "Hclust demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Hclust demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Hclust demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Hclust demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Hclust demo exports 5 APIs" (@($j.exports).Count -eq 5)
     $hcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Hclust demo IR declares BCL functions" ($hcDemoIrText -like '*declare ptr @axm_impl_hclust_linkage*' -and $hcDemoIrText -like '*declare ptr @axm_impl_hclust_cut_k*' -and $hcDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1203,7 +1208,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Tsne build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Tsne sources" ((@($j.sources) -join ",") -eq "tsne_affinity.axm,tsne_fit.axm")
-    Check "BCL Tsne outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Tsne outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Tsne emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclTsIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Tsne IR exports t-SNE APIs" ($bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_pairwise_d2*' -and $bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_affinities*' -and $bclTsIrText -like '*define dso_local ptr @axm_fn_tsne_fit*')
@@ -1214,7 +1219,7 @@ try {
     Check "Tsne demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Tsne demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Tsne demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Tsne demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Tsne demo exports 3 APIs" (@($j.exports).Count -eq 3)
     $tsDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Tsne demo IR declares BCL functions" ($tsDemoIrText -like '*declare ptr @axm_impl_tsne_affinities*' -and $tsDemoIrText -like '*declare ptr @axm_impl_tsne_fit*' -and $tsDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1266,7 +1271,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Umap build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Umap sources" ((@($j.sources) -join ",") -eq "umap_fit.axm,umap_graph.axm")
-    Check "BCL Umap outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Umap outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Umap emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclUmIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Umap IR exports UMAP APIs" ($bclUmIrText -like '*define dso_local ptr @axm_fn_umap_dist2*' -and $bclUmIrText -like '*define dso_local ptr @axm_fn_umap_fuzzy_graph*' -and $bclUmIrText -like '*define dso_local ptr @axm_fn_umap_fit*')
@@ -1277,7 +1282,7 @@ try {
     Check "Umap demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Umap demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Umap demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Umap demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Umap demo exports 3 APIs" (@($j.exports).Count -eq 3)
     $umDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Umap demo IR declares BCL functions" ($umDemoIrText -like '*declare ptr @axm_impl_umap_fuzzy_graph*' -and $umDemoIrText -like '*declare ptr @axm_impl_umap_fit*' -and $umDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1329,7 +1334,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL NetCdf build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL NetCdf sources" ((@($j.sources) -join ",") -eq "netcdf_access.axm,netcdf_api.axm,netcdf_builder.axm,netcdf_df_read.axm,netcdf_df_write.axm,netcdf_format.axm")
-    Check "BCL NetCdf outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL NetCdf outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL NetCdf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclNcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL NetCdf IR exports NetCDF APIs" ($bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_df*' -and $bclNcIrText -like '*define dso_local void @axm_fn_nc_write_df*' -and $bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_var_f64*' -and $bclNcIrText -like '*define dso_local ptr @axm_fn_nc_read_f64_matrix*')
@@ -1340,7 +1345,7 @@ try {
     Check "NetCdf demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "NetCdf demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "NetCdf demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "NetCdf demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "NetCdf demo exports 16 APIs" (@($j.exports).Count -eq 16)
     $ncDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "NetCdf demo IR declares BCL functions" ($ncDemoIrText -like '*declare ptr @axm_impl_nc_read_df*' -and $ncDemoIrText -like '*declare void @axm_impl_nc_write_df*' -and $ncDemoIrText -like '*declare ptr @axm_impl_stats_t_test_df_groups*' -and $ncDemoIrText -like '*declare ptr @axm_impl_kmeans_fit*')
@@ -1391,7 +1396,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Pca build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Pca sources" ((@($j.sources) -join ",") -eq "pca_core.axm,pca_fit.axm,pca_tensor.axm")
-    Check "BCL Pca outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Pca outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Pca emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclPcIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Pca IR exports PCA APIs" ($bclPcIrText -like '*define dso_local ptr @axm_fn_pca_fit*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_fit_tensor*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_transform*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_covariance_tensor*' -and $bclPcIrText -like '*define dso_local ptr @axm_fn_pca_eigen_sym_tensor*')
@@ -1401,7 +1406,7 @@ try {
     Check "PcaTensor demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "PcaTensor demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "PcaTensor demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "PcaTensor demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "PcaTensor demo exports 4 APIs" (@($j.exports).Count -eq 4)
     $pcDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "PcaTensor demo IR declares BCL functions" ($pcDemoIrText -like '*declare ptr @axm_impl_pca_fit*' -and $pcDemoIrText -like '*declare ptr @axm_impl_pca_transform*' -and $pcDemoIrText -like '*declare ptr @axm_impl_tensor_f64_new*' -and $pcDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1451,7 +1456,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Nmf build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Nmf sources" ((@($j.sources) -join ",") -eq "nmf_api.axm,nmf_core.axm,nmf_fit.axm")
-    Check "BCL Nmf outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Nmf outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Nmf emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclNmfIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Nmf IR exports NMF APIs" ($bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_fit*' -and $bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_fit_tensor*' -and $bclNmfIrText -like '*define dso_local double @axm_fn_nmf_loss*' -and $bclNmfIrText -like '*define dso_local ptr @axm_fn_nmf_reconstruct*')
@@ -1461,7 +1466,7 @@ try {
     Check "Nmf demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Nmf demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Nmf demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Nmf demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Nmf demo exports 4 APIs" (@($j.exports).Count -eq 4)
     $nmfDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Nmf demo IR declares BCL functions" ($nmfDemoIrText -like '*declare ptr @axm_impl_nmf_fit*' -and $nmfDemoIrText -like '*declare ptr @axm_impl_nmf_reconstruct*' -and $nmfDemoIrText -like '*declare ptr @axm_impl_tensor_f64_new*' -and $nmfDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1511,7 +1516,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Linreg build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Linreg sources" ((@($j.sources) -join ",") -eq "linreg_multiple.axm,linreg_poly.axm,linreg_simple.axm,linreg_solve.axm,linreg_tensor.axm")
-    Check "BCL Linreg outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Linreg outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Linreg emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclLrIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Linreg IR exports regression APIs" ($bclLrIrText -like '*define dso_local %AxmRec_LinregSimpleResult @axm_fn_linreg_simple_fit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit(*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_lstsq*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_polyfit*' -and $bclLrIrText -like '*define dso_local ptr @axm_fn_linreg_fit_tensor*')
@@ -1521,7 +1526,7 @@ try {
     Check "Linreg demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Linreg demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Linreg demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Linreg demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Linreg demo exports 9 APIs" (@($j.exports).Count -eq 9)
     $lrDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Linreg demo IR declares BCL functions" ($lrDemoIrText -like '*declare ptr @axm_impl_linreg_fit*' -and $lrDemoIrText -like '*declare ptr @axm_impl_linreg_polyfit*' -and $lrDemoIrText -like '*declare ptr @axm_impl_tensor_f64_new*' -and $lrDemoIrText -like '*declare ptr @axm_impl_df_from_csv*')
@@ -1571,7 +1576,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "BCL Image build ok + staticlibrary mode" ($j.ok -eq $true -and $j.mode -eq "staticlibrary")
     Check "BCL Image sources" ((@($j.sources) -join ",") -eq "image_api.axm,image_bmp.axm,image_bytes.axm,image_core.axm,image_jpeg_decode.axm,image_jpeg_encode.axm,image_jpeg_tables.axm,image_png.axm,image_zlib.axm")
-    Check "BCL Image outputs lib/obj/ir/header exist" ((Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.object) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.header))
+    Check "BCL Image outputs lib/obj/ir/header exist" ((Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.object) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.header))
     Check "BCL Image emits no dll/interop" ([string]::IsNullOrEmpty($j.outputs.dll) -and [string]::IsNullOrEmpty($j.outputs.interopModule))
     $bclImIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "BCL Image IR exports BMP/PNG/JPEG APIs" ($bclImIrText -like '*define dso_local ptr @axm_fn_img_load*' -and $bclImIrText -like '*define dso_local void @axm_fn_img_save*' -and $bclImIrText -like '*define dso_local i64 @axm_fn_img_detect_format*' -and $bclImIrText -like '*define dso_local ptr @axm_fn_img_load_bmp*' -and $bclImIrText -like '*define dso_local ptr @axm_fn_img_load_png*' -and $bclImIrText -like '*define dso_local ptr @axm_fn_img_load_jpeg*' -and $bclImIrText -like '*define dso_local void @axm_fn_img_save_jpeg_quality*')
@@ -1580,7 +1585,7 @@ try {
     Check "Image demo AXIOM project build exit 0" ($r.ExitCode -eq 0)
     $j = Convert-Json $r.StdOut
     Check "Image demo AXIOM project build ok" ($j.ok -eq $true -and $j.mode -eq "library")
-    Check "Image demo AXIOM project outputs" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "Image demo AXIOM project outputs" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "Image demo exports 8 APIs" (@($j.exports).Count -eq 8)
     $imDemoIrText = [System.IO.File]::ReadAllText($j.outputs.ir)
     Check "Image demo IR declares BCL functions" ($imDemoIrText -like '*declare ptr @axm_impl_img_load*' -and $imDemoIrText -like '*declare void @axm_impl_img_save*' -and $imDemoIrText -like '*declare i64 @axm_impl_img_detect_format*')
@@ -1623,10 +1628,10 @@ try {
     $j = Convert-Json $r.StdOut
     Check "U-Net build ok + executable mode" ($j.ok -eq $true -and $j.mode -eq "executable")
     Check "U-Net sources" ((@($j.sources) -join ",") -eq "unet_data.axm,unet_main.axm,unet_model.axm,unet_ops.axm,unet_train.axm")
-    Check "U-Net executable exists" (Test-Path $j.outputs.executable)
+    Check "U-Net executable exists" (Test-OutputPath $j.outputs.executable)
     Check "U-Net dataset manifests exist" ((Test-Path (Join-Path $unetData "train.txt")) -and (Test-Path (Join-Path $unetData "val.txt")) -and (Test-Path (Join-Path $unetData "test.txt")))
 
-    if ($j.ok -eq $true -and (Test-Path $j.outputs.executable)) {
+    if ($j.ok -eq $true -and (Test-OutputPath $j.outputs.executable)) {
         $unetExe = $j.outputs.executable
         $unetRun = Invoke-Cmd $unetExe @($unetData, "30", "0.01") (Split-Path -Parent $here) $unetTmp
         Check "U-Net training exits 0" ($unetRun.ExitCode -eq 0)
@@ -1672,7 +1677,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "PCA axproj build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "PCA axproj sources" ((@($j.sources) -join ",") -eq "pca.axm")
-    Check "PCA axproj dll/lib/ir/interop exist" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "PCA axproj dll/lib/ir/interop exist" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "PCA export pca_fit only" ((@($j.exports).Count -eq 1) -and (@($j.exports)[0].name -eq "pca_fit"))
     Check "PCA export ABI params" ((@($j.exports)[0].returnType -eq "Void") -and (@($j.exports)[0].parameters.Count -eq 10) -and (@($j.exports)[0].parameters[0].type -eq "F64Array"))
 
@@ -1723,7 +1728,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "MLP axproj build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "MLP axproj sources" ((@($j.sources) -join ",") -eq "mlp.axm")
-    Check "MLP axproj dll/lib/ir/interop exist" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "MLP axproj dll/lib/ir/interop exist" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     $mlpExports = @($j.exports | ForEach-Object { $_.name })
     Check "MLP exports three APIs" (@($mlpExports).Count -eq 3 -and ($mlpExports -contains "mlp_init") -and ($mlpExports -contains "mlp_train_epoch") -and ($mlpExports -contains "mlp_predict_proba"))
 
@@ -1783,7 +1788,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "PCA SIMD axproj build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "PCA SIMD axproj sources" ((@($j.sources) -join ",") -eq "pca_simd.axm")
-    Check "PCA SIMD axproj dll/lib/ir/interop exist" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "PCA SIMD axproj dll/lib/ir/interop exist" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     Check "PCA SIMD export pca_fit only" ((@($j.exports).Count -eq 1) -and (@($j.exports)[0].name -eq "pca_fit"))
     Check "PCA SIMD export ABI params" ((@($j.exports)[0].returnType -eq "Void") -and (@($j.exports)[0].parameters.Count -eq 10) -and (@($j.exports)[0].parameters[0].type -eq "F64Array"))
 
@@ -1837,7 +1842,7 @@ try {
     $j = Convert-Json $r.StdOut
     Check "MLP SIMD axproj build ok" ($j.ok -eq $true -and $j.mode -eq "library")
     Check "MLP SIMD axproj sources" ((@($j.sources) -join ",") -eq "mlp_simd.axm")
-    Check "MLP SIMD axproj dll/lib/ir/interop exist" ((Test-Path $j.outputs.dll) -and (Test-Path $j.outputs.staticLibrary) -and (Test-Path $j.outputs.ir) -and (Test-Path $j.outputs.interopModule))
+    Check "MLP SIMD axproj dll/lib/ir/interop exist" ((Test-OutputPath $j.outputs.dll) -and (Test-OutputPath $j.outputs.staticLibrary) -and (Test-OutputPath $j.outputs.ir) -and (Test-OutputPath $j.outputs.interopModule))
     $mlpSimdExports = @($j.exports | ForEach-Object { $_.name })
     Check "MLP SIMD exports three APIs" (@($mlpSimdExports).Count -eq 3 -and ($mlpSimdExports -contains "mlp_init") -and ($mlpSimdExports -contains "mlp_train_epoch") -and ($mlpSimdExports -contains "mlp_predict_proba"))
 
@@ -2077,12 +2082,6 @@ try {
 } finally {
     if (Test-Path $dsTmp) { Remove-Item -Path $dsTmp -Recurse -Force }
 }
-
-Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
-if ($script:failures -gt 0) {
-    exit 1
-}
-exit 0
 
 # 17. Custom annotations ( [@name ...] ), JSON BCL and DebugAudit
 $repoRoot = Split-Path -Parent $here
@@ -2405,9 +2404,62 @@ try {
     $r = Invoke-Axc @("run", $dataAdt)
     Check "data ADT constructors, match, equality, cmp and print work" ($r.ExitCode -eq 0 -and $r.StdOut -like "*-1*" -and $r.StdOut -like "*true*" -and $r.StdOut -like "*Lt*" -and $r.StdOut -like "*2*")
 
+    $fnInfer = Join-Path $v1Tmp "fn_infer.axm"
+    [System.IO.File]::WriteAllText($fnInfer, "(let ((f (fn (x) (* x 2)))) (println (f 5)))`n(let ((id (fn (x) x))) (println (id 42)))`n(println (map (fn (x) (+ x 1)) [1 2 3]))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $fnInfer)
+    Check "unannotated fn parameters are inferred" ($r.ExitCode -eq 0 -and $r.StdOut -like "*10*" -and $r.StdOut -like "*42*" -and $r.StdOut -like "*[2 3 4]*")
+
+    $arrLen = Join-Path $v1Tmp "arr_len.axm"
+    [System.IO.File]::WriteAllText($arrLen, "(let ((a (arr 3 7))) (println (len a)) (set! (at a 2) 9) (println (at a 2)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $arrLen)
+    Check "constructed Arr reports len and supports set!" ($r.ExitCode -eq 0 -and $r.StdOut -like "*3*" -and $r.StdOut -like "*9*")
+
+    $arrOob = Join-Path $v1Tmp "arr_oob.axm"
+    [System.IO.File]::WriteAllText($arrOob, "(let ((a (arr 3 7))) (println (at a 3)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $arrOob)
+    Check "constructed Arr out-of-bounds traps E1005" ($r.ExitCode -ne 0 -and $r.StdErr -like "*E1005*")
+
+    $polyFn = Join-Path $v1Tmp "poly_let_fn.axm"
+    [System.IO.File]::WriteAllText($polyFn, "(let ((id (fn (x) x))) (println (id 42)) (println (id ""hi"")))`n(let ((const (fn (a b) a))) (println (const 7 ""x"")) (println (const ""s"" 9)))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $polyFn)
+    Check "let-bound selector/identity lambdas generalize across types" ($r.ExitCode -eq 0 -and $r.StdOut -like "*42*" -and $r.StdOut -like "*hi*" -and $r.StdOut -like "*7*" -and $r.StdOut -like "*s*")
+
+    $mono = Join-Path $v1Tmp "poly_mono.axm"
+    [System.IO.File]::WriteAllText($mono, "(let ((twice (fn (x) (tuple x x)))) (println (twice 1)) (println (twice ""a"")))`n(let ((sq (fn (x) (* x x)))) (println (sq 4)) (println (sq 2.5)))`n(let ((id (fn (x) x))) (println (map id [1 2 3])))`n", (New-Object System.Text.UTF8Encoding($false)))
+    $r = Invoke-Axc @("run", $mono)
+    Check "let-bound polymorphic lambdas monomorphize per use" ($r.ExitCode -eq 0 -and $r.StdOut -like "*(1 1)*" -and $r.StdOut -like "*(a a)*" -and $r.StdOut -like "*16*" -and $r.StdOut -like "*6.25*" -and $r.StdOut -like "*[1 2 3]*")
+
     $catScript = Join-Path $here "check-diagnostic-catalog.ps1"
     $catOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $catScript 2>&1
     Check "diagnostic catalog covers all emitted codes" ($LASTEXITCODE -eq 0)
 } finally {
     if (Test-Path $v1Tmp) { Remove-Item $v1Tmp -Recurse -Force }
 }
+
+# 22. Remaining BCL DebugAudit suites (MlSuite, Ode, Shap, SvgGraphics)
+foreach ($suite in @("MlSuiteAudit", "OdeAudit", "ShapAudit", "SvgGraphicsAudit")) {
+    $suiteTmp = Join-Path $here ("_tmp_" + $suite.ToLower())
+    New-Item -ItemType Directory -Force -Path $suiteTmp | Out-Null
+    try {
+        $suiteProj = Join-Path $here ("Valid\" + $suite + "\" + $suite + ".axproj")
+        $suiteReport = Join-Path $suiteTmp ($suite + ".json")
+        $suiteExe = Join-Path $suiteTmp ($suite + ".exe")
+        $suiteRun = Invoke-Axc @("audit", $suiteProj, "--report", $suiteReport, "--out", $suiteExe)
+        Check ($suite + " audit exits 0") ($suiteRun.ExitCode -eq 0)
+        Check ($suite + " audit reports 0 failures") ($suiteRun.StdOut -like "*DebugAudit: * 0 failure(s)*")
+        if (Test-Path $suiteReport) {
+            $sr = [System.IO.File]::ReadAllText($suiteReport) | ConvertFrom-Json
+            Check ($suite + " failureCount 0") ($sr.failureCount -eq 0)
+        } else {
+            Check ($suite + " audit report exists") $false
+        }
+    } finally {
+        if (Test-Path $suiteTmp) { Remove-Item -Path $suiteTmp -Recurse -Force }
+    }
+}
+
+Write-Host ("checks: " + $script:checks + ", failures: " + $script:failures)
+if ($script:failures -gt 0) {
+    exit 1
+}
+exit 0

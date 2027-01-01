@@ -1,4 +1,6 @@
-﻿Imports System.Numerics
+﻿Imports System.Globalization
+Imports System.Numerics
+Imports Axiom.CodeGen.Annotations
 Imports Axiom.CodeGen.Models
 Imports Axiom.Diagnostics
 Imports Axiom.Project
@@ -7,9 +9,18 @@ Imports Microsoft.VisualBasic.ApplicationServices.Development.VisualStudio.LLVM.
 
 Namespace CodeGen
 
+    Friend NotInheritable Class InferBlockContext
+        Public Property Label As String
+        Public Property ResultType As AxType
+        Public Property HasReturnFrom As Boolean
+        Public Property LoopDepth As Integer
+        Public Property FnDepth As Integer
+    End Class
+
     Friend NotInheritable Class InferScope
         Public ReadOnly Parent As InferScope
         Public ReadOnly Vars As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+        Public ReadOnly PolyIdentities As New Dictionary(Of String, FnExprNode)(StringComparer.Ordinal)
 
         Public Sub New(parent As InferScope)
             Me.Parent = parent
@@ -61,7 +72,7 @@ Namespace CodeGen
             End If
             Dim current = outerScope
             While current IsNot Nothing
-                If current.Vars.ContainsKey(name) Then
+                If current.Vars.ContainsKey(name) OrElse current.PolyIdentities.ContainsKey(name) Then
                     Fail(span, DiagnosticCodes.ShadowedBinding,
                          context & " '" & name & "' shadows an enclosing local binding",
                          "choose a different name; AXIOM forbids shadowing (use (rebind name value) inside a single let to update a value)")
@@ -97,11 +108,22 @@ Namespace CodeGen
         Friend ReadOnly _exportStructTypes As New Dictionary(Of String, IRType)(StringComparer.Ordinal)
         Private ReadOnly _exprTypes As New Dictionary(Of ExprNode, AxType)()
         Private ReadOnly _inferLoopStack As New Stack(Of List(Of AxType))()
+        Private ReadOnly _inferBlockStack As New Stack(Of InferBlockContext)()
+        Private _inferFnDepth As Integer
+        Private Const DeepDefinitionLineLimit As Integer = 80
+        Private Const DeepDefinitionNestingLimit As Integer = 24
+        Private Const DeepLetChainLimit As Integer = 4
+        Private _letDepth As Integer
+        Private ReadOnly _warnedDeepLetSpans As New HashSet(Of SourceSpan)()
+        Private ReadOnly _warnedDeepDefns As New HashSet(Of DefnDeclaration)()
         Private ReadOnly _recordDecls As New Dictionary(Of String, RecordDeclaration)(StringComparer.Ordinal)
         Private ReadOnly _resolvedRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvedGenericRecords As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
         Private ReadOnly _resolvingRecords As New HashSet(Of String)(StringComparer.Ordinal)
         Private ReadOnly _typeParamBindings As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+        Private ReadOnly _fnParamHintStack As New Stack(Of Dictionary(Of String, AxType))()
+        Friend ReadOnly _polyCallClones As New Dictionary(Of CallExprNode, FnExprNode)()
+        Friend ReadOnly _polyValueClones As New Dictionary(Of NameExprNode, FnExprNode)()
         Private ReadOnly _dataDecls As New Dictionary(Of String, DataDeclaration)(StringComparer.Ordinal)
         Private ReadOnly _dataConstructors As New Dictionary(Of String, KeyValuePair(Of String, Integer))(StringComparer.Ordinal)
         Private ReadOnly _resolvedGenericData As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
@@ -1094,7 +1116,35 @@ Namespace CodeGen
             Next
         End Sub
 
+        Private Sub CheckDefinitionStructure(defn As DefnDeclaration)
+            If _warnedDeepDefns.Contains(defn) Then Return
+            _warnedDeepDefns.Add(defn)
+            Dim lineCount = defn.Span.EndPosition.Line - defn.Span.Start.Line + 1
+            Dim maxDepth As Integer = 0
+            For Each bodyExpr In defn.Body
+                Dim d = ExprNestingDepth(bodyExpr)
+                If d > maxDepth Then maxDepth = d
+            Next
+            If lineCount > DeepDefinitionLineLimit OrElse maxDepth > DeepDefinitionNestingLimit Then
+                _bag.AddWarning(DiagnosticCodes.DeepNestingWarning, defn.Span,
+                                "definition '" & defn.Name & "' has " & lineCount.ToString(CultureInfo.InvariantCulture) &
+                                " line(s) and nesting depth " & maxDepth.ToString(CultureInfo.InvariantCulture) & "; split it",
+                                "extract helper functions or replace nested let chains with one let using rebind, do or block")
+            End If
+        End Sub
+
+        Private Shared Function ExprNestingDepth(e As ExprNode) As Integer
+            If e Is Nothing Then Return 0
+            Dim childMax As Integer = 0
+            AstTraversal.ForEachChildExpr(e, Sub(child)
+                                                   Dim d = ExprNestingDepth(child)
+                                                   If d > childMax Then childMax = d
+                                               End Sub)
+            Return childMax + 1
+        End Function
+
         Private Sub InferFunctionBody(defn As DefnDeclaration)
+            CheckDefinitionStructure(defn)
             Dim sig = _functions(defn.Name)
             Dim scope As New InferScope(Nothing)
             For i As Integer = 0 To defn.Parameters.Count - 1
@@ -1156,6 +1206,12 @@ Namespace CodeGen
                 result = InferIf(DirectCast(expr, IfExprNode), scope)
             ElseIf TypeOf expr Is WhenExprNode Then
                 result = InferWhen(DirectCast(expr, WhenExprNode), scope)
+            ElseIf TypeOf expr Is DoExprNode Then
+                result = InferDo(DirectCast(expr, DoExprNode), scope)
+            ElseIf TypeOf expr Is BlockExprNode Then
+                result = InferBlock(DirectCast(expr, BlockExprNode), scope)
+            ElseIf TypeOf expr Is ReturnFromExprNode Then
+                result = InferReturnFrom(DirectCast(expr, ReturnFromExprNode), scope)
             ElseIf TypeOf expr Is LetExprNode Then
                 result = InferLet(DirectCast(expr, LetExprNode), scope)
             ElseIf TypeOf expr Is FnExprNode Then
@@ -1287,6 +1343,9 @@ Namespace CodeGen
                 Return AxType.BottomType
             End If
             If expr.Kind = IdentifierKind.TypeOrConstructor Then
+                If FindPolyIdentity(expr.Text, scope) IsNot Nothing Then
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "polymorphic function '" & expr.Text & "' can only be called directly or passed where a function type is expected", "annotate a concrete function type binding or call it directly")
+                End If
                 If _dataConstructors.ContainsKey(expr.Text) AndAlso Not IsBuiltinConstructorName(expr.Text) Then
                     Dim cpair = _dataConstructors(expr.Text)
                     Dim ddecl = _dataDecls(cpair.Key)
@@ -1332,6 +1391,20 @@ Namespace CodeGen
 
         Private Function InferCall(expr As CallExprNode, scope As InferScope) As AxType
             Dim name = DirectCastName(expr.Callee)
+            If name IsNot Nothing AndAlso FindPolyIdentity(name, scope) IsNot Nothing Then
+                Dim polyFn = FindPolyIdentity(name, scope)
+                If expr.Arguments.Count <> polyFn.Parameters.Count Then
+                    Fail(expr.Span, DiagnosticCodes.IRTypeMismatch, "polymorphic function '" & name & "' expects " & polyFn.Parameters.Count.ToString() & " argument(s), found " & expr.Arguments.Count.ToString(), Nothing)
+                End If
+                Dim argTypes As New List(Of AxType)()
+                For Each a In expr.Arguments
+                    argTypes.Add(InferExpr(a, scope))
+                Next
+                Dim cloneFn = DirectCast(AstCloner.CloneExpr(polyFn), FnExprNode)
+                Dim fnT = InferFnArgWithParams(cloneFn, argTypes, scope, "call to polymorphic function '" & name & "'")
+                _polyCallClones(expr) = cloneFn
+                Return fnT.FunctionReturn
+            End If
             Dim fieldCallee = TryCast(expr.Callee, NameExprNode)
             If name Is Nothing AndAlso fieldCallee IsNot Nothing AndAlso fieldCallee.Kind = IdentifierKind.FieldAccessor Then
                 If fieldCallee.Text.Length > 1 Then
@@ -1808,7 +1881,227 @@ Namespace CodeGen
             End If
         End Sub
 
+        Private Sub CollectFnCallHints(fnName As String, fnNode As FnExprNode, exprs As IEnumerable(Of ExprNode), scope As InferScope, hints As Dictionary(Of String, AxType))
+            For Each e In exprs
+                ScanCallsForFn(fnName, fnNode, e, scope, hints)
+            Next
+        End Sub
+
+        Private Sub ScanCallsForFn(fnName As String, fnNode As FnExprNode, expr As ExprNode, scope As InferScope, hints As Dictionary(Of String, AxType))
+            If expr Is Nothing Then Return
+            Dim callExpr = TryCast(expr, CallExprNode)
+            If callExpr IsNot Nothing Then
+                Dim calleeNm = DirectCastName(callExpr.Callee)
+                If calleeNm = fnName Then
+                    For ai As Integer = 0 To callExpr.Arguments.Count - 1
+                        If ai >= fnNode.Parameters.Count Then Exit For
+                        Dim pname = fnNode.Parameters(ai).Name
+                        If hints.ContainsKey(pname) Then Continue For
+                        Dim argExpr = callExpr.Arguments(ai)
+                        Dim hint As AxType = Nothing
+                        If TypeOf argExpr Is IntegerLiteralExprNode Then
+                            hint = AxType.IntegerType(IRType.I64, "Int")
+                        ElseIf TypeOf argExpr Is DecimalLiteralExprNode Then
+                            hint = AxType.FloatType(IRType.Double)
+                        ElseIf TypeOf argExpr Is StringLiteralExprNode Then
+                            hint = AxType.StrType
+                        ElseIf TypeOf argExpr Is BoolLiteralExprNode Then
+                            hint = AxType.BoolType
+                        Else
+                            Dim an = TryCast(argExpr, NameExprNode)
+                            If an IsNot Nothing Then scope.TryLookup(an.Text, hint)
+                        End If
+                        If hint IsNot Nothing Then hints(pname) = hint
+                    Next
+                End If
+                ScanCallsForFn(fnName, fnNode, callExpr.Callee, scope, hints)
+                For Each a In callExpr.Arguments
+                    ScanCallsForFn(fnName, fnNode, a, scope, hints)
+                Next
+                Return
+            End If
+            Dim children As New List(Of ExprNode)()
+            Dim ifN = TryCast(expr, IfExprNode)
+            If ifN IsNot Nothing Then children.AddRange({ifN.Condition, ifN.ThenBranch, ifN.ElseBranch})
+            Dim whenN = TryCast(expr, WhenExprNode)
+            If whenN IsNot Nothing Then children.AddRange(whenN.Body) : children.Add(whenN.Condition)
+            Dim letN = TryCast(expr, LetExprNode)
+            If letN IsNot Nothing Then
+                For Each b In letN.Bindings : children.Add(b.Value) : Next
+                children.AddRange(letN.Body)
+            End If
+            Dim loopN = TryCast(expr, LoopExprNode)
+            If loopN IsNot Nothing Then
+                For Each b In loopN.Bindings : children.Add(b.Value) : Next
+                children.AddRange(loopN.Body)
+            End If
+            Dim recurN = TryCast(expr, RecurExprNode)
+            If recurN IsNot Nothing Then children.AddRange(recurN.Arguments)
+            Dim forN = TryCast(expr, ForExprNode)
+            If forN IsNot Nothing Then children.Add(forN.Collection) : children.AddRange(forN.Body)
+            Dim forCN = TryCast(expr, ForCollectExprNode)
+            If forCN IsNot Nothing Then children.Add(forCN.Collection) : children.Add(forCN.Body)
+            Dim whileN = TryCast(expr, WhileExprNode)
+            If whileN IsNot Nothing Then children.Add(whileN.Condition) : children.AddRange(whileN.Body)
+            Dim matchN = TryCast(expr, MatchExprNode)
+            If matchN IsNot Nothing Then
+                children.Add(matchN.Scrutinee)
+                For Each cl In matchN.Clauses : children.AddRange(cl.Body) : Next
+            End If
+            Dim condN = TryCast(expr, CondExprNode)
+            If condN IsNot Nothing Then
+                For Each cl In condN.Clauses : children.Add(cl.Condition) : children.Add(cl.Result) : Next
+                children.Add(condN.ElseBody)
+            End If
+            Dim logN = TryCast(expr, LogicalExprNode)
+            If logN IsNot Nothing Then children.AddRange(logN.Operands)
+            Dim vecN = TryCast(expr, VecLiteralExprNode)
+            If vecN IsNot Nothing Then children.AddRange(vecN.Items)
+            Dim setN = TryCast(expr, SetLiteralExprNode)
+            If setN IsNot Nothing Then children.AddRange(setN.Items)
+            Dim mapN = TryCast(expr, MapLiteralExprNode)
+            If mapN IsNot Nothing Then
+                For Each en In mapN.Entries : children.Add(en.Key) : children.Add(en.Value) : Next
+            End If
+            Dim atN = TryCast(expr, AtExprNode)
+            If atN IsNot Nothing Then children.AddRange(atN.Arguments)
+            Dim setExprN = TryCast(expr, SetExprNode)
+            If setExprN IsNot Nothing Then
+                Dim plN = TryCast(setExprN.Target, AtPlaceNode)
+                If plN IsNot Nothing Then children.AddRange(plN.Arguments)
+                children.Add(setExprN.Value)
+            End If
+            For Each ch In children
+                ScanCallsForFn(fnName, fnNode, ch, scope, hints)
+            Next
+        End Sub
+
+        Private Shared Function GetSelectorParamIndex(fn As FnExprNode) As Integer
+            If fn Is Nothing OrElse fn.Parameters.Count < 1 OrElse fn.ReturnType IsNot Nothing Then Return -1
+            For Each p In fn.Parameters
+                If p.TypeAnnotation IsNot Nothing Then Return -1
+            Next
+            If fn.Body.Count <> 1 Then Return -1
+            Dim last = TryCast(fn.Body(0), NameExprNode)
+            If last Is Nothing Then Return -1
+            For i As Integer = 0 To fn.Parameters.Count - 1
+                If String.Equals(last.Text, fn.Parameters(i).Name, StringComparison.Ordinal) Then Return i
+            Next
+            Return -1
+        End Function
+
+        Private Shared Function TryGetIdentityLambda(expr As ExprNode) As FnExprNode
+            Return TryCast(expr, FnExprNode)
+        End Function
+
+        Private Shared Function FindPolyIdentity(name As String, scope As InferScope) As FnExprNode
+            Dim current = scope
+            While current IsNot Nothing
+                Dim found As FnExprNode = Nothing
+                If current.PolyIdentities.TryGetValue(name, found) Then Return found
+                current = current.Parent
+            End While
+            Return Nothing
+        End Function
+
+        Private Function InferDo(expr As DoExprNode, scope As InferScope) As AxType
+            If expr.Body.Count = 0 Then
+                Fail(expr.Span, DiagnosticCodes.MalformedForm, "do requires at least one expression",
+                     "example: (do (println x) (+ x 1))")
+            End If
+            For i As Integer = 0 To expr.Body.Count - 2
+                Dim t = InferExpr(expr.Body(i), scope)
+                If Not t.IsUnit Then
+                    Fail(expr.Body(i).Span, DiagnosticCodes.IRTypeMismatch,
+                         "non-final expression in do must have type Unit",
+                         "only the last expression of do produces a value; wrap side effects in a Unit-returning call or move the expression last")
+                End If
+            Next
+            Return InferExpr(expr.Body(expr.Body.Count - 1), scope)
+        End Function
+
+        Private Function InferBlock(expr As BlockExprNode, scope As InferScope) As AxType
+            For Each active In _inferBlockStack
+                If String.Equals(active.Label, expr.Label, StringComparison.Ordinal) Then
+                    Fail(expr.Span, DiagnosticCodes.DuplicateBinding,
+                         "duplicate active block label '" & expr.Label & "'",
+                         "nested blocks must use distinct labels; there is no label shadowing")
+                End If
+            Next
+            Dim child As New InferScope(scope)
+            Dim ctx As New InferBlockContext With {
+                .Label = expr.Label,
+                .LoopDepth = _inferLoopStack.Count,
+                .FnDepth = _inferFnDepth
+            }
+            _inferBlockStack.Push(ctx)
+            Dim bodyType As AxType
+            Try
+                bodyType = InferExprList(expr.Body, child)
+            Finally
+                _inferBlockStack.Pop()
+            End Try
+            If ctx.HasReturnFrom Then
+                Return JoinTypes(bodyType, ctx.ResultType, expr.Span, "block '" & expr.Label & "'")
+            End If
+            Return bodyType
+        End Function
+
+        Private Function InferReturnFrom(expr As ReturnFromExprNode, scope As InferScope) As AxType
+            Dim target As InferBlockContext = Nothing
+            For Each active In _inferBlockStack
+                If String.Equals(active.Label, expr.Label, StringComparison.Ordinal) Then
+                    target = active
+                    Exit For
+                End If
+            Next
+            If target Is Nothing Then
+                Fail(expr.Span, DiagnosticCodes.IRUnsupported,
+                     "return-from '" & expr.Label & "' has no enclosing block",
+                     "wrap it in (block " & expr.Label & " ...) inside the same function")
+            End If
+            If target.FnDepth <> _inferFnDepth Then
+                Fail(expr.Span, DiagnosticCodes.IRUnsupported,
+                     "return-from '" & expr.Label & "' cannot cross a function boundary",
+                     "block and return-from must be inside the same fn/defn")
+            End If
+            If target.LoopDepth <> _inferLoopStack.Count Then
+                Fail(expr.Span, DiagnosticCodes.IRUnsupported,
+                     "return-from '" & expr.Label & "' cannot cross a loop boundary",
+                     "keep return-from inside the same loop nesting level as its block")
+            End If
+            target.HasReturnFrom = True
+            If target.ResultType IsNot Nothing Then
+                Dim vt = InferExprExpected(expr.Value, target.ResultType, scope, "return-from '" & expr.Label & "'")
+                EnsureAssignable(target.ResultType, vt, expr.Value.Span, "return-from '" & expr.Label & "'")
+            Else
+                target.ResultType = InferExpr(expr.Value, scope)
+            End If
+            Return AxType.BottomType
+        End Function
+
         Private Function InferLet(expr As LetExprNode, scope As InferScope) As AxType
+            CheckLetChainDepth(expr.Span)
+            _letDepth += 1
+            Try
+                Return InferLetCore(expr, scope)
+            Finally
+                _letDepth -= 1
+            End Try
+        End Function
+
+        Private Sub CheckLetChainDepth(span As SourceSpan)
+            If _letDepth = DeepLetChainLimit Then
+                If Not _warnedDeepLetSpans.Contains(span) Then
+                    _warnedDeepLetSpans.Add(span)
+                    _bag.AddWarning(DiagnosticCodes.DeepLetChainWarning, span,
+                                    "let chain depth exceeds " & DeepLetChainLimit.ToString(CultureInfo.InvariantCulture) & "; flatten it",
+                                    "merge sequential bindings into one let with (rebind name value), or use do/block for sequencing")
+                End If
+            End If
+        End Sub
+
+        Private Function InferLetCore(expr As LetExprNode, scope As InferScope) As AxType
             Dim child As New InferScope(scope)
             For Each binding In expr.Bindings
                 If binding.IsRebind Then
@@ -1832,6 +2125,13 @@ Namespace CodeGen
                 Else
                     CheckLocalShadowing(binding.Name, binding.Span, scope, "let binding")
                 End If
+                If binding.TypeAnnotation Is Nothing Then
+                    Dim idFn = TryGetIdentityLambda(binding.Value)
+                    If idFn IsNot Nothing Then
+                        child.PolyIdentities(binding.Name) = idFn
+                        Continue For
+                    End If
+                End If
                 Dim vt2 As AxType
                 Dim varType As AxType
                 If binding.TypeAnnotation IsNot Nothing Then
@@ -1840,7 +2140,19 @@ Namespace CodeGen
                     EnsureAssignable(expected, vt2, binding.Value.Span, "let binding '" & binding.Name & "'")
                     varType = expected
                 Else
-                    vt2 = InferExpr(binding.Value, child)
+                    Dim bindingFn = TryCast(binding.Value, FnExprNode)
+                    If bindingFn IsNot Nothing Then
+                        Dim hints As New Dictionary(Of String, AxType)(StringComparer.Ordinal)
+                        CollectFnCallHints(binding.Name, bindingFn, expr.Body, child, hints)
+                        _fnParamHintStack.Push(hints)
+                        Try
+                            vt2 = InferExpr(binding.Value, child)
+                        Finally
+                            _fnParamHintStack.Pop()
+                        End Try
+                    Else
+                        vt2 = InferExpr(binding.Value, child)
+                    End If
                     varType = vt2
                 End If
                 If varType.IsVoid Then

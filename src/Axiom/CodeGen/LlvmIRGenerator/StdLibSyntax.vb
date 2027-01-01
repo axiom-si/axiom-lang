@@ -176,6 +176,10 @@ Namespace CodeGen
         End Function
 
         Friend Function EmitStdNameExpr(ctx As FunctionContext, expr As NameExprNode) As IRValue
+            Dim polyValClone As FnExprNode = Nothing
+            If _polyValueClones.TryGetValue(expr, polyValClone) Then
+                Return EmitFnExpr(ctx, polyValClone)
+            End If
             Dim lookupName = expr.Text
             If expr.Kind = IdentifierKind.Qualified AndAlso Not String.IsNullOrEmpty(expr.MemberName) Then lookupName = expr.MemberName
             If expr.Kind <> IdentifierKind.TypeOrConstructor Then
@@ -484,6 +488,7 @@ Namespace CodeGen
                 Dim word = CallRuntime(ctx, "axm_vec_at", IRType.I64, currentValue, indexValue)
                 result = EmitFromWord(ctx, word, nextType)
             ElseIf currentType.IsArray Then
+                CallRuntimeVoid(ctx, "axm_arr_check", currentValue, indexValue, IRConstant.Int(ArrayElemSize(nextType), 64))
                 Dim ptr = EmitGep(ctx, nextType.IRType, currentValue, indexValue)
                 result = EmitLoad(ctx, ptr, nextType.IRType)
             ElseIf currentType.IsStr Then
@@ -539,6 +544,7 @@ Namespace CodeGen
             Dim indexValueRaw = EmitExpr(ctx, indexExpr)
             Dim indexValue = If(containerType.IsArray OrElse containerType.IsVec, EmitToIndexI64(ctx, indexValueRaw, TypeOfExpr(indexExpr)), indexValueRaw)
             If containerType.IsArray Then
+                CallRuntimeVoid(ctx, "axm_arr_check", containerValue, indexValue, IRConstant.Int(ArrayElemSize(containerType.ElementType), 64))
                 Dim ptr = EmitGep(ctx, containerType.ElementType.IRType, containerValue, indexValue)
                 Dim v = EmitExpr(ctx, expr.Value)
                 EmitStore(ctx, ptr, containerType.ElementType.IRType, v)

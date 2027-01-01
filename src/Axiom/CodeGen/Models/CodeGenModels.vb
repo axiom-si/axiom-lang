@@ -22,4 +22,11 @@ Namespace CodeGen.Models
         Public Property Slots As New List(Of VariableSlot)()
     End Class
 
+    Friend NotInheritable Class BlockContext
+        Public Property Label As String
+        Public Property ExitLabel As String
+        Public Property ResultSlot As IRRegister
+        Public Property ResultType As AxType
+    End Class
+
 End Namespace

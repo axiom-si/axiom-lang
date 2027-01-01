@@ -549,6 +549,12 @@ Namespace Syntax
                         Return ParseSet(list)
                     Case "at"
                         Return ParseAtExpr(list)
+                    Case "do"
+                        Return ParseDo(list)
+                    Case "block"
+                        Return ParseBlock(list)
+                    Case "return_from"
+                        Return ParseReturnFrom(list)
                     Case "defn", "def", "data", "record", "use", "module"
                         Report(DiagnosticCodes.InvalidExpression, list.Span,
                                String.Format("definition form '{0}' is only allowed at top level", headTok.Text),
@@ -818,6 +824,48 @@ Namespace Syntax
                        "place [@name ...] immediately before a fn parameter")
             End If
             Return result
+        End Function
+
+        Private Function ParseBlock(list As SList) As ExprNode
+            If list.Items.Count < 3 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "block requires a label and at least one body expression", "example: (block search (for (i xs) (when (p i) (return_from search i))) -1)")
+                Return New ErrorExprNode("malformed block", list.Span)
+            End If
+            Dim labelTok = TryValueIdentifier(list.Items(1))
+            If labelTok Is Nothing Then
+                Report(DiagnosticCodes.MalformedForm, list.Items(1).Span, "block label must be a lowercase identifier", "example: (block found ...)")
+                Return New ErrorExprNode("invalid block label", list.Span)
+            End If
+            Dim body As New List(Of ExprNode)()
+            For i As Integer = 2 To list.Items.Count - 1
+                body.Add(ParseExpr(list.Items(i)))
+            Next
+            Return New BlockExprNode(labelTok.Text, body, list.Span)
+        End Function
+
+        Private Function ParseReturnFrom(list As SList) As ExprNode
+            If list.Items.Count <> 3 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "return_from requires a block label and a value expression", "example: (return_from search i)")
+                Return New ErrorExprNode("malformed return-from", list.Span)
+            End If
+            Dim labelTok = TryValueIdentifier(list.Items(1))
+            If labelTok Is Nothing Then
+                Report(DiagnosticCodes.MalformedForm, list.Items(1).Span, "return_from label must be a lowercase identifier", "example: (return_from search i)")
+                Return New ErrorExprNode("invalid return-from label", list.Span)
+            End If
+            Return New ReturnFromExprNode(labelTok.Text, ParseExpr(list.Items(2)), list.Span)
+        End Function
+
+        Private Function ParseDo(list As SList) As ExprNode
+            If list.Items.Count < 2 Then
+                Report(DiagnosticCodes.MalformedForm, list.Span, "do requires at least one body expression", "example: (do (println x) (+ x 1))")
+                Return New ErrorExprNode("malformed do", list.Span)
+            End If
+            Dim body As New List(Of ExprNode)()
+            For i As Integer = 1 To list.Items.Count - 1
+                body.Add(ParseExpr(list.Items(i)))
+            Next
+            Return New DoExprNode(body, list.Span)
         End Function
 
         Private Function ParseLoop(list As SList) As ExprNode

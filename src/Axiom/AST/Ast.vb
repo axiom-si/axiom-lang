@@ -572,6 +572,45 @@ Namespace Syntax
         End Sub
     End Class
 
+    ''' <summary>Sequential evaluation: every expression before the last must be Unit; the value is the last expression.</summary>
+    Public NotInheritable Class DoExprNode
+        Inherits ExprNode
+
+        Public ReadOnly Property Body As List(Of ExprNode)
+
+        Public Sub New(body As List(Of ExprNode), span As SourceSpan)
+            MyBase.New(span)
+            Me.Body = body
+        End Sub
+    End Class
+
+    ''' <summary>Lexically scoped early-exit target with a result value.</summary>
+    Public NotInheritable Class BlockExprNode
+        Inherits ExprNode
+
+        Public ReadOnly Property Label As String
+        Public ReadOnly Property Body As List(Of ExprNode)
+
+        Public Sub New(label As String, body As List(Of ExprNode), span As SourceSpan)
+            MyBase.New(span)
+            Me.Label = label
+            Me.Body = body
+        End Sub
+    End Class
+
+    Public NotInheritable Class ReturnFromExprNode
+        Inherits ExprNode
+
+        Public ReadOnly Property Label As String
+        Public ReadOnly Property Value As ExprNode
+
+        Public Sub New(label As String, value As ExprNode, span As SourceSpan)
+            MyBase.New(span)
+            Me.Label = label
+            Me.Value = value
+        End Sub
+    End Class
+
     Public NotInheritable Class LetExprNode
         Inherits ExprNode
 

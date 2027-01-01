@@ -11,7 +11,8 @@ Namespace Syntax
         Private Shared ReadOnly ReservedWords As New HashSet(Of String)(StringComparer.Ordinal) From {
             "def", "defn", "data", "use", "module", "if", "when", "guard",
             "let", "fn", "loop", "recur", "for", "for_collect", "while",
-            "match", "and", "or", "set!", "cond", "else", "_", "as", "at", "->"
+            "match", "and", "or", "set!", "cond", "else", "_", "as", "at", "->", "do",
+            "block", "return_from"
         }
 
         Private Shared ReadOnly IntegerSuffixNames As New HashSet(Of String)(StringComparer.Ordinal) From {
