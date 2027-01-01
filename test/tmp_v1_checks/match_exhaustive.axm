@@ -1,0 +1,2 @@
+(defn f (x (Opt Int)) -> Int
+  (match x ((Some n) n) (None 0)))
