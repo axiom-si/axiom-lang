@@ -22,11 +22,17 @@
 (match (find even? xs)
   ((Some x) (println x))
   (None (println "none")))
-; No break/continue: refactor with find / filter / loop, or use a Ref flag
-(let ((stop (ref false)))
-  (for (x xs)
-    (when (not (at stop))
-      (when (> x 10) (set! (at stop) true)))))
+; Scoped early exit with block / return_from (preferred over Ref flags or accumulator loops)
+(block found
+  (for (i (range 0 (len xs)))
+    (when (= (at xs i) target)
+      (return_from found i)))
+  -1)
+; Flat sequencing: replace nested let chains deeper than 4
+(let ((a (step1 x))
+      (rebind a (step2 a))
+      (b (step3 a)))
+  (do (println b) (+ a b)))
 ; Building a graph: (add_edge! g u v w), weight w : Int; dijkstra returns (Vec (Opt Int))
 (use algo [graph add_edge! dijkstra])
 (let ((g (graph n)))

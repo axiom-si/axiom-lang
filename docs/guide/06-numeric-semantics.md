@@ -9,7 +9,7 @@
 | `Rat` | Always reduced; printed as `p/q`, or `p` when `q=1` | `(harmonic 10)` → `7381/2520` |
 | `round` | nearest integer, ties-to-even (`F64->F64`, `Rat->Int`) | |
 | `sqrt`, `exp`, `log`, `sin`, `cos`, `tan` | `F64->F64` only; domain violations give NaN/`-inf`, never trap | `(sqrt -1.0)` → NaN |
-| `toF64` / `toRat` / `toInt` | explicit conversions; `toRat` on non-finite F64 traps; `toInt` truncates toward zero and traps on NaN/inf | |
+| `toF64` / `toF32` / `toRat` / `toInt` / `toU8..toU64` | explicit conversions; `toRat` on non-finite F64 traps; `toInt` truncates toward zero and traps on NaN/inf; fixed-width conversions trap on out-of-range (`E1006`) | |
 | `sort` / `sort_by` | Stable; `sort_by` comparator must be a strict weak order (precondition; not detected) | |
 | `wrap+` `wrap-` `wrap*` | Wrapping arithmetic for fixed-width integers (mod 2^width) | |
 **Fixed-width integers**: `(+ 1i64 1i64)` traps on overflow; `neg`/`abs` on the minimum value trap; `div`/`mod` `minInt div -1` traps; use `(wrap+ a b)` when wrapping semantics are wanted. Conversions `toI8 ... toU64` trap if out of range.

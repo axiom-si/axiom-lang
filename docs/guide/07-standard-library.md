@@ -25,7 +25,7 @@
 | `nan?` | `(-> F64 Bool)` | True iff NaN |
 | `total_cmp` | `(-> F64 F64 Ordering)` | IEEE totalOrder (-0 < +0) |
 | `wrap+` `wrap-` `wrap*` | `(-> T T T)` | Fixed-width only, wrapping |
-| `panic` | `(-> Str T)` | Traps with message |
+| `trap` | `(trap CODE msg detail...)` | Coded failure; `CODE` must be registered (`E1008` otherwise); stderr `trap <CODE>: <message>`, exit 1; `panic` is deprecated (`W2005`) |
 | `toI8 toI16 toI32 toI64 toU8 toU16 toU32 toU64` | `(-> T T')` | T = Int or fixed-width; out of range traps |
 ### `coll` (collections)
 **Map construction**: literal `{}` / `{k1 v1 ...}` only (there is no `(map ...)` constructor). Duplicate literal keys keep the last value. `map` is the higher-order function.

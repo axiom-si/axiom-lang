@@ -22,11 +22,15 @@ type ::= Uident                                          ; Int / user types
       | ident                                            ; type variable (lowercase)
 literal ::= number | string | char | "true" | "false" | "()"
 expr ::= literal | ident | qualid
-      | "()" | "(" expr expr* ")"                        ; call (including zero-argument calls)
+      | "()" | "(" expr named_arg* ")"                   ; call; named args (:field expr) are record construction
+      | "(" "do" expr+ ")"                               ; sequencing; all but last must be Unit
+      | "(" "block" ident expr+ ")"                      ; scoped early-exit target
+      | "(" "return_from" ident expr ")"                 ; cannot cross a loop or function boundary
+      | "(" "trap" CODE expr+ ")"                        ; CODE is a registered diagnostic code such as E2013
       | "(" "at" expr+ ")"                               ; indexing/access expression (Ref read with one arg)
       | "(" "if" expr expr expr ")"
       | "(" "when" expr expr+ ")"                        ; returns Unit
-      | "(" "let" "(" binding* ")" expr+ ")"
+      | "(" "let" "(" binding* ")" expr+ ")"           ; (rebind name expr) replaces an earlier binding
       | "(" "fn" "(" fparam* ")" ("->" type)? expr+ ")"
       | "(" "loop" "(" binding* ")" expr+ ")"
       | "(" "recur" expr* ")"                            ; only in tail position of loop (see 5.1)
@@ -42,6 +46,8 @@ expr ::= literal | ident | qualid
       | "{" expr* "}"                                    ; Map literal (keys and values alternate)
       | "#{" expr* "}"                                   ; Set literal
 binding ::= "(" annotation* ident expr ")" | "(" annotation* ident type expr ")"
+         | "(" annotation* "rebind" ident expr ")" | "(" annotation* "rebind" ident type expr ")"
+named_arg ::= ":" ident expr
 clause ::= "(" pattern expr+ ")"
 pattern ::= "_" | ident | literal
          | Uident                                        ; nullary constructor pattern (e.g. None, Nil)
@@ -56,7 +62,7 @@ place ::= "(" "at" expr+ ")"                             ; the only assignable p
 - `(record Name () (field Type) ...)` requires a parenthesized type parameter list (currently must be empty in the LLVM backend; generic records are rejected as `G0001`).
 - At least one field is required; every record field must be named and written `(fieldName Type)`; field names are unique within the record and use lowercase identifiers.
 - Record types are nominal: `(Point ...)` values are only compatible with `Point`.
-- Construction is positional in declaration order: `(Point x y)`; field access is `(.field r)` with exactly one argument, and `(.field r)` fails to compile if the record has no such field.
+- Construction is positional `(Point x y)` or by name `(Point :y 2 :x 1)` (order-free; all fields required; mixing positional and named arguments is `P0104`). Field access is `(.field r)` with exactly one argument, and `(.field r)` fails to compile if the record has no such field.
 - Record fields are immutable; `(set! ...)` cannot write into a record. Record fields cannot form a cycle (directly or through containers/other records).
 - Record patterns `((Point a b) ...)` destructure fields in declaration order; a record pattern is refutable only when one of its subpatterns is refutable.
 - Record types declared in referenced static libraries are visible transitively to referencing projects; duplicate record names across referenced libraries are an error.
@@ -65,4 +71,5 @@ place ::= "(" "at" expr+ ")"                             ; the only assignable p
 - The `pattern` of `for`/`for_collect` must be irrefutable (a variable, `_`, tuple pattern of irrefutable patterns, or `as` pattern of an irrefutable pattern); constructor and literal patterns are compile errors.
 - `match` clauses must cover all values of the scrutinee type (Section 5.5); `guard` clauses do not contribute to coverage.
 - `recur` may only appear in a tail position of its directly enclosing `loop` (Section 5.1).
-- Annotations (`[@name ...]`) may only prefix symbol declarations; an annotation with no target or an annotation in expression position is `P0109`. The five compiler-active annotations and their `--define` semantics are specified in Section 2.5.
+- Annotations (`[@name ...]`) may only prefix symbol declarations; an annotation with no target or an annotation in expression position is `P0109`. The five compiler-active annotations and their `--define` semantics are specified in Section 2.5; self-verification annotations are in 2.6.
+- Structurally non-fatal diagnostics: `W2001` literal index into a 3+-tuple, `W2003` defn >80 lines or nesting depth >24, `W2004` nested `let` chain deeper than 4, `W2005` deprecated `panic`, `W2006` writing a buffer reached through a referenced library record field (`(.values t)`).

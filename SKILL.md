@@ -9,6 +9,7 @@ description: >
   algorithmic language designed for LLM Agents: no infix operators, whitespace-insensitive,
   arbitrary-precision Int, exact rational Rat, enforced match exhaustiveness, ordered
   Map/Set, no shadowing, named immutable `record` types with `.field` access and derived equality/order, fully specified standard library, reproducible program output,
+  v2 flat sequencing (`do`, `block`/`return_from`, `rebind`), coded failure (`trap E####`), named record construction and self-verification (`axc verify`),
   and .NET-like custom annotations `[@name "content"]` for symbol metadata and DebugAudit testing.
 ---
 ```
@@ -29,6 +30,7 @@ AXIOM v2 adds flat sequencing, scoped early exit, coded failure and self-verific
 - `axc --annotations <file.axm>` writes a JSON manifest of every annotation; `.axproj` builds also produce `<outputName>.annotations.json`.
 - Five compiler-active annotations mirror the .NET attributes documented in `G:\GCModeller\...\Debugger\readme.md`: `[@conditional "DEBUG"]` (elides direct calls and argument evaluation unless `--define DEBUG` is given; only for `-> Unit` `defn`), `[@caller_arg "p"]`, `[@caller_file]`, `[@caller_line]`, `[@caller_member]` (compiler fills omitted trailing `Str`/`Int` parameters at the call site with expression text, file path, line, enclosing function name).
 - Use `axc audit <file.axm|file.axproj>` with `[@test "title"]` for DebugAudit-driven tests; see [`bcl/skill/debug-audit.md`](bcl/skill/debug-audit.md).
+- Use `axc verify <file.axm|file.axproj> [--report verify.json]` to validate `[@invariant]`/`[@shape]`/`[@pure]` annotations, instrument runtime checks, run audit tests and emit a SHA-256-bound `verify.json`. `axc explain E2013` lists registered trap codes; `W2001`/`W2003`/`W2004`/`W2005`/`W2006` are structural diagnostics.
 - CLI v2 architecture: `[@cli "Tool" "desc"]` on `(module ...)`, `[@export_api "/cmd"]`, `[@description]`, `[@usage]`, `[@example]`, `[@note]` on command `defn`s, `[@argument "--token" "doc" [default]]` / `[@parameter "--alias"]` on v2 typed parameters and `[@execute_empty]`/`[@execute_file]`/`[@execute_not_found]`/`[@execute_query]` hooks; compile with `axc cli <file.axm|file.axproj>`. See [`bcl/skill/command-line.md`](bcl/skill/command-line.md).
 See also [`docs/README.md`](docs/README.md) for the full documentation index and [`docs/specification/`](docs/specification/README.md) for the language design specification.
 

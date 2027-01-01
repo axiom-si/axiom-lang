@@ -36,7 +36,7 @@
 | `total_cmp` | `(-> F64 F64 Ordering)` | IEEE total order. |
 | `now_ms` | `(-> Int)` | Monotonic clock in milliseconds (used by `Axiom.BCL.DebugAudit` for `Watch` scopes). |
 | `wrap+`, `wrap-`, `wrap*` | `(-> T T T)` | Fixed-width T only; wrapping two's-complement arithmetic (no trap). |
-| `panic` | `(-> Str T)` | Traps with the canonical string message; polymorphic return type. |
+| `trap` | `(trap CODE msg detail...)` | Coded deterministic termination (`CODE` first argument, must be registered — `E1008` otherwise); `msg` is `Str`, remaining arguments are canonical-printed on stderr as `trap <CODE>: <message>`; exit code 1; polymorphic return type (bottom). `panic` is deprecated (`W2005`). |
 | Fixed-width conversions | `toI8 toI16 toI32 toI64 toU8 toU16 toU32 toU64 : (-> T T')` | `T` is `Int` or any fixed-width integer; out-of-range value traps; `toX` from the same type is identity. |
 
 ### 7.2 `coll` — Collections

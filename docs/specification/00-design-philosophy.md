@@ -16,4 +16,16 @@ Therefore, every rule in AXIOM corresponds to a specific LLM failure mode:
 | Ambiguous standard library / boundary behavior | Every exported function has a **type signature and boundary semantics** (Section 7); canonical output form is specified (Section 5.6) |
 | Error messages that cannot be auto-repaired | Diagnostics are emitted as **JSON** with stable error codes and repair hints |
 
-In one sentence: **AXIOM's source code is its AST.** The parser is only 200 lines, the language has no ambiguities, and the compiler never has to guess.
+In one sentence: **AXIOM's source code is its AST.** The language has roughly twenty core forms and no ambiguities — no precedence table, no indentation rule and no overload resolution — so the compiler never has to guess. (The earlier "200-line parser" claim referred only to the core-form reader; the shipped `src/Axiom/AST` is an 888-line lexer and ~1,300-line parser with error recovery.)
+
+### 0.1 Evidence from 23,000 lines of agent-written AXIOM
+| Observed in shipped `.axm` sources | Consequence | v2 answer |
+|---|---|---|
+| 808 `defn` nest deeper than 20 parentheses; 453 deeper than 40; `cvode_solve` has 65 `let` | mathematics becomes a pyramid; closing-paren cost in tokens, poor edit locality | `do`, `block`/`return_from`, `rebind`, `W2003`/`W2004` |
+| No shadowing pushes names into suffixes (`n1`, `qc2`, `dW_DKV2`) | naming convention encodes scope | `(rebind name value)` inside one `let` |
+| 1,112 literal `(at x k)` sites; 9-tuple model with magic indices | silent positional traps | records before tuples, `(Rec :f v ...)`, `W2001` |
+| `.values` read-modify-write in BPTT | aliasing returns through a record field | `W2006`, `tensor_*_set!`/`tensor_*_acc!` |
+| 1,056 free-text `panic` calls | errors are not coded or repairable | `(trap E#### ...)`, `W2005` |
+| 737 `recur` accumulator loops | no scoped early exit | `block`/`return_from` |
+
+v1 removed the **ambiguity-class** failures; v2 additionally targets the **structure-class** failures that appear once an agent writes real mathematics.

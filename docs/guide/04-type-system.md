@@ -15,7 +15,7 @@
 | `Res T E` | `Ok T` / `Err E` |
 | `Ordering` | Built-in enum `Lt | Eq | Gt`; returned by `cmp` / `total_cmp` |
 | `(Tuple A B ...)` | Tuple, length >= 2, immutable positional fields (use only for ad-hoc pairs) |
-| `Point` (declared `record`) | Nominal immutable named-field record: `(record Point () (x F64) (y F64))`, construct `(Point 1.0 2.0)`, read `(.x p)` |
+| `Point` (declared `record`) | Nominal immutable named-field record: `(record Point () (x F64) (y F64))`, construct positionally `(Point 1.0 2.0)` or by name `(Point :y 2.0 :x 1.0)`, read `(.x p)` |
 | `(-> A B R)` | Fixed-arity function type, **last one is the return type**; `(-> R)` = zero arguments |
 | Opaque stdlib handles | `Dsu`, `(Heap T)`, `(Deque T)`, `(SegTree T)`, `(Fenwick T)`, `Graph`, `Rng`: created only by constructors in Section 7; cannot be compared with `=`/`cmp`; canonical print is a fixed tag (`#<Heap>`, `#<Graph>`, ...) |
 **Key points of the type rules**
@@ -25,7 +25,8 @@
 - User `data` types and `record` types automatically derive structural equality `=` and total order `cmp`; constructor and field order are declaration order. Types containing functions or opaque handles are not comparable.
 - Records are nominal, immutable, and currently non-generic in the LLVM backend; record field types must not form a cycle. `(.field r)` requires a record receiver declaring that field; `at`/`get` do not work on records; `set!` into a record is a compile error.
 - **Value restriction**: only syntactic values (`fn`, atomic literals, immutable constructor applications such as `Some`/`Ok`/`Err`/`Nil`/`Cons`/user constructors/`tuple` of values/`list` of values) are generalized. Mutable literals `[...]`, `{...}`, `#{...}` and calls like `vec`/`arr`/`set`/`ref`/`heap` are **not** generalized — annotate empty mutable containers or infer their type from subsequent use.
-- **No shadowing**: prelude names, imported names, top-level `def`/`defn` names, and local bindings share one value namespace (rules in 5.3).
+- **No shadowing**: prelude names, imported names, top-level `def`/`defn` names, and local bindings share one value namespace (rules in 5.3). To replace a value deliberately, use `(rebind x value)` inside a single `let` (same type required).
+- Prefer `record` over 3+-tuples: literal `(at t k)` into a 3+-tuple emits `W2001`; writing through `(.values t)` of a tensor from a referenced library emits `W2006` — use `tensor_f64_set!`/`tensor_f64_acc!`.
 ```lisp
 (+ 1 (/ 1 2))  ; Rat: Int exactly promoted
 (+ 1.0 1)      ; ✗ Compile error: F64 and Int do not match

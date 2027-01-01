@@ -1,4 +1,5 @@
-## Summary: The Three Things This Language Gives Agents
+## Summary: The Four Things This Language Gives Agents
 1. **Determinism** — source is AST, with no whitespace, no precedence, no implicit conversions, canonical printing, and specified trap semantics. The model can reason globally from local information alone.
 2. **Mathematical accuracy** — unbounded integers, exact rationals, Euclidean division, explicit IEEE floating point, exhaustive checking, and fully specified numeric boundary behavior.
 3. **Repairability** — JSON diagnostics, stable error codes, `--explain`, `--grammar`, and `--safe` mode together form a closed loop in which an agent can self-correct.
+4. **Self-verification (v2)** — `[@invariant]`, `[@shape]` and `[@pure]` claims are validated at compile time (`T2005`), instrumented into runtime checks (`E2014`/`E2013`), and summarized by `axc verify` into a SHA-256-bound `verify.json` verdict; structural diagnostics `W2001`/`W2003`/`W2004`/`W2005`/`W2006` turn conventions into machine-checkable signals.

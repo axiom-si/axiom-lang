@@ -1,4 +1,4 @@
-# AXIOM Language Design Specification v1.0 — Chapters
+# AXIOM Language Design Specification v2 — Chapters
 
 > An algorithm-oriented programming language designed for **LLM Agents**. Working name AXIOM, file extension `.axm`, compiler `axc`.
 > Core thesis: **Strip away everything that exists for "human convenience," and keep only what makes machines less error-prone.**
@@ -21,6 +21,6 @@ This specification is split by chapter into separate documents under `docs/speci
 | [10-implementation-roadmap.md](10-implementation-roadmap.md) | 10. Compiler Implementation Roadmap |
 | [11-omitted-features.md](11-omitted-features.md) | 11. Intentionally Omitted Features (and Why) |
 | [12-open-questions.md](12-open-questions.md) | 12. Open Questions (v2) |
-| [summary.md](summary.md) | Summary: The Three Things This Language Gives Agents |
+| [summary.md](summary.md) | Summary: The Four Things This Language Gives Agents |
 
 Back to [documentation index](../README.md).

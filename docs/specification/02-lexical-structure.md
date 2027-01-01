@@ -14,6 +14,7 @@ Source files are UTF-8, but the **syntax uses only ASCII**; non-ASCII characters
 | Annotation names | `@[a-zA-Z_][a-zA-Z0-9_']*` | First element of `[@name ...]` | `[@test "case"]` |
 | Field accessors | `.[a-zA-Z_][a-zA-Z0-9_']*` | Record field access | `.x`, `.lhs` |
 | Qualified names | `ident::ident` | Module qualification | `algo::dijkstra` |
+| Named argument keys | `:[a-z_][a-zA-Z0-9_']*` | Named record construction | `(Point :x 1 :y 2)` |
 
 + **Convention**: lowercase = value, uppercase = type/constructor, lowercase type variables = type parameters. This rule lets the compiler distinguish "type" from "value" without consulting a symbol table.
 + **Note on `-`**: `-` is not allowed in value identifiers, so `for-collect` must be written as `for_collect`. `-` by itself is a symbolic identifier (the function `-`). When `-` is immediately followed by a digit and begins a token (the preceding character is absent or is whitespace / `(` / `[` / `{` / another non-identifier delimiter), it starts a **negative numeric literal**: `-1`, `-1.5`, `-1e-3`, `-0xFF`. Thus `(- x 1)` is a call to `-`, `(-1)` is the literal `-1`, and `(- -1)` is unary minus applied to `-1`.
@@ -36,7 +37,7 @@ Source files are UTF-8, but the **syntax uses only ASCII**; non-ASCII characters
 ### 2.4 Reserved Words
 
 ```
-def defn data record use module if when guard let fn loop recur for for_collect while match and or set! cond else _ as at -> true false
+def defn data record use module if when guard let fn loop recur for for_collect while match and or set! cond else _ as at -> do block return_from trap true false
 ```
 
 `_` is the wildcard, `at` is the sole indexing/access form, `->` is used only for types and signatures, and `guard` is the sole pattern-guard form (so `when` is never ambiguous). Reserved words cannot be used as identifiers.
@@ -66,3 +67,14 @@ Annotations may be attached to `defn`, parameter, `def` (module variable), `let`
 | `[@caller_member]` | trailing `Str` parameter | Injects the name of the enclosing `defn` (or `"<top-level>"`). Equivalent to `<CallerMemberName>`. |
 
 The four caller-info annotations must occupy trailing parameters; when a direct call supplies fewer arguments than the declared parameter count, the compiler fills the omitted trailing arguments with literals computed at the call site. Explicit arguments are never overwritten.
+
+### 2.6 Self-Verification Annotations (v2)
+These annotations are validated by `AnnotationVerifier` (`T2005` on malformed claims) and checked by `axc verify`:
+
+| Annotation | Target | Meaning |
+|---|---|---|
+| `[@invariant "expr"]` | `defn` or parameter | `expr` is a `Bool` expression over the parameters (or `result` at defn level). Instrumented into `(when (not expr) (trap E2014 ...))` on entry / return. |
+| `[@shape "x [n d]" ...]` | `defn` | Shape contract on `F64Tensor`/`F32Tensor`/`F16Tensor` parameters; dims may be integer literals, `_` wildcards or symbolic names shared between parameters. Instrumented into `(trap E2013 ...)` checks. |
+| `[@pure]` | `defn` | Static effect analysis: no `set!`, `!` calls, `IO`, `panic`/`trap` or calls to impure functions. Violations are reported by `axc verify`. |
+| `[@gradcheck "loss_fn" tol]` | `defn` | Declares an analytic gradient to be checked against finite differences (syntax/target validated; no runtime harness yet). |
+| `[@property "expr"]` | `defn` | Declares a property claim (syntax/target validated; no generator harness yet). |

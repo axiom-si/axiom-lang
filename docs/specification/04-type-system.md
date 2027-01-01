@@ -42,14 +42,15 @@ Records are the preferred way to model structured data (the BCL uses them for DO
   (+ (.x p) (.y p)))
 ```
 - Syntax: `(record Name (typeParams...) (field Type) ...)`. The type parameter list is mandatory; the current LLVM backend supports only `()` (non-empty type parameters are rejected as `G0001`). Every field must be named, and a record must declare at least one field.
-- Construction: `(Name expr ...)` passes fields positionally in declaration order; arity and field types are checked at compile time.
-- Field access: `(.field r)` returns the field type and is valid only when `r` has a record type declaring that field. `at`/`get` are not defined on records; use `.field` or pattern destructuring. Records are immutable: `set!` into a record is a compile error (use `Ref T`/`Vec`/`Map` for mutable state).
+- Construction: `(Name expr ...)` passes fields positionally in declaration order, or `(Name :field expr ...)` passes all fields by name in any order (arity, duplicate/unknown/missing fields and field types are checked at compile time; mixing positional and named arguments is `P0104`).
+- Field access: `(.field r)` returns the field type and is valid only when `r` has a record type declaring that field. `at`/`get` are not defined on records; use `.field` or pattern destructuring. Records are immutable: `set!` into a record is a compile error (use `Ref T`/`Vec`/`Map` for mutable state). Writing through a mutable container reached from a **referenced library record field** (e.g. `(set! (at (.values t) i) v)`) emits `W2006`; use the library mutation API instead (`tensor_f64_set!`/`tensor_f64_acc!`).
 - Pattern matching: `(match r ((Point x y) ...))` destructures fields in declaration order. A record has a single constructor, so a record pattern is refutable only if one of its subpatterns is refutable.
 - Identity and derived operations: records are **nominal** (two records with identical fields are distinct types). `=` and `cmp` are derived structurally field by field in declaration order; fields containing functions or opaque handles are not comparable (compile error). Canonical printing is `(Point 1.0 2.0)`.
 - Recursive field composition is rejected: a record's field types must not form a direct or indirect cycle (break recursion with `Vec`/index handles as in DOM node tables).
 - Records are values (not generalized polymorphic); `(Vec Point)`, `(Map Str Point)`, `(Opt Point)` and constructor applications are regular values.
 - Interop: records with only scalar fields (`Int`/fixed-int/float/`Bool`/`Char`/`Ordering`) cross the exported C ABI by value as generated `AxmRec_<Name>` structs; records containing any other field type cross as opaque `void*`.
-- Multi-constructor algebraic data types (`data`, e.g. expression trees) remain in the language design but are not yet lowered by the LLVM backend (`G0001`); use records for product-shaped data.
+- Multi-constructor algebraic data types (`data`, e.g. expression trees) are lowered in the LLVM backend (structural `=`/`cmp` and constructor patterns); generic/recursive record fields remain restricted.
+- Tuples with three or more components are a positional trap: literal `(at t k)` indexing emits `W2001` — prefer a `record` with named fields.
 
 **Planned/legacy ADT syntax (described in the spec, not yet lowered):**
 ```lisp
@@ -73,7 +74,7 @@ Records are the preferred way to model structured data (the BCL uses them for DO
 4. **Numeric literal overloading**: integer literals ∈ `{Int, I64, F64, Rat}`, decimal literals ∈ `{F64, Rat}`; after solving, unconstrained literals are typed according to the default rules. Fixed-width float literals with suffix `f32`/`f64` are typed `F32`/`F64`. A literal whose value does not fit its fixed-width type is a compile-time error.
 5. **Mixed arithmetic permits only exact promotion**: `Int` may be promoted to `Rat` (lossless); `Int → F64` and `Rat → F64` are **not allowed**. To convert to floating point, you must use `toF64` explicitly. Fixed-width types do not participate in mixed arithmetic.
 6. **Value restriction**: only syntactic (non-expansive) values — `fn`, atomic literals, and immutable constructor applications (`Some`, `Ok`, `Err`, `Nil`, `Cons`, user `data` constructors, `tuple` of values, `list` of values) — are generalized. Mutable literals (`[...]`, `{...}`, `#{...}`) and constructor calls (`vec`, `arr`, `set`, `ref`, `heap`, `deque`, ...) are expansive and are **not** generalized; empty mutable containers must be annotated or inferred from subsequent use.
-7. **No shadowing**: value names (prelude, imports, top-level `def`/`defn`, local bindings) live in one namespace; see Section 5.4 for the exact binding and collision rules.
+7. **No shadowing**: value names (prelude, imports, top-level `def`/`defn`, local bindings) live in one namespace; see Section 5.4 for the exact binding and collision rules. To replace a value intentionally, use `(rebind name expr)` inside one `let` (same type required, `T2006` otherwise).
 ```lisp
 (+ 1 (/ 1 2))  ; Rat, Int is exactly promoted to Rat
 (+ 1.0 1)      ; Compile error: F64 and Int do not match

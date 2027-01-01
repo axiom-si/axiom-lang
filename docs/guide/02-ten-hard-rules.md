@@ -1,4 +1,4 @@
-## 2. Ten Hard Rules (check each one before writing code)
+## 2. Hard Rules — 10 Core + 4 v2 (check each one before writing code)
 1. **Everything is a prefix call**: `(+ a (* b c))`. Never write `a + b * c`. No precedence, no associativity.
 2. **Whitespace is meaningless**: structure is determined solely by parentheses; never express nesting through indentation.
 3. **`defn` must be fully annotated**: `(defn f (x Int) (y Int) -> R body...)`; `->` cannot be omitted.

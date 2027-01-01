@@ -21,7 +21,18 @@
 | `(do e1 ... eLast)` | Sequential evaluation; all but the last must be `Unit`; returns the last value | `(do (println "a") (+ 1 2))` |
 | `(block label body...)` | Lexically scoped early-exit target with a result value | `(block search (for ...) -1)` |
 | `(return_from label e)` | Early exit from the enclosing named `block`; cannot cross a `loop` or function boundary | `(return_from search i)` |
-| `(trap CODE msg detail...)` | Coded deterministic termination; `CODE` must be a registered diagnostic code (e.g. `E2013`) | `(trap E2013 "shape mismatch" (tensor_f64_shape x))` |
+| `(trap CODE msg detail...)` | Coded deterministic termination; `CODE` must be a registered diagnostic code (`E1008` otherwise), e.g. `E2013`/`E2017`/`E2018`/`E2019`; stderr `trap <CODE>: <message>` | `(trap E2013 "shape mismatch" (tensor_f64_shape x))` |
+
+## 6.1 Structural and Self-Verification Diagnostics
+| Code | Meaning |
+|---|---|
+| `W2001` | literal index into a 3+-tuple (use a `record`) |
+| `W2003` | defn exceeds 80 lines or nesting depth 24 |
+| `W2004` | `let` chain deeper than 4 (use `rebind` or `do`) |
+| `W2005` | `panic` deprecated (use `trap` or `Res`) |
+| `W2006` | mutation through a referenced library record field buffer |
+| `T2005` | malformed self-verification annotation (`[@invariant]`, `[@shape]`, ...) |
+| `T2006` | invalid `rebind` binding |
 | `(Name :field v ...)` | Record construction with **named fields** (order-free; all fields required) | `(Point :y 2 :x 1)` |
 **`loop`/`recur` example** (guarantees tail-call optimization, no stack overflow):
 ```lisp

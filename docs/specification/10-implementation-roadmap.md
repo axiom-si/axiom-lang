@@ -1,4 +1,14 @@
 ## 10. Compiler Implementation Roadmap
+### 10.0 v2 Status (implemented)
+| Item | Status | Notes |
+|---|---|---|
+| `do`, `block`/`return_from`, `rebind` | Implemented | `return_from` cannot cross a `loop` or function boundary |
+| Coded `trap E####` + registered code catalog | Implemented | `panic` deprecated (`W2005`); all 1,076 shipped `panic` sites migrated |
+| Named record construction `(Rec :field v ...)` | Implemented | Order-free; all fields required; `W2001` for literal indices into 3+-tuples |
+| Cross-project record buffer write check | Implemented | `W2006`; `tensor_{f64,f32,f16}_set!`/`_acc!` added to BCL Tensor |
+| `AnnotationVerifier` (`T2005`) + `PurityAnalysis` + `axc verify` | Implemented | Instrumented `[@invariant]`/`[@shape]` runtime checks + SHA-256 `verify.json` |
+| `[@gradcheck]` / `[@property]` runtime harnesses | Pending | Syntax/target validated; finite-difference and property generators not yet emitted |
+| Differential numeric oracle | Implemented | `tools/oracle-diff.py --groups all` (euclid/fixed/bignum/rat/arithmetic) |
 | Stage | Content | Deliverable |
 |---|---|---|
 | **M0** | Lexer + generic S-expression reader + canonical printer | Round-trip tests pass |

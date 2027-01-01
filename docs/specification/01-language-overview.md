@@ -4,6 +4,7 @@
 - **Types**: HM-style inference with explicit annotations (`defn` must be annotated; local variables are inferred).
 - **Numerics**: `Int` with arbitrary precision, `Rat` for exact rationals, `F64` for explicit IEEE 754. **No implicit narrowing conversions.**
 - **Determinism**: the same input always produces the same output (no wall clock, no global randomness, ordered containers, canonical printing).
+- **v2 additions**: `do` sequencing, `block`/`return_from` scoped early exit, `rebind` for explicit value replacement, coded `(trap E#### ...)` termination, order-free named record construction `(Rec :field v ...)`, and machine-checkable `[@invariant]`/`[@shape]`/`[@pure]` claims via `axc verify`.
 ### 1.1 A Complete Example
 ```lisp
 ; Read n, output n!

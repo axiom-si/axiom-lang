@@ -12,5 +12,8 @@ Every AXIOM rule corresponds to a typical LLM failure mode:
 | Macros make source ≠ executed code | No user macros |
 | Shadowing making a name ambiguous | No shadowing anywhere; collisions are compile errors |
 | Ambiguous library / boundary behavior | Complete signatures and boundary rules in Section 7; canonical output in 5.7 |
-| Errors that cannot be auto-repaired | JSON diagnostics + stable error codes |
+| Errors that cannot be auto-repaired | JSON diagnostics + stable error codes + typed `trap E####` |
+| Deep `let` pyramids / suffix naming | `do`, `block`/`return_from`, `rebind`, `W2003`/`W2004` |
+| Magic tuple indices / aliasing through `.values` | `record` + named construction + `W2001`/`W2006` + `tensor_*_set!/acc!` |
+| Claims the agent cannot check itself | `[@invariant]`/`[@shape]`/`[@pure]` + `axc verify` → `verify.json` |
 **In one sentence: the source code is the AST.** No precedence, no indentation, no implicit conversion, no shadowing, no undefined behavior.

@@ -1,4 +1,4 @@
-# AXIOM Language Design Specification v1.0
+# AXIOM Language Design Specification v2
 
 <p align="center">
   <img src="docs/axiom-logo.svg" alt="AXIOM logo" width="180" height="180">
@@ -8,6 +8,8 @@
 > Core thesis: **Strip away everything that exists for "human convenience," and keep only what makes machines less error-prone.**
 
 **NOTE: PLEASE DO NOT TRY TO WRITE ANY AXIOM CODE BY HUMAN, YOU MUST WRITE ALL AXIOM CODE BY LLM AGENT!!!**
+
+v2 adds **flat sequencing** (`do`, `block`/`return_from`, `rebind`), **named structure** (record-before-tuple, `(Rec :field v ...)`), **coded failure** (`trap E####`, `panic` deprecated), and **agent self-verification** (`[@invariant]`/`[@shape]`/`[@pure]` checked by `axc verify` → `verify.json`). All v1 sources remain valid; the v1 core thesis below is unchanged.
 
 This specification is split by chapter into modular documents under [`docs/specification/`](docs/specification/README.md).
 See also [`docs/README.md`](docs/README.md) for the full documentation index and [`docs/guide/`](docs/guide/README.md) for the agent learning guide.
@@ -29,8 +31,8 @@ See also [`docs/README.md`](docs/README.md) for the full documentation index and
 | [09-toolchain.md](docs/specification/09-toolchain.md) | 9. Toolchain (Agent-First) |
 | [10-implementation-roadmap.md](docs/specification/10-implementation-roadmap.md) | 10. Compiler Implementation Roadmap |
 | [11-omitted-features.md](docs/specification/11-omitted-features.md) | 11. Intentionally Omitted Features (and Why) |
-| [12-open-questions.md](docs/specification/12-open-questions.md) | 12. Open Questions (v2) |
-| [summary.md](docs/specification/summary.md) | Summary: The Three Things This Language Gives Agents |
+| [12-open-questions.md](docs/specification/12-open-questions.md) | 12. Open Questions |
+| [summary.md](docs/specification/summary.md) | Summary: The Four Things This Language Gives Agents |
 
 ## Related project files
 

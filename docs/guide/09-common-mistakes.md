@@ -28,3 +28,9 @@
 | `(read_line)` treated as `Str` | Handle `(Opt Str)` | `read_line` returns `None` at EOF |
 | `(pop! v)` treated as element | Handle `(Opt T)` | `pop!` returns `Opt T` (None if empty) |
 | `(range cap w -1)` excluding `w` in knapsack | `(range cap (- w 1) -1)` | Descending `range` excludes its end; include `w` explicitly |
+| `(at m 3)` on a 9-tuple model | `(record Model () ...)` + `(.d_model m)` | `W2001`: positional magic indices are silent traps |
+| `(Point 1 :y 2)` (mix positional + named) | `(Point :x 1 :y 2)` | `P0104`: named construction must be all-named |
+| `(set! (at (.values t) i) v)` on a BCL tensor | `(tensor_f64_set! t [i] v)` / `(tensor_f64_acc! t [i] d)` | `W2006`: foreign record buffer is read-only |
+| `(panic "shape mismatch")` | `(trap E2013 "shape mismatch" (tensor_f64_shape x))` or `(Res T E)` | `W2005`: free-text errors are not repairable |
+| Six nested `let`s / `dW_DKV2` suffixes | flat `let` + `(rebind dW_dkv ...)` / `do` / `block` | `W2004`/`W2003`: pyramids and suffix naming hide scope |
+| `loop/recur` accumulator just to find the first match | `(block found (for ...) (return_from found i) -1)` | `return_from` gives scoped early exit |

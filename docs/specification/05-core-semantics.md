@@ -1,7 +1,9 @@
 ## 5. Core Semantics
 ### 5.1 Evaluation
 - **Strict evaluation**, **left to right**, operands before arguments; the order is completely determined (no C-style freedom in evaluation order).
-- All expressions are expressions; `if`/`match`/`cond` all return values. `when`/`for`/`while` return `Unit`. `and`/`or` are short-circuit left-to-right; `(and)` is `true`, `(or)` is `false`.
+- All expressions are expressions; `if`/`match`/`cond`/`do`/`block` all return values. `when`/`for`/`while` return `Unit`. `and`/`or` are short-circuit left-to-right; `(and)` is `true`, `(or)` is `false`.
+- **`do`**: `(do e1 ... eLast)` evaluates left to right; every expression before the last must have type `Unit` (`G0003` otherwise); returns the last expression value.
+- **`block`/`return_from`**: `(block label body...)` introduces a lexically scoped early-exit target with a result value; `(return_from label e)` must appear textually inside that block with the same result type and may not cross a `loop` or function boundary (`G0001`). There is no catch, dynamic extent or stack unwinding; the compiler always knows the target.
 - No exceptions, no stack unwinding. Errors take only two forms: **trap** (deterministic termination) and `Res`/`Opt` (handleable values).
 - **Tail positions for `recur`**: within the body of a `loop`, the last expression of the body is in tail position. If an expression is in tail position, the following subexpressions are also in tail position: both branches of `if`; the result expression of each `cond` clause (including `else`); the last expression of each `match` clause; the last expression of a `let` body. No other positions are tail positions (notably: binding initializers, `fn` bodies, `for`/`for_collect`/`while`/`when` bodies, `and`/`or` operands, and call arguments are not). `recur` is legal only in a tail position of its directly enclosing `loop`; it must have exactly as many arguments as the `loop` has bindings; arguments are evaluated left-to-right before rebinding.
 - `recur` is a primitive form, not a first-class function.
@@ -15,7 +17,8 @@ The following situations trigger a trap; the program prints a structured error t
 | `at` out of bounds / `Map` key missing | Use `get` for an `Opt` version |
 | Fixed-width integer overflow (`+ - * neg abs` and `div`/`mod`) | The `wrap+` family provides wrapping semantics |
 | Stack overflow (ordinary recursion) | Default depth is configurable; `loop`/`recur` uses no stack |
-| `assert!` failure / `assert=` failure / `assert_close!` failure / explicit `panic` | |
+| `assert!` failure / `assert=` failure / `assert_close!` failure / explicit `(trap CODE ...)` | `panic` is deprecated (`W2005`), replaced by coded `trap` |
+| Coded `trap` | stderr format is `trap <CODE>: <message>` with exit code 1; `CODE` must be registered (`E1008` otherwise), e.g. `E1003`..`E1007`, `E2013` shape mismatch, `E2014` invariant violated, `E2015` property failed, `E2016` gradcheck failed, `E2017` precondition violated, `E2018` not found, `E2019` parse failure |
 | Invalid arguments to standard library functions | Per-function boundary rules in Section 7 (e.g. negative `n`, out-of-range indices, empty `heap_pop!`, `chr` on a surrogate, `pow` with negative exponent, `toInt` on NaN/infinity) |
 | `fmt` placeholder/argument count mismatch | |
 | `--safe` rejects any expression that may trap | See 9.2 |
@@ -58,7 +61,7 @@ Trap conditions not listed here or in Section 7 do not occur: for example `F64` 
 ### 5.4 Mutability, Aliasing, Bindings, and Names
 - `Arr`/`Vec`/`Map`/`Set`/`Ref`/`Heap`/`Deque`/`SegTree`/`Fenwick`/`Dsu`/`Graph`/`Rng` have **reference semantics**; assignment and container construction alias (consistent with Python/Java arrays, which LLMs are familiar with).
 - **All write operations carry a `!` suffix**: `set!`, `push!`, `sort!`, `insert!`, `erase!`, `heap_push!`, `bit_add!`, etc. Seeing `!` tells you there is a side effect. All `!` functions return `Unit` except extracting operations: `pop!`/`pop_front!`/`pop_back!` return `(Opt T)`, and `heap_pop!` returns `T` (trapping on an empty heap).
-- **Local bindings (`let`/`loop`/`fn` parameters/`for`/`match`) are immutable**. `let` is sequential: each initializer can refer to earlier bindings but not to later ones or itself; the initializers of `loop` are evaluated sequentially in the enclosing scope, while `recur` evaluates its arguments in the current scope and rebinds all loop variables simultaneously.
+- **Local bindings (`let`/`loop`/`fn` parameters/`for`/`match`) are immutable**. `let` is sequential: each initializer can refer to earlier bindings but not to later ones or itself; `(rebind name expr)` inside the same `let` replaces an earlier binding with a fresh immutable binding of the same type. Nested `let` chains deeper than 4 emit `W2004`. The initializers of `loop` are evaluated sequentially in the enclosing scope, while `recur` evaluates its arguments in the current scope and rebinds all loop variables simultaneously.
 - **Mutable local state uses `Ref`**: `(ref v)` creates a cell; `(at r)` reads it; `(set! (at r) v)` writes it.
 ```lisp
 (let ((dp (vec 5 0))
@@ -67,7 +70,7 @@ Trap conditions not listed here or in Section 7 do not occur: for example `F64` 
   (set! (at r) (at dp 2))  ; write to Ref
   (at r))                  ; read Ref -> 42
 ```
-- **`set!` accepts only a place**, and the sole form is `(at ...)`: assignable places are `Vec`, `Arr`, `Map`, `Ref` (and chained `(at dp i j)` where the outer target is assignable). `Str`, `Bytes`, `List`, `Tuple` are immutable: writing them is a compile error. `Vec`/`Arr` out-of-bounds traps; `Map` missing key **inserts** the key, existing key updates its value; `Ref` stores the value; `set!` returns `Unit`.
+- **`set!` accepts only a place**, and the sole form is `(at ...)`: assignable places are `Vec`, `Arr`, `Map`, `Ref` (and chained `(at dp i j)` where the outer target is assignable). `Str`, `Bytes`, `List`, `Tuple` are immutable: writing them is a compile error. Writing into a mutable container reached through a referenced library record field (e.g. `(.values t)` of a BCL tensor) emits `W2006`; use the library `*_set!`/`*_acc!` API. `Vec`/`Arr` out-of-bounds traps; `Map` missing key **inserts** the key, existing key updates its value; `Ref` stores the value; `set!` returns `Unit`.
 - **Canonical containers are mutable but never structural-shared implicitly**: `(vec n x)` and `(arr n x)` place `n` references to the same `x` (shallow fill); use `for_collect` to build independent rows. `Map`/`Set` are ordered containers: iteration is ascending by key / element under `cmp`, independent of insertion order; `Map` literal duplicate keys keep the last value in evaluation order.
 - **Binding and shadowing rules** (all violations are compile errors):
   1. Every binding name in a scope must be unique; duplicate names in one `let`/`loop` binding list, duplicate parameters, or duplicate binders in one pattern are errors.
@@ -83,7 +86,7 @@ Trap conditions not listed here or in Section 7 do not occur: for example `F64` 
 - No wall-clock or environment-dependent evaluation. All library functions have specified boundary semantics (Section 7); results are a pure function of inputs whenever preconditions hold.
 **Result: a program's output is a pure function of its input.** This is extremely important for LLM automated testing and self-repair loops.
 ### 5.6 Canonical Output
-`str`, `print`, `println`, `eprint`, `eprintln`, `fmt`'s `{}` placeholders, and `panic` messages all use the same canonical form:
+`str`, `print`, `println`, `eprint`, `eprintln`, `fmt`'s `{}` placeholders, and `trap` detail arguments all use the same canonical form:
 | Type | Canonical output |
 |---|---|
 | `Unit` | `()` |

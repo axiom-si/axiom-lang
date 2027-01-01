@@ -1,4 +1,9 @@
-## 12. Open Questions (v2)
+## 12. Open Questions
+9. **`[@gradcheck]` / `[@property]` harness generation**: annotations are parsed and validated, but finite-difference and seeded property generators are not yet emitted by `axc verify`.
+10. **Escalating structural warnings to errors**: `W2001` (tuple literal index), `W2005` (`panic`), `W2006` (foreign record buffer mutation) are warnings while remaining `.axm` sources are migrated; `W2003`/`W2004` stay warnings by design.
+11. **`verify.json` dependency closure**: publishing `verify.json` beside every BCL `.lib` and rejecting stale/absent dependency verdicts is not yet integrated into `scripts/publish-bcl.ps1`.
+
+### Original design questions
 1. **Generic constraints**: currently `=`/`cmp` are built-in polymorphic; if custom comparisons are needed, a minimal `Eq`/`Ord` interface must be introduced.
 2. **`Rat` performance**: division with large denominators is slow; a `--fast-rat` switch may be needed.
 3. **Array views**: `slice` currently returns a copy; views would be more efficient in competitive programming.

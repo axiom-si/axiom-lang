@@ -15,8 +15,8 @@
   (a Point)
   (b Point)
   (label Str))
-; Construction is positional in field order; field access is (.field r)
-(let ((p (Point 1.0 2.0)))
+; Construction is positional in field order, or by name (order-free, all fields required); field access is (.field r)
+(let ((p (Point :y 2.0 :x 1.0)))
   (+ (.x p) (.y p)))
 ; Algebraic data type: the type variable list is mandatory (write () for no parameters)
 ; NOTE: multi-constructor data is specified but not yet lowered by the LLVM backend; use record.
@@ -44,11 +44,15 @@
 (cond (c1 e1) (c2 e2) (else e))           ; else is mandatory
 (and e...) (or e...)                      ; short-circuit, returns Bool; (and)=true, (or)=false
 (not e)                                   ; ordinary function
+(do e1 e2 eLast)                      ; sequential; all but last must be Unit; returns last
+(block label body...)                 ; scoped early-exit target with result value
+(return_from label e)                 ; early exit from enclosing block (no crossing loop/fn)
+(trap E2017 "message" detail...)      ; coded failure; E1008 if code not registered
 ```
 ### 5.3 Bindings and Function Literals
 ```lisp
 ; let is a【sequential】binding, and immutable; initializers see only earlier bindings
-(let ((x 1) (y (* x 2)) (z Int 3))
+(let ((x 1) (y (* x 2)) (z Int 3) (rebind x (+ x 10)))
   (+ x y z))
 ; Anonymous functions: parameters may be inferred, or annotated
 (fn (x) (* x x))
@@ -57,6 +61,7 @@
 **Binding / shadowing rules** (violations are compile errors):
 - All names bound in overlapping scopes must be distinct: no duplicate binders in one `let`/`loop` list, no duplicate parameters, no duplicate binders in one pattern, and no shadowing of an enclosing local binding.
 - Local bindings may not shadow top-level `def`/`defn`, imported names, or prelude names. Different `match` clauses / different functions / different `for` iterations may reuse names.
+- `(rebind name expr)` replaces an earlier binding **within the same `let`**, with the same type (`T2006` otherwise); it is the only explicit way to reuse a name.
 - `_` binds nothing and may repeat.
 - Top-level `def`/`defn` names must be unique and must not collide with prelude or imported names. A top-level name equal to a non-imported module function is allowed (reach it as `module::name`).
 - `loop` initial bindings are evaluated sequentially in the enclosing scope; `recur` arguments are evaluated in the current scope and rebind all loop variables simultaneously.
@@ -106,9 +111,9 @@
 ; Reading a Ref is (at r), not r itself
 (let ((r (ref 0))) (set! (at r) 5) (at r))   ; -> 5
 ```
-`let` bindings are **immutable**; `(set! x 5)` is a compile error. `Str`, `Bytes`, `List`, `Tuple`, and `record` values are immutable: writing them is a compile error. `Vec`/`Arr` out-of-bounds traps; `Map` missing key inserts. When you need mutable local state, use `(ref v)`. `(vec n x)` / `(arr n x)` repeat references to the same `x`; build independent rows with `for_collect` or `mat`.
+`let` bindings are **immutable**; `(set! x 5)` is a compile error. `Str`, `Bytes`, `List`, `Tuple`, and `record` values are immutable: writing them is a compile error. Writes into a mutable buffer reached through a referenced library record field (e.g. `(set! (at (.values t) i) v)`) emit `W2006`; use `tensor_f64_set!`/`tensor_f64_acc!` instead. `Vec`/`Arr` out-of-bounds traps; `Map` missing key inserts. When you need mutable local state, use `(ref v)`. `(vec n x)` / `(arr n x)` repeat references to the same `x`; build independent rows with `for_collect` or `mat`.
 ### 5.7 Canonical Output
-`str`, `print`, `println`, `eprint`, `eprintln`, `fmt`'s `{}` placeholders, and `panic` messages all use one canonical form:
+`str`, `print`, `println`, `eprint`, `eprintln`, `fmt`'s `{}` placeholders, and `trap` detail arguments all use one canonical form:
 | Type | Output |
 |---|---|
 | `Unit` / `Bool` | `()` / `true` / `false` |
@@ -136,7 +141,7 @@ Custom annotations are **not comments**: they are structured symbol metadata, st
 (defn add_id_test -> Bool (= (+ 1 2) 3) true)
 
 [@conditional "DEBUG"]
-(defn debug_check (flag Bool) -> Unit (when (not flag) (panic "failed")))
+(defn debug_check (flag Bool) -> Unit (when (not flag) (trap E2017 "failed")))
 
 ; Caller-info annotations on trailing parameters (Compiler fills omitted arguments at each call site)
 (defn audit_test
@@ -153,5 +158,11 @@ Custom annotations are **not comments**: they are structured symbol metadata, st
 | `[@caller_file]` | Injects call-site file path into a trailing `Str` parameter; fallback `"<unknown>"`. |
 | `[@caller_line]` | Injects call-site 1-based line into a trailing `Int` parameter; fallback `-1`. |
 | `[@caller_member]` | Injects enclosing `defn` name into a trailing `Str` parameter; fallback `"<unknown>"`. |
+| `[@invariant "expr"]` | `Bool` claim over parameters (or `result` at defn level); `axc verify` instruments `(when (not expr) (trap E2014 ...))`. |
+| `[@shape "x [n d]" ...]` | Shape contract on tensor parameters; verified at runtime (`E2013` on mismatch). |
+| `[@pure]` | Asserts the function is free of effects (`set!`, `!` calls, IO, trap); checked by `axc verify`. |
+| `[@gradcheck "loss" tol]` / `[@property "expr"]` | Verified claim annotations (syntax/target checked; harnesses pending). |
+
+Run `axc verify <file.axm|file.axproj> [--report verify.json]` to validate verification annotations, instrument `[@invariant]`/`[@shape]` checks, check `[@pure]`, run `[@test]` suites and emit a SHA-256-bound verdict.
 
 Caller-info annotations must be on trailing parameters and match the parameter types; violations are `P0110`. An annotation with no target symbol or in expression position is `P0109`. See `bcl/skill/debug-audit.md` for the DebugAudit annotation conventions (`[@test]`, `[@audit_setup]`, etc.).

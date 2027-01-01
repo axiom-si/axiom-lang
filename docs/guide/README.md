@@ -11,7 +11,7 @@ This guide is split by chapter into separate documents under `docs/guide/`:
 | [introduction.md](introduction.md) | Title and introduction |
 | [00-when-to-activate.md](00-when-to-activate.md) | 0. When to Activate / Not Activate |
 | [01-design-motivation.md](01-design-motivation.md) | 1. Design Motivation (30-second version — once you understand it, you don't need to memorize the rules) |
-| [02-ten-hard-rules.md](02-ten-hard-rules.md) | 2. Ten Hard Rules (check each one before writing code) |
+| [02-ten-hard-rules.md](02-ten-hard-rules.md) | 2. Hard Rules — 10 core + 4 v2 (check each one before writing code) |
 | [03-lexical-rules.md](03-lexical-rules.md) | 3. Lexical Rules |
 | [04-type-system.md](04-type-system.md) | 4. Type System |
 | [05-syntax-templates.md](05-syntax-templates.md) | 5. Syntax Templates (copy as-is) |
