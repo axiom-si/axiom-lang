@@ -78,7 +78,7 @@ Namespace CodeGen
                     End If
                     Return EmitCast(ctx, IRCastOp.BitCast, value, t.IRType, IRType.I64)
                 Case AxKind.Str, AxKind.ArrayValue, AxKind.VecValue, AxKind.OptValue, AxKind.ResValue,
-                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue, AxKind.RecordValue,
+                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue, AxKind.RecordValue, AxKind.DataValue,
                      AxKind.FunctionValue, AxKind.HandleValue, AxKind.BytesValue
                     Return EmitCast(ctx, IRCastOp.PtrToInt, value, IRType.Ptr, IRType.I64)
                 Case Else
@@ -105,7 +105,7 @@ Namespace CodeGen
                     End If
                     Return EmitCast(ctx, IRCastOp.BitCast, word, IRType.I64, t.IRType)
                 Case AxKind.Str, AxKind.ArrayValue, AxKind.VecValue, AxKind.OptValue, AxKind.ResValue,
-                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue, AxKind.RecordValue,
+                     AxKind.ListValue, AxKind.SetValue, AxKind.MapValue, AxKind.RefValue, AxKind.TupleValue, AxKind.RecordValue, AxKind.DataValue,
                      AxKind.FunctionValue, AxKind.HandleValue, AxKind.BytesValue
                     Return EmitCast(ctx, IRCastOp.IntToPtr, word, IRType.I64, IRType.Ptr)
                 Case Else
@@ -196,6 +196,12 @@ Namespace CodeGen
                     For Each et In t.TupleElements
                         EnsureStdComparable(et, span, context)
                     Next
+                Case AxKind.DataValue
+                    For Each c In t.DataConstructors
+                        For Each et In c.FieldTypes
+                            EnsureStdComparable(et, span, context)
+                        Next
+                    Next
             End Select
         End Sub
 
@@ -212,6 +218,12 @@ Namespace CodeGen
                 Case AxKind.TupleValue, AxKind.RecordValue
                     For Each et In t.TupleElements
                         EnsureStdPrintable(et, span, context)
+                    Next
+                Case AxKind.DataValue
+                    For Each c In t.DataConstructors
+                        For Each et In c.FieldTypes
+                            EnsureStdPrintable(et, span, context)
+                        Next
                     Next
             End Select
         End Sub
@@ -333,6 +345,25 @@ Namespace CodeGen
                         acc = EmitSelect(ctx, differs, ci, acc, IRType.I32)
                     Next
                     Return acc
+                Case AxKind.DataValue
+                    Dim pa = EmitToPtr(ctx, wa)
+                    Dim pb = EmitToPtr(ctx, wb)
+                    Dim tagA = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(0, 64))
+                    Dim tagB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(0, 64))
+                    Dim dacc = CallRuntime(ctx, "axm_cmp_i64", IRType.I32, tagA, tagB)
+                    For Each dc In t.DataConstructors
+                        Dim tagEq = EmitCompare(ctx, IRCompareOp.EQ, tagA, IRConstant.Int(dc.Tag, 64), IRType.I64)
+                        Dim gcmp As IRValue = IRConstant.Int(1, 32)
+                        For fi As Integer = dc.FieldTypes.Count - 1 To 0 Step -1
+                            Dim fa = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(fi + 1, 64))
+                            Dim fb = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(fi + 1, 64))
+                            Dim fc = EmitCompareWords(ctx, fa, fb, dc.FieldTypes(fi))
+                            Dim fIsEq = EmitCompare(ctx, IRCompareOp.EQ, fc, IRConstant.Int(1, 32), IRType.I32)
+                            gcmp = EmitSelect(ctx, fIsEq, gcmp, fc, IRType.I32)
+                        Next
+                        dacc = EmitSelect(ctx, tagEq, gcmp, dacc, IRType.I32)
+                    Next
+                    Return dacc
                 Case Else
                     Fail(DummySpan(), DiagnosticCodes.IRUnsupported, "cmp for type " & t.Describe() & " is not supported by the LLVM backend", Nothing)
                     Return IRConstant.Int(1, 32)
@@ -407,6 +438,25 @@ Namespace CodeGen
                         acc = EmitBinary(ctx, IRBinaryOp.And, acc, ei, IRType.I1)
                     Next
                     Return acc
+                Case AxKind.DataValue
+                    Dim pa = EmitToPtr(ctx, wa)
+                    Dim pb = EmitToPtr(ctx, wb)
+                    Dim tagA = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(0, 64))
+                    Dim tagB = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(0, 64))
+                    Dim resultEq As IRValue = IRConstant.Bool(False)
+                    For Each dc In t.DataConstructors
+                        Dim cEq As IRValue = EmitBinary(ctx, IRBinaryOp.And,
+                            EmitCompare(ctx, IRCompareOp.EQ, tagA, IRConstant.Int(dc.Tag, 64), IRType.I64),
+                            EmitCompare(ctx, IRCompareOp.EQ, tagB, IRConstant.Int(dc.Tag, 64), IRType.I64), IRType.I1)
+                        For fi As Integer = 0 To dc.FieldTypes.Count - 1
+                            Dim fa = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pa, IRConstant.Int(fi + 1, 64))
+                            Dim fb = CallRuntime(ctx, "axm_tuple_get", IRType.I64, pb, IRConstant.Int(fi + 1, 64))
+                            Dim fe = EmitEqWords(ctx, fa, fb, dc.FieldTypes(fi))
+                            cEq = EmitBinary(ctx, IRBinaryOp.And, cEq, fe, IRType.I1)
+                        Next
+                        resultEq = EmitBinary(ctx, IRBinaryOp.[Or], resultEq, cEq, IRType.I1)
+                    Next
+                    Return resultEq
                 Case Else
                     Fail(DummySpan(), DiagnosticCodes.IRUnsupported, "equality for type " & t.Describe() & " is not supported by the LLVM backend", Nothing)
                     Return IRConstant.Bool(False)
@@ -508,6 +558,36 @@ Namespace CodeGen
                         EmitAppendFormattedWord(ctx, sb, elemWord, t.TupleElements(i))
                     Next
                     CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(")"), IRType.Ptr))
+                Case AxKind.DataValue
+                    Dim dptr = EmitToPtr(ctx, word)
+                    Dim dtag = CallRuntime(ctx, "axm_tuple_get", IRType.I64, dptr, IRConstant.Int(0, 64))
+                    Dim dend = NewBlock(ctx, "datafmt_end")
+                    For ci As Integer = 0 To t.DataConstructors.Count - 1
+                        Dim dc = t.DataConstructors(ci)
+                        Dim emitBody As Action = Sub()
+                                                   CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal("(" & dc.Name), IRType.Ptr))
+                                                   For fi As Integer = 0 To dc.FieldTypes.Count - 1
+                                                       CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(" "), IRType.Ptr))
+                                                       Dim fw = CallRuntime(ctx, "axm_tuple_get", IRType.I64, dptr, IRConstant.Int(fi + 1, 64))
+                                                       EmitAppendFormattedWord(ctx, sb, fw, dc.FieldTypes(fi))
+                                                   Next
+                                                   CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal(")"), IRType.Ptr))
+                                               End Sub
+                        If ci < t.DataConstructors.Count - 1 Then
+                            Dim cond = EmitCompare(ctx, IRCompareOp.EQ, dtag, IRConstant.Int(dc.Tag, 64), IRType.I64)
+                            Dim cb = NewBlock(ctx, "datafmt_ctor")
+                            Dim nb = NewBlock(ctx, "datafmt_next")
+                            EmitCondBr(ctx, cond, cb.Label, nb.Label)
+                            SwitchBlock(ctx, cb)
+                            emitBody()
+                            EmitBr(ctx, dend.Label)
+                            SwitchBlock(ctx, nb)
+                        Else
+                            emitBody()
+                            EmitBr(ctx, dend.Label)
+                        End If
+                    Next
+                    SwitchBlock(ctx, dend)
                 Case AxKind.HandleValue
                     CallRuntimeVoid(ctx, "axm_sb_add_str", sb, New IRGlobalRef(GetStringGlobal("#<" & t.HandleName & ">"), IRType.Ptr))
                 Case Else
