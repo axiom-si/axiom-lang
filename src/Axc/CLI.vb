@@ -6,6 +6,7 @@ Imports Axiom.CodeGen
 Imports Axiom.CodeGen.Annotations
 Imports Axiom.CodeGen.CommandLine
 Imports Axiom.CodeGen.Models
+Imports Axiom.CodeGen.Verification
 Imports Axiom.Diagnostics
 Imports Axiom.Formatter
 Imports Axiom.Project
