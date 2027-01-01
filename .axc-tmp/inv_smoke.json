@@ -1,0 +1,1 @@
+{"ok":true,"project":".axc-tmp/inv_smoke.axm","sources_sha256":"b85298932df94f0aa99d026ee9cc2ac98f5855f1f74ed68b35403386c8d142d9","fmt_idempotent":true,"audit":{"tests":1,"failed":0},"invariants":{"checked":1},"shapes":{"checked":0},"gradcheck":{"functions":0},"properties":{"checked":0},"pure":{"checked":0,"violations":0}}
