@@ -15,6 +15,15 @@ description: >
 
 The full agent guide is split by chapter into modular documents under [`docs/guide/`](docs/guide/README.md).
 
+## v2 language forms (implemented)
+AXIOM v2 adds flat sequencing, scoped early exit, coded failure and self-verification:
+- `(do e1 ... eLast)` — sequential evaluation; all but the last must be `Unit`; returns the last value.
+- `(rebind name value)` — replace an earlier binding within the same `let` (no type change).
+- `(block label body...)` + `(return_from label value)` — scoped early exit; cannot cross a `loop` or function boundary.
+- `(trap E2017 "message" detail...)` — coded deterministic termination; `panic` is deprecated (`W2005`).
+- `(Rec :field v ...)` — order-free named record construction; all fields required.
+- `[@invariant "expr"]` / `[@shape "x [n d]"]` / `[@pure]` — self-verification annotations checked by `axc verify`.
+
 ## Custom Annotations (quick reference)
 - `[@name "optional content data"]` is **symbol metadata**, not a comment. Stack annotations immediately before `defn`, `def`, `record`, `data`, `use`, `module`, a parameter, a `let`/`loop` binding or a record/data field; canonical formatting (`axc --fmt`) preserves them verbatim.
 - `axc --annotations <file.axm>` writes a JSON manifest of every annotation; `.axproj` builds also produce `<outputName>.annotations.json`.

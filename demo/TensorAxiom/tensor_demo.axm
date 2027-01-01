@@ -15,7 +15,7 @@
 
 (defn tensor_demo_copy_vec (v (Vec F64)) (dst (Arr F64)) (n Int) -> Int
   (when (> (len v) n)
-    (panic "tensor_demo: destination buffer too small"))
+    (trap E2017 "tensor_demo: destination buffer too small"))
   (for (i (range 0 (len v)))
     (set! (at dst i) (at v i)))
   (len v))
@@ -177,7 +177,7 @@
           (mn (tensor_f64_to_vec (tensor_f64_min_axis t 0))))
       (let ((total (+ 5 (* 2 cols) (* 2 rows))))
         (when (> total max_elems)
-          (panic "tensor_demo_reductions: destination buffer too small"))
+          (trap E2017 "tensor_demo_reductions: destination buffer too small"))
         (set! (at dst 0) (tensor_f64_item (tensor_f64_reduce_sum t)))
         (set! (at dst 1) (tensor_f64_item (tensor_f64_reduce_mean t)))
         (set! (at dst 2) (tensor_f64_item (tensor_f64_reduce_max t)))

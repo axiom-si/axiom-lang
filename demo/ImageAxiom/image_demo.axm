@@ -25,7 +25,7 @@
     (for (i (range 0 (* w h 3)))
       (let ((v (toInt (at pixels_in i))))
         (when (or (< v 0) (> v 255))
-          (panic "image demo: pixel value out of range 0..255"))
+          (trap E2017 "image demo: pixel value out of range 0..255"))
         (set! (at pixels i) v)))
     (img_from_pixels w h pixels)))
 
@@ -49,7 +49,7 @@
       ((= fmt (img_format_bmp)) (img_save_bmp path img))
       ((= fmt (img_format_png)) (img_save_png path img))
       ((= fmt (img_format_jpeg)) (img_save_jpeg_quality path img quality))
-      (else (panic (fmt "image demo: unsupported format code {}" fmt))))
+      (else (trap E2017 (fmt "image demo: unsupported format code {}" fmt))))
     (* w h 3)))
 
 (defn img_demo_save (path Str) (pixels_in (Arr F64)) (w Int) (h Int) -> Int
@@ -63,13 +63,13 @@
                ((= fmt (img_format_bmp)) (img_load_bmp path))
                ((= fmt (img_format_png)) (img_load_png path))
                ((= fmt (img_format_jpeg)) (img_load_jpeg path))
-               (else (panic (fmt "image demo: unsupported format code {}" fmt))))))
+               (else (trap E2017 (fmt "image demo: unsupported format code {}" fmt))))))
     (img_demo_copy_out img pixels_out meta_out fmt)))
 
 (defn img_demo_load (path Str) (pixels_out (Arr F64)) (meta_out (Arr F64)) -> Int
   (let ((fmt (img_detect_format path)))
     (when (= fmt (img_format_unknown))
-      (panic (fmt "image demo: cannot detect image format of '{}'" path)))
+      (trap E2017 (fmt "image demo: cannot detect image format of '{}'" path)))
     (img_demo_load_format path fmt pixels_out meta_out)))
 
 (defn img_demo_info (path Str) (meta_out (Arr F64)) -> Int
@@ -89,7 +89,7 @@
       ((= fmt (img_format_bmp)) (img_save_bmp path img))
       ((= fmt (img_format_png)) (img_save_png path img))
       ((= fmt (img_format_jpeg)) (img_save_jpeg_quality path img quality))
-      (else (panic (fmt "image demo: unsupported format code {}" fmt))))
+      (else (trap E2017 (fmt "image demo: unsupported format code {}" fmt))))
     (* w h 3)))
 
 (defn img_demo_convert (src Str) (dst Str) -> Bool
@@ -100,7 +100,7 @@
 (defn img_demo_mean_abs_error (a (Vec Int)) (b (Vec Int)) -> F64
   (let ((n (len a)))
     (when (not (= n (len b)))
-      (panic "image demo: image sizes differ"))
+      (trap E2017 "image demo: image sizes differ"))
     (let ((s (loop ((i 0) (acc 0.0))
                (if (= i n)
                    acc

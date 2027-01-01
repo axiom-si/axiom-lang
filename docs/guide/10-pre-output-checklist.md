@@ -14,3 +14,8 @@ Check each item; output code only when all pass:
 - [ ] Does `recur` appear only in a legal tail position with matching arity and types?
 - [ ] Is the top-level order correct: all `def`/`defn`/`data`/`use` first, with top-level expressions written last?
 - [ ] Is the output a pure function of the input (no unseeded randomness, no order dependence, canonical output form)?
+- [ ] (v2) Is every value with 3+ fields a `record` with named accessors — no `(at m k)` on a model or config tuple?
+- [ ] (v2) Is every write to a library tensor done through `*_set!`/`*_acc!` — no `(set! (at (.values t) …))`?
+- [ ] (v2) Is every expected failure a `(Res T E)` and every violated precondition a coded `(trap E2017 …)`, with no free-text `panic`?
+- [ ] (v2) Is any `let` chain deeper than four levels rewritten with `rebind` or `do`; is any `defn` over 80 lines split?
+- [ ] (v2) Does every numerical `defn` carry `[@invariant]`/`[@shape]` claims, and does `axc verify` pass with `"ok": true`?

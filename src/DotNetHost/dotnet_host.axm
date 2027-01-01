@@ -26,14 +26,14 @@
 (defn resolve_handle (assembly Str) (type_name Str) (method Str) -> Int
   (let ((handle (__dotnet_resolve assembly type_name method)))
     (if (= handle 0)
-        (panic (fmt "resolve {}::{} failed: {}" type_name method (__dotnet_error)))
+        (trap E2017 (fmt "resolve {}::{} failed: {}" type_name method (__dotnet_error)))
         handle)))
 
 (defn host_start -> Unit
   (println (fmt "hostfxr: {}" (__dotnet_probe)))
   (let ((rc (__dotnet_start runtime_config)))
     (when (not (= rc 0))
-      (panic (fmt "dotnet host start failed (rc={}): {}" rc (__dotnet_error))))))
+      (trap E2017 (fmt "dotnet host start failed (rc={}): {}" rc (__dotnet_error))))))
 
 (defn check_bcl -> Unit
   ; System.Runtime.InteropServices.RuntimeInformation (runtime version check)

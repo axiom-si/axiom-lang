@@ -17,6 +17,12 @@
 | `[1 2 3]` / `{1 "a" 2 "b"}` / `#{1 2}` | Vec / Map / Set literals (expansive, not generalized) | |
 | `(record Name () (field T) ...)` | Top-level nominal record definition; construct with `(Name v...)`, read with `(.field r)` | `(record Point () (x F64) (y F64))` |
 | `(.field r)` | Record field access (also valid as a value call) | `(.x p)` |
+| `(rebind x e)` | Replace an earlier immutable binding **within the same `let`**; type must match | `(let ((x 1) (rebind x (+ x 1))) x)` |
+| `(do e1 ... eLast)` | Sequential evaluation; all but the last must be `Unit`; returns the last value | `(do (println "a") (+ 1 2))` |
+| `(block label body...)` | Lexically scoped early-exit target with a result value | `(block search (for ...) -1)` |
+| `(return_from label e)` | Early exit from the enclosing named `block`; cannot cross a `loop` or function boundary | `(return_from search i)` |
+| `(trap CODE msg detail...)` | Coded deterministic termination; `CODE` must be a registered diagnostic code (e.g. `E2013`) | `(trap E2013 "shape mismatch" (tensor_f64_shape x))` |
+| `(Name :field v ...)` | Record construction with **named fields** (order-free; all fields required) | `(Point :y 2 :x 1)` |
 **`loop`/`recur` example** (guarantees tail-call optimization, no stack overflow):
 ```lisp
 (loop ((i 0) (acc 0))
