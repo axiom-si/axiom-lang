@@ -2540,12 +2540,12 @@ try {
     $tensorProj = Join-Path $v2Tmp "TensorMutate.axproj"
     $tensorSrc = Join-Path $v2Tmp "tensor_mutate.axm"
     [System.IO.File]::WriteAllText($tensorProj, '{"name":"TensorMutate","outputType":"executable","outputName":"TensorMutate","outputDirectory":"bin","targetTriple":"x86_64-pc-windows-msvc","sources":{"include":["tensor_mutate.axm"]},"references":["../../bcl/src/Tensor/Tensor.axproj"]}', $utf8)
-    [System.IO.File]::WriteAllText($tensorSrc, "(use io [println])`n(defn main -> Int`n  (let ((t (tensor_f64_from_rows [[1.0 2.0] [3.0 4.0]])))`n    (tensor_f64_set! t [1 0] 9.0)`n    (tensor_f64_acc! t [0 1] 0.5)`n    (println (tensor_f64_at t [1 0]))`n    (println (tensor_f64_at t [0 1]))))`n  0)`n", $utf8)
+    [System.IO.File]::WriteAllText($tensorSrc, "(use io [println])`n(defn main -> Int`n  (let ((t (tensor_f64_from_rows [[1.0 2.0] [3.0 4.0]])))`n    (tensor_f64_set! t [1 0] 9.0)`n    (tensor_f64_acc! t [0 1] 0.5)`n    (println (tensor_f64_at t [1 0]))`n    (println (tensor_f64_at t [0 1])))`n  0)`n", $utf8)
     $r = Invoke-Axc @("run", $tensorProj)
     Check "tensor_f64_set!/acc! mutate in place" ($r.ExitCode -eq 0 -and $r.StdOut -match '(?m)^9\.0\r?$' -and $r.StdOut -match '(?m)^2\.5\r?$')
 
     $extWrite = Join-Path $v2Tmp "tensor_extwrite.axm"
-    [System.IO.File]::WriteAllText($extWrite, "(use io [println])`n(defn main -> Int`n  (let ((t (tensor_f64_from_rows [[1.0 2.0]])))`n    (set! (at (.values t) 0) 5.0)`n  0)`n", $utf8)
+    [System.IO.File]::WriteAllText($extWrite, "(use io [println])`n(defn main -> Int`n  (let ((t (tensor_f64_from_rows [[1.0 2.0]])))`n    (set! (at (.values t) 0) 5.0))`n  0)`n", $utf8)
     $extProj = Join-Path $v2Tmp "TensorExtWrite.axproj"
     [System.IO.File]::WriteAllText($extProj, '{"name":"TensorExtWrite","outputType":"executable","outputName":"TensorExtWrite","outputDirectory":"bin","targetTriple":"x86_64-pc-windows-msvc","sources":{"include":["tensor_extwrite.axm"]},"references":["../../bcl/src/Tensor/Tensor.axproj"]}', $utf8)
     $r = Invoke-Axc @("build", $extProj, "--diags=json")
