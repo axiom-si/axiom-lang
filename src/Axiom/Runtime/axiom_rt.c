@@ -149,17 +149,55 @@ typedef struct AxBigInt {
 
 AXM_EXPORT void axm_sb_add_str(void* sb, const char* s);
 
-static AxBigInt g_small[1153];
+/* Immutable singleton cache for small integers. Extending the cached range to
+ * 2^26 - 1 keeps hot-loop index arithmetic (loop counters, offsets, products)
+ * allocation-free: cache pages are filled lazily on first touch, so only
+ * values actually used consume physical memory. Without this, every Int
+ * operation producing a value above 1024 heap-allocates and - because the
+ * runtime has no garbage collector - leaks for the lifetime of the process. */
+#define AXM_SMALL_MIN (-128)
+#define AXM_SMALL_MAX 67108863 /* 2^26 - 1 */
+#define AXM_SMALL_SIZE (AXM_SMALL_MAX - AXM_SMALL_MIN + 1)
+#define AXM_SMALL_PAGE_BITS 12
+#define AXM_SMALL_PAGE (1 << AXM_SMALL_PAGE_BITS)
+#define AXM_SMALL_PAGES ((AXM_SMALL_SIZE + AXM_SMALL_PAGE - 1) / AXM_SMALL_PAGE)
+#define AXM_SMALL_EAGER_MAX 1024 /* eagerly filled range: [-128, 1024] */
+
+static AxBigInt g_small[AXM_SMALL_SIZE];
+static uint8_t g_small_page_ready[AXM_SMALL_PAGES];
 static int g_small_ready = 0;
+
+static void axm_big_fill_page(int64_t page) {
+    int64_t start = page * AXM_SMALL_PAGE;
+    int64_t end = start + AXM_SMALL_PAGE;
+    if (end > AXM_SMALL_SIZE) end = AXM_SMALL_SIZE;
+    for (int64_t i = start; i < end; ++i) {
+        int64_t v = i + AXM_SMALL_MIN;
+        AxBigInt* b = &g_small[i];
+        b->len = (v == 0) ? 0 : 1;
+        b->sign = (v > 0) ? 1 : (v < 0 ? -1 : 0);
+        b->limbs[0] = (uint32_t)(v < 0 ? -v : v);
+    }
+    g_small_page_ready[page] = 1;
+}
+
+static AxBigInt* axm_small_entry(int64_t idx) {
+    int64_t page = idx >> AXM_SMALL_PAGE_BITS;
+    if (!g_small_page_ready[page]) axm_big_fill_page(page);
+    return &g_small[idx];
+}
 
 static void axm_big_init_small(void) {
     if (g_small_ready) return;
-    for (int i = -128; i <= 1024; ++i) {
-        AxBigInt* b = &g_small[i + 128];
-        b->len = (i == 0) ? 0 : 1;
-        b->sign = (i > 0) ? 1 : (i < 0 ? -1 : 0);
-        b->limbs[0] = (uint32_t)(i < 0 ? -i : i);
+    for (int64_t idx = 0; idx <= (AXM_SMALL_EAGER_MAX - AXM_SMALL_MIN); ++idx) {
+        int64_t v = idx + AXM_SMALL_MIN;
+        AxBigInt* b = &g_small[idx];
+        b->len = (v == 0) ? 0 : 1;
+        b->sign = (v > 0) ? 1 : (v < 0 ? -1 : 0);
+        b->limbs[0] = (uint32_t)(v < 0 ? -v : v);
     }
+    g_small_page_ready[0] = 1;
+    g_small_page_ready[1] = 1;
     g_small_ready = 1;
 }
 
@@ -174,9 +212,11 @@ static int64_t axm_big_handle(AxBigInt* b) {
 
 static int64_t axm_big_cached(int sign, uint64_t mag) {
     axm_big_init_small();
-    if (sign >= 0 && mag <= 1024) return axm_big_handle(&g_small[(int)mag + 128]);
-    if (sign < 0 && mag <= 128) return axm_big_handle(&g_small[(int)(-((int64_t)mag)) + 128]);
-    return axm_big_handle(&g_small[128]); /* zero placeholder; not used */
+    if (sign >= 0 && mag <= (uint64_t)AXM_SMALL_MAX)
+        return axm_big_handle(axm_small_entry((int64_t)mag - AXM_SMALL_MIN));
+    if (sign < 0 && mag <= (uint64_t)(-AXM_SMALL_MIN))
+        return axm_big_handle(axm_small_entry(-(int64_t)mag - AXM_SMALL_MIN));
+    return axm_big_handle(&g_small[0 - AXM_SMALL_MIN]); /* zero placeholder; not used */
 }
 
 static AxBigInt* axm_big_alloc(int len) {
@@ -195,19 +235,25 @@ static void axm_big_trim(AxBigInt* b) {
 
 static int64_t axm_big_wrap(AxBigInt* b) {
     axm_big_trim(b);
-    if (b->len <= 1 && b->limbs[0] <= 1024) {
+    if (b->len <= 1) {
         int64_t cached;
-        if (b->sign >= 0) { cached = axm_big_cached(1, b->limbs[0]); free(b); return cached; }
-        if (b->limbs[0] <= 128) { cached = axm_big_cached(-1, b->limbs[0]); free(b); return cached; }
+        if (b->sign >= 0 && b->limbs[0] <= (uint32_t)AXM_SMALL_MAX) {
+            cached = axm_big_cached(1, b->limbs[0]); free(b); return cached;
+        }
+        if (b->sign < 0 && b->limbs[0] <= (uint32_t)(-AXM_SMALL_MIN)) {
+            cached = axm_big_cached(-1, b->limbs[0]); free(b); return cached;
+        }
     }
     return axm_big_handle(b);
 }
 
 static int64_t axm_big_from_mag(int sign, uint64_t mag) {
     axm_big_init_small();
-    if (mag == 0) return axm_big_handle(&g_small[128]);
-    if (sign > 0 && mag <= 1024) return axm_big_handle(&g_small[(int)mag + 128]);
-    if (sign < 0 && mag <= 128) return axm_big_handle(&g_small[(int)(-((int64_t)mag)) + 128]);
+    if (mag == 0) return axm_big_handle(&g_small[0 - AXM_SMALL_MIN]);
+    if (sign > 0 && mag <= (uint64_t)AXM_SMALL_MAX)
+        return axm_big_handle(axm_small_entry((int64_t)mag - AXM_SMALL_MIN));
+    if (sign < 0 && mag <= (uint64_t)(-AXM_SMALL_MIN))
+        return axm_big_handle(axm_small_entry(-(int64_t)mag - AXM_SMALL_MIN));
     AxBigInt* b = axm_big_alloc(mag > 0xFFFFFFFFULL ? 2 : 1);
     b->limbs[0] = (uint32_t)(mag & 0xFFFFFFFFULL);
     b->len = 1;
