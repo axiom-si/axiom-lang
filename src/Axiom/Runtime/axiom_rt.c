@@ -161,7 +161,6 @@ AXM_EXPORT void axm_sb_add_str(void* sb, const char* s);
 #define AXM_SMALL_PAGE_BITS 12
 #define AXM_SMALL_PAGE (1 << AXM_SMALL_PAGE_BITS)
 #define AXM_SMALL_PAGES ((AXM_SMALL_SIZE + AXM_SMALL_PAGE - 1) / AXM_SMALL_PAGE)
-#define AXM_SMALL_EAGER_MAX 1024 /* eagerly filled range: [-128, 1024] */
 
 static AxBigInt g_small[AXM_SMALL_SIZE];
 static uint8_t g_small_page_ready[AXM_SMALL_PAGES];
@@ -189,15 +188,11 @@ static AxBigInt* axm_small_entry(int64_t idx) {
 
 static void axm_big_init_small(void) {
     if (g_small_ready) return;
-    for (int64_t idx = 0; idx <= (AXM_SMALL_EAGER_MAX - AXM_SMALL_MIN); ++idx) {
-        int64_t v = idx + AXM_SMALL_MIN;
-        AxBigInt* b = &g_small[idx];
-        b->len = (v == 0) ? 0 : 1;
-        b->sign = (v > 0) ? 1 : (v < 0 ? -1 : 0);
-        b->limbs[0] = (uint32_t)(v < 0 ? -v : v);
-    }
-    g_small_page_ready[0] = 1;
-    g_small_page_ready[1] = 1;
+    /* Eagerly fill the complete pages covering [-128, 1024]. Pages must be
+     * filled whole: a partially-filled page marked ready would hand out
+     * zero-valued entries for the untouched tail of the page. */
+    axm_big_fill_page(0);
+    axm_big_fill_page(1);
     g_small_ready = 1;
 }
 

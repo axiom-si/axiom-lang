@@ -1,0 +1,6 @@
+(use io [println flush!])
+
+(defn main -> Int
+  (println "multi-lib smoke start")
+  (flush!)
+  0)
