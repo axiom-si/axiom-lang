@@ -1670,6 +1670,61 @@ static int64_t call2(void* clos, int64_t a, int64_t b) {
     typedef int64_t (*F)(void*, int64_t, int64_t);
     return ((F)(*(void**)clos))(clos, a, b);
 }
+
+/* Parallel index loop: __par_for(start, end, fn) invokes fn(i) for
+ * i in [start, end) across worker threads with static chunk scheduling.
+ * Captured state must be read-only and writes must be to disjoint indices. */
+#if defined(_WIN32)
+typedef struct {
+    int64_t start;
+    int64_t end;
+    void* fn;
+} AxParForTask;
+
+static DWORD WINAPI axm_par_for_worker(LPVOID arg) {
+    AxParForTask* task = (AxParForTask*)arg;
+    for (int64_t i = task->start; i < task->end; ++i) {
+        call1(task->fn, axm_int_from_i64(i));
+    }
+    return 0;
+}
+
+AXM_EXPORT void axm_par_for(int64_t start, int64_t end, void* fn) {
+    if (end <= start) return;
+    axm_big_init_small();
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    int nthreads = (int)si.dwNumberOfProcessors;
+    if (nthreads < 1) nthreads = 1;
+    if (nthreads > 16) nthreads = 16;
+    int64_t total = end - start;
+    if (total < nthreads) nthreads = (int)total;
+    HANDLE handles[16];
+    AxParForTask tasks[16];
+    int spawned = 0;
+    for (int t = 0; t < nthreads; ++t) {
+        tasks[t].start = start + (total * t) / nthreads;
+        tasks[t].end = start + (total * (t + 1)) / nthreads;
+        tasks[t].fn = fn;
+        handles[t] = CreateThread(NULL, 0, axm_par_for_worker, &tasks[t], 0, NULL);
+        if (!handles[t]) axm_trap("par_for: CreateThread failed");
+        spawned++;
+    }
+    if (spawned > 1) {
+        WaitForMultipleObjects((DWORD)spawned, handles, TRUE, INFINITE);
+    } else if (spawned == 1) {
+        WaitForSingleObject(handles[0], INFINITE);
+    }
+    for (int t = 0; t < spawned; ++t) CloseHandle(handles[t]);
+}
+#else
+AXM_EXPORT void axm_par_for(int64_t start, int64_t end, void* fn) {
+    if (end <= start) return;
+    axm_big_init_small();
+    for (int64_t i = start; i < end; ++i) call1(fn, axm_int_from_i64(i));
+}
+#endif
+
 static int cmp_sign(int64_t ord) {
     if (ord <= 0) return -1;
     if (ord == 1) return 0;

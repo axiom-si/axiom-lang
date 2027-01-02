@@ -1,0 +1,13 @@
+(use coll [vec len range])
+(use io [println])
+(use test [assert!])
+
+(defn main -> Int
+  (let ((out (Vec Int) (vec 1000 0)))
+    (__par_for 0 1000
+      (fn ((i Int))
+        (set! (at out i) (* i i))))
+    (for (i (range 0 1000))
+      (assert! (= (at out i) (* i i))))
+    (println "par_for ok"))
+  0)

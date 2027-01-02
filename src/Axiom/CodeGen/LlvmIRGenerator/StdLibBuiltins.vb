@@ -234,6 +234,13 @@ Namespace CodeGen
                 Case "read_int"
                     RequireStdArgCount(name, expr, 0, 0)
                     result = AxType.IntegerType(IRType.I64)
+                Case "__par_for"
+                    RequireStdArgCount(name, expr, 3, 3)
+                    RequireIntArg(expr, 0, scope, "__par_for start")
+                    RequireIntArg(expr, 1, scope, "__par_for end")
+                    Dim fnT = InferFnArgWithParams(expr.Arguments(2), New AxType() {AxType.IntegerType(IRType.I64)}, scope, "__par_for body")
+                    EnsureAssignable(AxType.UnitType, fnT.FunctionReturn, expr.Arguments(2).Span, "__par_for body return")
+                    result = AxType.UnitType
                 Case Else
                     Return False
             End Select
@@ -394,6 +401,12 @@ Namespace CodeGen
                     End If
                 Case "read_int"
                     value = CallRuntime(ctx, "axm_read_int", IRType.I64)
+                Case "__par_for"
+                    args = EvalArgs(ctx, callExpr)
+                    Dim s = EmitToI64Value(ctx, args(0), TypeOfExpr(callExpr.Arguments(0)))
+                    Dim e = EmitToI64Value(ctx, args(1), TypeOfExpr(callExpr.Arguments(1)))
+                    CallRuntimeVoid(ctx, "axm_par_for", s, e, args(2))
+                    value = Nothing
                 Case Else
                     Return False
             End Select
